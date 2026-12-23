@@ -39,18 +39,27 @@ class CatalogStoreTest: public ::testing::Test {
         x::testkit::FakeFeed _server;
         std::int64_t _now = 1500;
 
-        xsuite::catalog::CatalogStore makeStore(const bool added = false)
+        xsuite::catalog::CatalogStore makeStore(const bool added = false, const std::filesystem::path& bundle = {})
         {
             std::vector<xsuite::catalog::Source> sources = {{"", URL, this->_server.publicKey()}};
 
             if (added) sources.push_back({"mine", ADDED_URL, this->_server.publicKey()});
             return xsuite::catalog::CatalogStore(this->_sandbox.path("catalog"), sources, this->_server.fetch(),
-                [this](void) {return this->_now;});
+                [this](void) {return this->_now;}, bundle);
         }
 
         void publish(const xsuite::catalog::Catalog& catalog, const std::string& url = URL)
         {
             tests::tools::serve_signed(this->_server, url, xsuite::catalog::write_catalog(catalog));
+        }
+
+        // The catalog of a bundle folder, signed by the built-in source
+        void bundle(const std::uint64_t sequence, const x::testkit::FakeFeed& signer)
+        {
+            const std::string content = xsuite::catalog::write_catalog(tests::tools::make_catalog(sequence));
+
+            x::app::write_file(this->_sandbox.path("bundle/catalog.json"), content);
+            x::app::write_file(this->_sandbox.path("bundle/catalog.json.sig"), signer.sign(content));
         }
 };
 
@@ -132,5 +141,42 @@ TEST_F(CatalogStoreTest, NeverReplacesABuiltInApplication)
     ASSERT_EQ(loaded.catalog.entries.size(), 2u);
     EXPECT_EQ(loaded.catalog.entries.front().source, "");
     EXPECT_EQ(loaded.catalog.entries.back().source, "mine");
+    EXPECT_EQ(loaded.problems.size(), 1u);
+}
+
+TEST_F(CatalogStoreTest, ReadsTheBundleWhenNothingWasFetched)
+{
+    this->bundle(5, this->_server);
+    const xsuite::catalog::Loaded loaded = this->makeStore(false, this->_sandbox.path("bundle")).load();
+
+    EXPECT_TRUE(loaded.bundled);
+    EXPECT_FALSE(loaded.empty);
+    EXPECT_EQ(loaded.catalog.sequence, 5u);
+}
+
+TEST_F(CatalogStoreTest, TakesTheNewestOfTheKeptAndBundledCatalogs)
+{
+    this->publish(tests::tools::make_catalog(6));
+    EXPECT_TRUE(this->makeStore().refresh().empty());
+    this->bundle(5, this->_server);
+    EXPECT_FALSE(this->makeStore(false, this->_sandbox.path("bundle")).load().bundled);
+    this->bundle(7, this->_server);
+    const xsuite::catalog::Loaded loaded = this->makeStore(false, this->_sandbox.path("bundle")).load();
+
+    EXPECT_TRUE(loaded.bundled);
+    EXPECT_EQ(loaded.catalog.sequence, 7u);
+}
+
+TEST_F(CatalogStoreTest, NeverTrustsABundleSignedByAnotherKey)
+{
+    const x::testkit::FakeFeed other;
+
+    this->publish(tests::tools::make_catalog(5));
+    EXPECT_TRUE(this->makeStore().refresh().empty());
+    this->bundle(9, other);
+    const xsuite::catalog::Loaded loaded = this->makeStore(false, this->_sandbox.path("bundle")).load();
+
+    EXPECT_FALSE(loaded.bundled);
+    EXPECT_EQ(loaded.catalog.sequence, 5u);
     EXPECT_EQ(loaded.problems.size(), 1u);
 }

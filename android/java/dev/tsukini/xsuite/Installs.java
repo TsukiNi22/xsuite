@@ -22,8 +22,11 @@ final class Installs {
     private final Context _context;
     private final SharedPreferences _packages; // application -> package, read from the APK it gave
 
-    Installs(Context context) {
+    private final Feed _feed; // gives the files of the releases
+
+    Installs(Context context, Feed feed) {
         this._context = context;
+        this._feed = feed;
         this._packages = context.getSharedPreferences("packages", Context.MODE_PRIVATE);
     }
 
@@ -41,12 +44,12 @@ final class Installs {
         }
     }
 
-    // Download, checks, then the installer of the system asks the user; an update signed by another key is refused by it
+    // Download or copy of the bundle, checks, then the installer of the system asks the user; an update signed by another key is refused by it
     void install(String name, Catalog.Release release) throws Exception {
         File apk = new File(this._context.getCacheDir(), name + ".apk");
 
         try {
-            Feed.fetch(release, apk);
+            this._feed.fetch(release, apk);
             PackageInfo info = this._context.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
             if (info == null) throw new Exception("the downloaded file is not an application");
             this._packages.edit().putString(name, info.packageName).apply();

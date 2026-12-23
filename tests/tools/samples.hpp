@@ -25,6 +25,7 @@ File Description:
 
     #include "xsuite/core/catalog/CatalogType.hpp"  // xsuite::catalog::Catalog, xsuite::catalog::Entry
     #include <x/testkit/suite/FakeFeed.hpp>         // x::testkit::FakeFeed
+    #include <x/app/settings/access.hpp>            // x::app::Value
     #include <cstdint>                              // std::int64_t, std::uint64_t
     #include <string>                               // std::string
 
@@ -56,6 +57,15 @@ inline xsuite::catalog::Catalog make_catalog(const std::uint64_t sequence, const
     catalog.sequence = sequence;
     catalog.entries.push_back(tests::tools::make_entry(name));
     return catalog;
+}
+
+// A file served by the feed, as a release lists it
+inline x::suite::Asset publish_asset(x::testkit::FakeFeed& server, const std::string& name, const std::string& content)
+{
+    const x::app::Value value = server.publishAsset(name, content);
+
+    return {name, value.at("url").get<std::string>(), value.at("sha256").get<std::string>(),
+        value.at("size").get<std::uint64_t>()};
 }
 
 inline void serve_signed(x::testkit::FakeFeed& server, const std::string& url, const std::string& content)

@@ -30,6 +30,7 @@ File Description:
     #include <optional>                               // std::optional
     #include <cstdint>                                // std::uint64_t
     #include <string>                                 // std::string
+    #include <vector>                                 // std::vector
     #include <map>                                    // std::map
 
 namespace tests::tools { // namespace start
@@ -62,6 +63,8 @@ class MockPackageManager final: public xsuite::source::IPackageManager {
         _nodiscard xsuite::source::Actions restore(const std::string&, const std::string& package, const std::string& version, const std::filesystem::path&) const override
             {return this->restorable ? xsuite::source::Actions{{{"mock", "restore", package, version}, true, false}} : xsuite::source::Actions{};};
         _nodiscard bool fromAssets(void) const override {return this->assets;};
+        _nodiscard xsuite::source::Actions installFiles(const std::vector<x::suite::Asset>& files, const std::filesystem::path&) const override
+            {return files.empty() ? xsuite::source::Actions{} : xsuite::source::Actions{{{"mock", "install-files", files.front().name}, true, false}};};
         _nodiscard xsuite::source::Actions unpack(const x::suite::Asset& asset, const std::filesystem::path& archive,
             const std::filesystem::path& folder) const override
             {return {{{"mock", "unpack", asset.name, archive.string(), folder.string()}, false, false}};};

@@ -23,6 +23,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/core/install/Planner.hpp"
 #include "xsuite/core/catalog/catalog.hpp"
+#include "xsuite/core/bundle/files.hpp"
 #include "xsuite/core/source/names.hpp"
 #include "xsuite/core/source/build.hpp"
 #include <system_error>
@@ -149,8 +150,36 @@ void xsuite::install::Planner::asset_(xsuite::install::Plan& plan, const xsuite:
 
     this->versioned_(plan, release->version);
     plan.folders.push_back(prefix);
-    plan.actions = this->_packages.unpack(*it, this->_data / "build" / plan.app / name, prefix);
-    plan.notes.push_back({"note.asset", ""});
+    // The copy of the bundle is checked like the downloaded one
+    plan.offline = !view.offline.empty();
+    plan.actions = this->_packages.unpack(plan.offline ? view.offline.front() : *it, this->_data / "build" / plan.app / name, prefix);
+    plan.notes.push_back({plan.offline ? "note.bundle" : "note.asset", ""});
+}
+
+std::string xsuite::install::Planner::bundled_(const xsuite::status::AppView& view) const
+{
+    if (view.offline.empty() || this->_packages.fromAssets()) return "";
+
+    const std::string package = xsuite::bundle::package_of_file(view.offline.front().name);
+
+    return xsuite::source::is_package_name(package) ? package : "";
+}
+
+void xsuite::install::Planner::offline_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const
+{
+    const xsuite::catalog::Release* release = xsuite::catalog::latest_release(view.entry, view.channel);
+    const std::filesystem::path work = this->_data / "build" / plan.app;
+
+    if (release == nullptr) refuse(plan.app + " has no release of this channel");
+    if (!xsuite::source::is_version_text(release->version)) refuse("not a version: " + release->version);
+    plan.package = this->bundled_(view);
+    plan.to = release->version;
+    plan.cleanBefore = {work};
+    plan.folders = {work};
+    plan.cleanAfter.push_back(work);
+    plan.actions = this->_packages.installFiles(view.offline, work);
+    plan.offline = true;
+    plan.notes.push_back({"note.bundle", ""});
 }
 
 xsuite::install::Plan xsuite::install::Planner::install(const xsuite::status::AppView& view, const bool fromSource) const
@@ -164,6 +193,10 @@ xsuite::install::Plan xsuite::install::Planner::install(const xsuite::status::Ap
     }
     if (this->_packages.fromAssets()) {
         this->asset_(plan, view);
+        return plan;
+    }
+    if (!this->bundled_(view).empty()) {
+        this->offline_(plan, view);
         return plan;
     }
     plan.package = this->package_(view);
@@ -199,7 +232,10 @@ xsuite::install::Plan xsuite::install::Planner::update(const xsuite::status::App
         plan.record.previous = xsuite::install::Target{installed.version, ""};
         return plan;
     }
-    plan.package = this->package_(view);
+    // The bundle upgrades the package in place, a change of channel needs the repositories
+    const bool offline = this->bundled_(view) == installed.package;
+
+    plan.package = offline ? installed.package : this->package_(view);
     if (plan.package.empty()) plan.package = installed.package; // no package of the chosen channel: the same one is upgraded
     check_target(installed.package, installed.version);
     check_target(plan.package, installed.version);
@@ -209,9 +245,15 @@ xsuite::install::Plan xsuite::install::Planner::update(const xsuite::status::App
     plan.to = view.latest;
     plan.folders = {kept};
     plan.actions = this->_packages.keep(installed.package, installed.version, kept);
-    append(plan.actions, plan.package == installed.package ? this->_packages.upgrade(plan.package)
-        : this->_packages.replace(installed.package, plan.package));
     plan.cleanAfter = this->others_(this->_data / "rollback" / plan.app, {installed.version});
+    if (offline) {
+        const xsuite::source::Actions kept_actions = plan.actions;
+
+        this->offline_(plan, view);
+        plan.actions.insert(plan.actions.begin(), kept_actions.begin(), kept_actions.end());
+        plan.folders.push_back(kept);
+    } else append(plan.actions, plan.package == installed.package ? this->_packages.upgrade(plan.package)
+        : this->_packages.replace(installed.package, plan.package));
     if (this->_packages.name() == "pacman") plan.notes.push_back({"note.pacman", ""});
     plan.record.previous = xsuite::install::Target{installed.version, installed.package};
     return plan;

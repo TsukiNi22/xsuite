@@ -30,6 +30,7 @@ _CPack_Packages/
 ## Android
 /android/build/
 /android/release.jks
+/android/assets/
 
 ## Bundles
 /dist/

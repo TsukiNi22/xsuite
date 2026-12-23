@@ -32,8 +32,6 @@ File Description:
 #include <string>
 
 static constexpr const char* BUILTIN_URL = "https://tsukini22.github.io/xsuite/catalog/catalog.json";
-static constexpr const char* DOCUMENT = "catalog.json";
-static constexpr const char* SIGNATURE = "catalog.json.sig";
 static constexpr const char* SEQUENCE = "sequence";
 static constexpr const char* NEXT_KEY = "next-key.pem";
 static constexpr const char* FETCHED = "fetched";
@@ -60,8 +58,9 @@ xsuite::catalog::Source xsuite::catalog::builtin_source(void)
 }
 
 xsuite::catalog::CatalogStore::CatalogStore(std::filesystem::path folder, std::vector<xsuite::catalog::Source> sources,
-    x::suite::Fetch fetch, xsuite::catalog::Clock clock)
-: _folder{std::move(folder)}, _sources{std::move(sources)}, _fetch{std::move(fetch)}, _clock{std::move(clock)}
+    x::suite::Fetch fetch, xsuite::catalog::Clock clock, std::filesystem::path bundle)
+: _folder{std::move(folder)}, _sources{std::move(sources)}, _fetch{std::move(fetch)}, _clock{std::move(clock)},
+    _bundle{std::move(bundle)}
 {
     /* Nothing */
 }
@@ -83,24 +82,72 @@ void xsuite::catalog::CatalogStore::refresh_(const xsuite::catalog::Source& sour
     if (catalog.sequence < read_number(folder / SEQUENCE))
         throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "older catalog than the last one: " + source.url);
 
-    x::app::write_file(folder / DOCUMENT, document.content);
-    x::app::write_file(folder / SIGNATURE, document.signature);
+    x::app::write_file(folder / xsuite::catalog::DOCUMENT_FILE, document.content);
+    x::app::write_file(folder / xsuite::catalog::SIGNATURE_FILE, document.signature);
     x::app::write_file(folder / SEQUENCE, std::to_string(catalog.sequence));
     x::app::write_file(folder / FETCHED, std::to_string(this->_clock()));
     if (!catalog.nextKey.empty()) x::app::write_file(folder / NEXT_KEY, catalog.nextKey);
 }
 
-xsuite::catalog::Catalog xsuite::catalog::CatalogStore::cached_(const xsuite::catalog::Source& source) const
+xsuite::catalog::Signed xsuite::catalog::CatalogStore::cached_(const xsuite::catalog::Source& source) const
 {
-    const std::filesystem::path folder = this->folder_(source);
-    const std::optional<std::string> content = x::app::read_file(folder / DOCUMENT, XSUITE_CATALOG_LIMIT);
-    const std::optional<std::string> signature = x::app::read_file(folder / SIGNATURE, 64);
+    const std::optional<xsuite::catalog::Signed> document = xsuite::catalog::read_signed(this->folder_(source), XSUITE_CATALOG_LIMIT);
 
-    if (!content.has_value() || !signature.has_value())
+    if (!document.has_value())
         throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no catalog yet, run 'xsuite refresh'");
-    if (!xsuite::catalog::signed_by({*content, *signature}, this->keys_(source)))
+    if (!xsuite::catalog::signed_by(*document, this->keys_(source)))
         throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "bad signature of the kept catalog: " + source.url);
-    return xsuite::catalog::read_catalog(*content);
+    return *document;
+}
+
+std::optional<xsuite::catalog::Catalog> xsuite::catalog::CatalogStore::bundled_(const xsuite::catalog::Source& source) const
+{
+    if (this->_bundle.empty() || !source.name.empty()) return std::nullopt;
+
+    const std::optional<xsuite::catalog::Signed> document = xsuite::catalog::read_signed(this->_bundle, XSUITE_CATALOG_LIMIT);
+
+    if (!document.has_value()) return std::nullopt;
+    // Signed like a fetched one: a bundle gives files, no trust
+    if (!xsuite::catalog::signed_by(*document, this->keys_(source)))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "bad signature of the bundle: " + this->_bundle.string());
+    return xsuite::catalog::read_catalog(document->content);
+}
+
+xsuite::catalog::Catalog xsuite::catalog::CatalogStore::newest_(const xsuite::catalog::Source& source,
+    xsuite::catalog::Loaded& loaded) const
+{
+    std::optional<xsuite::catalog::Catalog> bundle;
+
+    try {
+        bundle = this->bundled_(source);
+    } catch (const utils::exception::IException& e) {
+        loaded.problems.push_back(e.info()); // the kept one is still read
+    }
+    if (!bundle.has_value()) return xsuite::catalog::read_catalog(this->cached_(source).content);
+    try {
+        xsuite::catalog::Catalog kept = xsuite::catalog::read_catalog(this->cached_(source).content);
+        if (kept.sequence >= bundle->sequence) return kept;
+    } catch (const utils::exception::IException&) {
+        // Nothing fetched yet: the bundle is all there is
+    }
+    loaded.bundled = true;
+    return std::move(*bundle);
+}
+
+xsuite::catalog::Signed xsuite::catalog::CatalogStore::document(void) const
+{
+    for (const xsuite::catalog::Source& source: this->_sources) {
+        if (source.name.empty()) return this->cached_(source);
+    }
+    throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no built-in source");
+}
+
+bool xsuite::catalog::CatalogStore::trusts(const xsuite::catalog::Signed& document) const
+{
+    for (const xsuite::catalog::Source& source: this->_sources) {
+        if (source.name.empty()) return xsuite::catalog::signed_by(document, this->keys_(source));
+    }
+    return false;
 }
 
 std::vector<std::string> xsuite::catalog::CatalogStore::refresh(void)
@@ -123,7 +170,7 @@ xsuite::catalog::Loaded xsuite::catalog::CatalogStore::load(void) const
 
     for (const xsuite::catalog::Source& source: this->_sources) {
         try {
-            xsuite::catalog::Catalog catalog = this->cached_(source);
+            xsuite::catalog::Catalog catalog = this->newest_(source, loaded);
             loaded.empty = false;
             if (catalog.expires <= this->_clock()) loaded.expired = true;
             if (source.name.empty()) {

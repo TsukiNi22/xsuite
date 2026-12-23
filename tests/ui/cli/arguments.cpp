@@ -130,3 +130,18 @@ TEST(Arguments, ReadsThePoliciesAndTheAgent)
     EXPECT_EQ(read({"asset", "fetch", "https://releases.test/a.zip", std::string(64, 'a'), "10", "a.zip"}).command,
         "asset-fetch");
 }
+
+TEST(Arguments, ReadsTheCommandsOnTheBundle)
+{
+    const xsuite::cli::Arguments create = read({"bundle", "create", "usb", "--for", "apt", "--apps=xnote,xdesk", "--limit", "50"});
+
+    EXPECT_EQ(create.command, "bundle-create");
+    EXPECT_EQ(create.targets, std::vector<std::string>{"usb"});
+    EXPECT_EQ(xsuite::cli::flag_value(create, "for", ""), "apt");
+    EXPECT_EQ(xsuite::cli::flag_value(create, "apps", ""), "xnote,xdesk");
+    EXPECT_EQ(xsuite::cli::flag_value(create, "limit", ""), "50");
+    EXPECT_EQ(read({"bundle", "use", "usb"}).command, "bundle-use");
+    EXPECT_EQ(read({"bundle", "status"}).command, "bundle-status");
+    EXPECT_EQ(read({"bundle", "forget"}).command, "bundle-forget");
+    EXPECT_THROW((void)read({"bundle", "use"}), utils::exception::ErrorException);
+}

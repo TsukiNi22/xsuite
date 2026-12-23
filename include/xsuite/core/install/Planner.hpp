@@ -59,6 +59,9 @@ class Planner {
         void versioned_(xsuite::install::Plan& plan, const std::string& version) const; // one folder per version
         void build_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const;
         void asset_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const; // archive of the release
+        // The package of the bundle which installs the application, empty: none
+        _nodiscard std::string bundled_(const xsuite::status::AppView& view) const;
+        void offline_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const; // packages of the bundle
 
     public:
         // ---------- Pre-Function -------- //

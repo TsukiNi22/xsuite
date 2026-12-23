@@ -82,7 +82,7 @@ void xsuite::tty::TtyApp::drawDetails_(x::term::Grid& grid, const x::term::Rect&
 {
     const xsuite::status::AppView* view = this->selected();
     const std::string title = view == nullptr ? "" : view->entry.manifest.name;
-    const std::string note = view == nullptr ? "" : xsuite::ui::state_text(view->state, this->_texts);
+    const std::string note = view == nullptr ? "" : xsuite::ui::state_text(*view, this->_texts);
     const x::term::Rect inside = x::term::draw_frame(grid, area, title, this->_theme, border_of(this->_capabilities), note);
 
     if (view == nullptr || inside.empty()) return;

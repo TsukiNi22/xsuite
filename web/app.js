@@ -126,7 +126,7 @@
             if (details.open) opened.add(app.name);
             else opened.delete(app.name);
         });
-        return x.h("article", { class: "card" },
+        return x.h("article", { class: app.needsNetwork ? "card greyed" : "card" },
             x.h("div", { class: "card-head" }, x.h("h2", { text: app.name }), x.h("span", { class: `badge ${app.tone}`, text: app.stateText })),
             x.h("div", { class: "card-body" },
                 x.h("p", { text: app.summary }),

@@ -64,6 +64,10 @@ class IPackageManager {
             const std::string& version, const std::filesystem::path& folder) const = 0;
 
         // ------------ Function ---------- //
+        /* bundle */
+        // Packages of files already here, copied in the folder and checked before root installs them
+        _nodiscard virtual xsuite::source::Actions installFiles(const std::vector<x::suite::Asset>&,
+            const std::filesystem::path&) const {return {};}; // files, folder
         /* asset */
         // true: an application is an archive of its release, unpacked by the actions of unpack, not a package
         _nodiscard virtual bool fromAssets(void) const {return false;};

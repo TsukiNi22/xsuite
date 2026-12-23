@@ -62,6 +62,7 @@ static void field(std::vector<std::string>& lines, const x::design::Texts& texts
 _cold void xsuite::ui::add_texts(x::design::Texts& texts)
 {
     texts.add("state.not-installed", "not installed", "non installé");
+    texts.add("state.needs-network", "needs the network", "réseau requis");
     texts.add("state.up-to-date", "up to date", "à jour");
     texts.add("state.outdated", "update available", "mise à jour disponible");
     texts.add("state.unknown", "installed", "installé");
@@ -126,7 +127,7 @@ std::vector<std::string> xsuite::ui::detail_lines(const xsuite::status::AppView&
     if (entry.kind == xsuite::catalog::Kind::Library) lines.push_back(texts.get("field.kind.library"));
     field(lines, texts, "field.installed", view.installed
         ? view.installed->version + (view.installed->package.empty() ? "" : " (" + view.installed->package + ")")
-        : xsuite::ui::state_text(view.state, texts));
+        : xsuite::ui::state_text(view, texts));
     if (const xsuite::catalog::Release* release = xsuite::catalog::latest_release(entry, xsuite::catalog::Channel::Stable))
         field(lines, texts, "field.stable", release->version + "  " + day(release->date));
     else field(lines, texts, "field.stable", entry.universe.stable);
@@ -156,6 +157,8 @@ x::app::Value xsuite::ui::view_json(const xsuite::status::AppView& view)
         {"channel", xsuite::catalog::channel_name(view.channel)},
         {"latest", view.latest},
         {"links", links},
+        {"offline", !view.offline.empty()},
+        {"needsNetwork", view.needsNetwork},
     };
 
     if (view.installed) value["installed"] = {{"version", view.installed->version}, {"package", view.installed->package}};

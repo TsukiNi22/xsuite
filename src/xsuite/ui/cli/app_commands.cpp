@@ -84,7 +84,7 @@ static int print_views(const std::vector<xsuite::status::AppView>& views, const 
     std::vector<std::vector<std::string>> rows = {{"NAME", "KIND", "INSTALLED", "LATEST", "STATE"}};
     for (const xsuite::status::AppView& view: views)
         rows.push_back({view.entry.manifest.name, xsuite::catalog::kind_name(view.entry.kind), xsuite::ui::installed_text(view),
-            view.latest.empty() ? "-" : view.latest, xsuite::ui::state_text(view.state, texts)});
+            view.latest.empty() ? "-" : view.latest, xsuite::ui::state_text(view, texts)});
     print_table(rows, out);
     return OK;
 }

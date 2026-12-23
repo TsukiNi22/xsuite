@@ -44,7 +44,7 @@ public final class HubActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         this._feed = new Feed(this);
-        this._installs = new Installs(this);
+        this._installs = new Installs(this, this._feed);
         this._channels = this.getSharedPreferences("channels", MODE_PRIVATE);
         try {
             this._catalog = this._feed.load();
@@ -170,7 +170,10 @@ public final class HubActivity extends Activity {
             boolean expired = this._catalog.expires <= Feed.now();
             if (expired) {
                 String date = DateFormat.getDateInstance().format(new Date(this._catalog.expires * 1000));
-                list.addView(this.label(tr("Catalog expired on " + date + ": only removal is possible", "Catalogue expiré le " + date + " : seule la suppression est possible"),
+                String left = this._feed.bundled()
+                    ? tr("only removal and the files of the bundle are possible", "seuls la suppression et les fichiers du lot sont possibles")
+                    : tr("only removal is possible", "seule la suppression est possible");
+                list.addView(this.label(tr("Catalog expired on ", "Catalogue expiré le ") + date + tr(": ", " : ") + left,
                     R.color.xs_warn, 14), row(this.dp(8)));
             }
             for (Catalog.Entry entry: this._catalog.entries)
@@ -190,25 +193,31 @@ public final class HubActivity extends Activity {
         boolean pre = this._channels.getBoolean(entry.name, false);
         Catalog.Release latest = entry.latest(pre);
         String installed = this._installs.version(entry.name);
+        boolean held = latest != null && this._feed.holds(latest);
+        // Out of the bundle: greyed, still installable with the network
+        boolean greyed = this._feed.bundled() && installed == null && !held;
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(this.dp(12), this.dp(12), this.dp(12), this.dp(12));
         card.setBackground(this.box(R.color.xs_surface, R.color.xs_border));
 
-        TextView name = this.label(entry.name, R.color.xs_text, 18);
+        TextView name = this.label(entry.name, greyed ? R.color.xs_muted : R.color.xs_text, 18);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(name, row(0));
         card.addView(this.label(entry.summary, R.color.xs_muted, 14), row(this.dp(2)));
 
         String here = installed == null ? tr("not installed", "non installé") : tr("installed ", "installé ") + installed;
+        if (greyed) here = tr("needs the network", "réseau requis");
         String there = latest == null ? tr("no stable release", "aucune version stable") : tr("latest ", "dernière ") + latest.version + (latest.pre ? " (pre)" : "");
         // The version of an APK ends with its build number: more than the tag, never an update
         boolean outdated = installed != null && latest != null && Versions.compare(latest.version, installed) > 0;
-        card.addView(this.label(here + " · " + there, outdated ? R.color.xs_warn : R.color.xs_text, 14), row(this.dp(6)));
+        int tone = outdated ? R.color.xs_warn : greyed ? R.color.xs_muted : R.color.xs_text;
+        card.addView(this.label(here + " · " + there, tone, 14), row(this.dp(6)));
 
         LinearLayout actions = new LinearLayout(this);
-        if (latest != null && !expired && (installed == null || outdated))
+        // Nothing is installed from a catalog past its date, the files of the bundle apart
+        if (latest != null && (!expired || held) && (installed == null || outdated))
             actions.addView(this.button(installed == null ? tr("Install", "Installer") : tr("Update", "Mettre à jour"), true, () -> this.install(entry, latest)));
         if (installed != null) {
             actions.addView(this.button(tr("Open", "Ouvrir"), false, () -> {

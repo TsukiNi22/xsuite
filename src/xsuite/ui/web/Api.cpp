@@ -84,7 +84,7 @@ x::app::Value xsuite::web::Api::apps_(const xsuite::panel::State& state) const
         const xsuite::status::Runtime* runtime = found == state.runtimes.end() ? nullptr : &found->second;
         x::app::Value app = xsuite::ui::view_json(view);
 
-        app["stateText"] = xsuite::ui::state_text(view.state, texts);
+        app["stateText"] = xsuite::ui::state_text(view, texts);
         app["tone"] = tone_word(xsuite::ui::state_tone(view.state));
         app["versionText"] = xsuite::ui::version_text(view);
         app["details"] = xsuite::panel::card_lines(view, runtime, texts);

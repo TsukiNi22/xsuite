@@ -1,11 +1,14 @@
-// The signed catalog: downloaded, checked (signature, format, expiry, no older one), kept for the next start
+// The signed catalog: downloaded, checked (signature, format, expiry, no older one), kept for the next start.
+// An APK built with an offline bundle holds one in its assets, with the files of some applications
 package dev.tsukini.xsuite;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.AssetManager;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -21,14 +24,18 @@ final class Feed {
     private static final String SIGNATURE = "catalog.json.sig";
     private static final String SEQUENCE = "sequence";
     private static final String NEXT_KEY = "next_key";
+    private static final String BUNDLE = "bundle/";
     private static final int DOCUMENT_MAX = 4 * 1024 * 1024; // bytes
     private static final int SIGNATURE_SIZE = 64;
     private static final int TIMEOUT = 30000; // ms
 
     private final File _folder;
     private final SharedPreferences _state;
+    private final AssetManager _assets;
+    private boolean _bundled = false; // the catalog in use is the one of the bundle
 
     Feed(Context context) {
+        this._assets = context.getAssets();
         this._folder = context.getFilesDir();
         this._state = context.getSharedPreferences("catalog", Context.MODE_PRIVATE);
     }
@@ -37,12 +44,48 @@ final class Feed {
         return System.currentTimeMillis() / 1000;
     }
 
-    // The kept catalog, null when there is none yet
+    // The newest of the kept catalog and of the one of the bundle, null when there is none yet
     Catalog load() throws Exception {
         File document = new File(this._folder, DOCUMENT);
         File signature = new File(this._folder, SIGNATURE);
-        if (!document.isFile() || !signature.isFile()) return null;
-        return this.check(read(new FileInputStream(document), DOCUMENT_MAX), read(new FileInputStream(signature), SIGNATURE_SIZE));
+        Catalog kept = null;
+        Catalog bundled = this.bundleCatalog();
+
+        if (document.isFile() && signature.isFile())
+            kept = this.check(read(new FileInputStream(document), DOCUMENT_MAX), read(new FileInputStream(signature), SIGNATURE_SIZE));
+        this._bundled = bundled != null && (kept == null || kept.sequence < bundled.sequence);
+        return this._bundled ? bundled : kept;
+    }
+
+    boolean bundled() {
+        return this._bundled;
+    }
+
+    // Null: an APK without bundle
+    private Catalog bundleCatalog() throws Exception {
+        byte[] document;
+        byte[] signature;
+
+        try {
+            document = read(this._assets.open(BUNDLE + DOCUMENT), DOCUMENT_MAX);
+            signature = read(this._assets.open(BUNDLE + SIGNATURE), SIGNATURE_SIZE);
+        } catch (FileNotFoundException e) {
+            return null;
+        }
+        return this.check(document, signature);
+    }
+
+    private static String inBundle(Catalog.Release release) {
+        return BUNDLE + "files/" + release.sha256 + "/" + release.file;
+    }
+
+    // The APK of this release is in the bundle
+    boolean holds(Catalog.Release release) {
+        try (InputStream in = this._assets.open(inBundle(release))) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     // Download, checks, then the new catalog replaces the kept one
@@ -57,6 +100,7 @@ final class Feed {
 
         this.write(DOCUMENT, document);
         this.write(SIGNATURE, signature);
+        this._bundled = false;
         SharedPreferences.Editor state = this._state.edit().putLong(SEQUENCE, catalog.sequence);
         if (!catalog.nextKey.isEmpty()) state.putString(NEXT_KEY, catalog.nextKey);
         state.apply();
@@ -117,12 +161,29 @@ final class Feed {
         }
     }
 
-    // The file of a release, refused unless it has the size and the sha256 of the signed catalog
-    static void fetch(Catalog.Release release, File file) throws Exception {
+    // The file of a release, from the bundle else from the network,
+    // refused unless it has the size and the sha256 of the signed catalog
+    void fetch(Catalog.Release release, File file) throws Exception {
+        if (this.holds(release)) {
+            try (InputStream in = this._assets.open(inBundle(release))) {
+                copy(in, release, file);
+            }
+            return;
+        }
+
         HttpsURLConnection connection = open(release.url);
+
+        try (InputStream in = connection.getInputStream()) {
+            copy(in, release, file);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static void copy(InputStream in, Catalog.Release release, File file) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
 
-        try (InputStream in = connection.getInputStream(); OutputStream out = new FileOutputStream(file)) {
+        try (OutputStream out = new FileOutputStream(file)) {
             byte[] buffer = new byte[65536];
             long size = 0;
 
@@ -133,8 +194,6 @@ final class Feed {
                 digest.update(buffer, 0, n);
             }
             if (size != release.size) throw new Exception("the download is incomplete");
-        } finally {
-            connection.disconnect();
         }
 
         StringBuilder sum = new StringBuilder();

@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### In Progress
 - Roadmap of `docs/dev/ROADMAP.md`, milestone by milestone
 
+## [1.2.0] - 2026-12-23
+
+### Added
+- Offline bundle: the signed catalog and the files of the small applications in one folder
+  (`xsuite bundle create <folder>`, `--for`, `--apps`, `--limit`), used with `xsuite bundle use <folder>`
+  or found beside the executable; `bundle status` and `bundle forget`
+- Install and update from the files of the bundle, each checked against the signed catalog, even once it expired;
+  applications out of the bundle are greyed and need the network
+- Android application: catalog and APKs taken from its `bundle/` assets
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

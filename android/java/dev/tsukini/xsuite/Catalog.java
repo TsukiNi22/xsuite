@@ -19,6 +19,7 @@ final class Catalog {
         String date = "";
         String notes = "";
         boolean pre = false;
+        String file = ""; // name of the APK
         String url = ""; // of the APK
         String sha256 = "";
         long size = 0;
@@ -97,11 +98,14 @@ final class Catalog {
             release.date = value.optString("date", "");
             release.notes = value.optString("notes", "");
             release.pre = value.optBoolean("pre", false);
+            release.file = asset;
             release.url = file.getString("url");
             release.sha256 = file.getString("sha256");
             release.size = file.getLong("size");
             if (!release.url.startsWith("https://") || !SHA256.matcher(release.sha256).matches() || release.size <= 0 || release.size > APK_MAX)
                 throw new JSONException("bad file in the catalog: " + asset);
+            // A name of the bundle of the assets: no folder in it
+            if (asset.indexOf('/') >= 0 || asset.startsWith(".")) throw new JSONException("bad file name in the catalog: " + asset);
             return release;
         }
         return null;

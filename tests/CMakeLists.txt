@@ -11,6 +11,11 @@ set(SRC
     # Core
     core/Hub.cpp
 
+    # Core (sub-part: bundle)
+    core/bundle/files.cpp
+    core/bundle/Bundle.cpp
+    core/bundle/create.cpp
+
     # Core (sub-part: policy)
     core/policy/policy.cpp
     core/policy/AgentState.cpp

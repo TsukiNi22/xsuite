@@ -47,6 +47,16 @@ static xsuite::BuiltVersion built_versions(const xsuite::install::Records& recor
     };
 }
 
+// The folder of the settings, else the "bundle" one next to the program: empty without a catalog there
+static std::filesystem::path bundle_folder(const std::string& chosen)
+{
+    const std::filesystem::path folder = chosen.empty() ? x::app::executable_path().parent_path() / "bundle"
+        : std::filesystem::path(chosen);
+    std::error_code error;
+
+    return std::filesystem::is_regular_file(folder / xsuite::catalog::DOCUMENT_FILE, error) ? folder : std::filesystem::path{};
+}
+
 _cold xsuite::ui::Context::Context()
 {
     if (const std::optional<std::string> problem = this->_settings.load()) this->_problems.push_back(*problem);
@@ -60,8 +70,14 @@ _cold xsuite::ui::Context::Context()
     for (const xsuite::catalog::Source& source: this->_settings.sources())
         sources.push_back(source);
 
+    this->_bundle = bundle_folder(this->_settings.bundle());
+
+    std::optional<xsuite::bundle::Bundle> bundle;
+    if (!this->_bundle.empty()) bundle.emplace(this->_bundle);
+
     this->_hub = std::make_unique<xsuite::Hub>(this->_settings,
-        xsuite::catalog::CatalogStore(this->_paths.cache() / "catalog", std::move(sources), x::suite::curl_fetch()),
+        xsuite::catalog::CatalogStore(this->_paths.cache() / "catalog", std::move(sources), x::suite::curl_fetch(),
+            xsuite::catalog::system_clock(), this->_bundle),
         this->_packages, xsuite::status::program_version(), xsuite::catalog::system_clock(),
-        built_versions(this->_records, this->_planner));
+        built_versions(this->_records, this->_planner), std::move(bundle));
 }

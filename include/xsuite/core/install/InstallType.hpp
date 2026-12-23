@@ -69,6 +69,7 @@ struct Plan {
     std::vector<std::filesystem::path> cleanAfter; // removed once everything succeeded
     std::vector<xsuite::install::Note> notes; // to read before accepting
     xsuite::install::Record record; // written once everything succeeded, empty: forgotten
+    bool offline = false; // from the files of the bundle, even past the date of its catalog
 };
 
 struct Outcome {

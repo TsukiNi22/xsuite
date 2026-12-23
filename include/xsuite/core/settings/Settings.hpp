@@ -42,6 +42,7 @@ namespace xsuite::settings { // namespace start
 
 /*
  * [general] language, theme: "auto" by default
+ * [general] bundle: folder of the offline bundle
  * [refresh] hours: age of the catalog before it is fetched again, 0: only on demand
  * [apps.<name>] channel: "stable" or "pre"; policy: "manual" by default; at: time of the scheduled one
  * [sources.<name>] url, key: the sources added by the user, never one by default
@@ -78,6 +79,9 @@ class Settings {
         _nodiscard inline std::string theme(void) const                 {return this->_document.get("general.theme", "auto");};
         inline void setLanguage(const std::string& language)            {this->_document.set("general.language", language);};
         inline void setTheme(const std::string& theme)                  {this->_document.set("general.theme", theme);};
+        _nodiscard inline std::string bundle(void) const                {return this->_document.get("general.bundle", "");};
+        inline void setBundle(const std::string& folder)                {this->_document.set("general.bundle", folder);};
+        inline bool removeBundle(void)                                  {return this->_document.erase("general.bundle");};
         _nodiscard inline const std::filesystem::path& file(void) const {return this->_document.file();};
 
         // ---------- Constructor --------- //

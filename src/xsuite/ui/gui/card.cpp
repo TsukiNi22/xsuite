@@ -128,13 +128,15 @@ QFrame* xsuite::gui::make_app_card(const xsuite::status::AppView& view, const xs
     const bool busy = !state.task.empty();
     QVBoxLayout* body = nullptr;
     QFrame* card = x::ui::make_panel(QString::fromStdString(name), body, parent);
-    QLabel* badge = x::ui::make_label(QString::fromStdString(xsuite::ui::state_text(view.state, texts)));
+    QLabel* badge = x::ui::make_label(QString::fromStdString(xsuite::ui::state_text(view, texts)));
     std::string versions = xsuite::ui::version_text(view);
     const std::string service = runtime ? xsuite::ui::service_text(*runtime, texts) : "";
 
     x::ui::set_tone(badge, xsuite::ui::state_tone(view.state));
     body->addWidget(badge);
-    body->addWidget(x::ui::make_label(QString::fromStdString(view.entry.manifest.summary)));
+    // Out of the bundle: greyed, still installable with the network
+    body->addWidget(x::ui::make_label(QString::fromStdString(view.entry.manifest.summary),
+        view.needsNetwork ? x::ui::Role::Muted : x::ui::Role::Body));
     if (!service.empty()) versions += " · " + service;
     body->addWidget(x::ui::make_label(QString::fromStdString(versions), x::ui::Role::Muted));
 

@@ -69,6 +69,11 @@ static const std::vector<Command>& commands(void)
         {"source-add", "source add <name> <url> <key-file>", {"source", "add"},
             {{"source-name", true}, {"url", true}, {"key-file", true}}, {"yes"}, "Add a catalog source, signed with this key"},
         {"source-remove", "source remove <name>", {"source", "remove"}, {{"source-name", true}}, {}, "Remove an added source"},
+        {"bundle-status", "bundle status", {"bundle", "status"}, {}, {}, "The offline bundle in use and what it holds"},
+        {"bundle-create", "bundle create <folder>", {"bundle", "create"}, {{"folder", true}}, {"for", "apps", "limit"},
+            "Put the signed catalog and the release files in a folder, to install without network"},
+        {"bundle-use", "bundle use <folder>", {"bundle", "use"}, {{"folder", true}}, {}, "Install from the bundle of a folder"},
+        {"bundle-forget", "bundle forget", {"bundle", "forget"}, {}, {}, "Stop using the chosen bundle, its folder kept"},
         {"manifest-check", "manifest check [file]", {"manifest", "check"}, {{"file", false}}, {"json"},
             "Check a manifest, ./xsuite.toml without a file"},
         {"catalog-build", "catalog build", {"catalog", "build"}, {}, {"sources", "fallback", "output", "key", "next-key"},
@@ -110,6 +115,10 @@ void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
     add_value_flag(parser, "output", "folder", "Folder of the built catalog (default: dist/catalog)");
     add_value_flag(parser, "key", "file", "Public key, PEM, instead of the built-in one");
     add_value_flag(parser, "next-key", "file", "Public key announced to replace the signing one");
+    add_value_flag(parser, "for", "target", "Computer of the bundle: dnf, apt, pacman, windows or android (default: this one)");
+    add_value_flag(parser, "apps", "names", "Applications of the bundle, comma separated (default: every small one)");
+    add_value_flag(parser, "limit", "megabytes", "Size over which an application is left to the network (default: 20)");
+    parser.setOption("folder", "folder", any_value, "A folder");
     parser.setOption("file", "file", any_value, "A file");
     parser.setOption("app", "app", any_value, "Name of an application, see 'list'");
     parser.setOption("source-name", "name", any_value, "Name of a source");

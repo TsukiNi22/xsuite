@@ -33,6 +33,7 @@ File Description:
 #include <x/app/privilege/Privilege.hpp>
 #include <x/term/tui/Loop.hpp>
 #include <functional>
+#include <algorithm>
 #include <iostream>
 #include <optional>
 #include <utility>
@@ -169,6 +170,13 @@ static void propose(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, cons
         if (action == xsuite::tty::Action::UpdateAll) app.notice(texts.get("change.nothing"), problems);
         return;
     }
+    // Nothing is installed from a catalog past its date, the files of a bundle apart
+    if (context.hub().catalog().expired && action != xsuite::tty::Action::Remove && action != xsuite::tty::Action::Rollback
+        && !std::ranges::all_of(pending.plans, [](const xsuite::install::Plan& plan) {return plan.offline;})) {
+        pending.plans.clear();
+        app.notice(texts.get("change.impossible"), {texts.get("change.expired")});
+        return;
+    }
     lines = xsuite::ui::proposal_lines(pending.plans, elevation, texts);
     lines.insert(lines.end(), problems.begin(), problems.end());
     if (xsuite::ui::needs_root(pending.plans) && !elevation) app.notice(texts.get("change.impossible"), lines);
@@ -199,9 +207,7 @@ static void change(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, const
         else if (action == xsuite::tty::Action::Policy) propose_policy(context, app, pending);
         else if (action == xsuite::tty::Action::Launch) {
             if (app.selected() != nullptr) pending.command = xsuite::install::launch_command(*app.selected(), context.paths().data());
-        } else if (context.hub().catalog().expired && action != xsuite::tty::Action::Remove && action != xsuite::tty::Action::Rollback)
-            app.notice(texts.get("change.impossible"), {texts.get("change.expired")});
-        else propose(context, app, action, pending);
+        } else propose(context, app, action, pending);
     } catch (const utils::exception::IException& e) {
         app.notice(texts.get("change.impossible"), {e.info()});
     }

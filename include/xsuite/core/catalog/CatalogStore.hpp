@@ -30,6 +30,7 @@ File Description:
     #include <x/suite/update/fetch.hpp>     // x::suite::Fetch
     #include <functional>                   // std::function
     #include <filesystem>                   // std::filesystem::path
+    #include <optional>                     // std::optional
     #include <cstdint>                      // std::int64_t
     #include <string>                       // std::string
     #include <vector>                       // std::vector
@@ -52,6 +53,7 @@ struct Loaded {
     std::vector<std::string> problems; // sources which could not be read
     bool expired = false; // a catalog is out of date: show it, install nothing
     bool empty = true; // no catalog was ever read
+    bool bundled = false; // the built-in one is the catalog of the offline bundle: nothing newer was fetched
 };
 
 //----------------------------------------------------------------//
@@ -71,10 +73,15 @@ class CatalogStore {
         std::vector<xsuite::catalog::Source> _sources;
         x::suite::Fetch _fetch;
         xsuite::catalog::Clock _clock;
+        std::filesystem::path _bundle; // folder of the offline bundle, empty: none
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<std::string> keys_(const xsuite::catalog::Source& source) const; // built in, then announced
         void refresh_(const xsuite::catalog::Source& source);
-        _nodiscard xsuite::catalog::Catalog cached_(const xsuite::catalog::Source& source) const; // verified again
+        _nodiscard xsuite::catalog::Signed cached_(const xsuite::catalog::Source& source) const; // verified again
+        // The one of the bundle for the built-in source, nullopt: no bundle or not this source
+        _nodiscard std::optional<xsuite::catalog::Catalog> bundled_(const xsuite::catalog::Source& source) const;
+        // The most recent of the kept and the bundled ones
+        _nodiscard xsuite::catalog::Catalog newest_(const xsuite::catalog::Source& source, xsuite::catalog::Loaded& loaded) const;
         // ------------ Function ---------- //
         _nodiscard inline std::filesystem::path folder_(const xsuite::catalog::Source& source) const {return this->_folder / (source.name.empty() ? "builtin" : "added-" + source.name);};
 
@@ -83,10 +90,12 @@ class CatalogStore {
         std::vector<std::string> refresh(void); // every source, returns the problems
         _nodiscard xsuite::catalog::Loaded load(void) const; // from the cache, no network
         _nodiscard std::int64_t fetchedAt(void) const; // last refresh of the built-in source, 0: never
+        _nodiscard xsuite::catalog::Signed document(void) const; // fetched one of the built-in source, verified
+        _nodiscard bool trusts(const xsuite::catalog::Signed& document) const; // signed for the built-in source
 
         // ---------- Constructor --------- //
         CatalogStore(std::filesystem::path folder, std::vector<xsuite::catalog::Source> sources,
-            x::suite::Fetch fetch, xsuite::catalog::Clock clock = xsuite::catalog::system_clock());
+            x::suite::Fetch fetch, xsuite::catalog::Clock clock = xsuite::catalog::system_clock(), std::filesystem::path bundle = {});
 };
 
 } // namespace end

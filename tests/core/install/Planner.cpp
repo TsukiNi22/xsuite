@@ -64,6 +64,13 @@ static xsuite::status::AppView present(const xsuite::catalog::Entry& entry, cons
         xsuite::status::Installed{version, package, xsuite::catalog::Channel::Stable, origin});
 }
 
+// With one file of a bundle
+static xsuite::status::AppView offline(xsuite::status::AppView view, const std::string& file)
+{
+    view.offline = {{file, "/bundle/" + file, std::string(64, 'a'), 10}};
+    return view;
+}
+
 class PlannerTest: public ::testing::Test {
     protected:
         x::testkit::Sandbox _sandbox;
@@ -199,4 +206,46 @@ TEST_F(PlannerTest, RefusesAReleaseWithoutItsArchive)
     EXPECT_THROW((void)this->_planner.install(absent(missing), false), utils::exception::ErrorException);
     EXPECT_THROW((void)this->_planner.install(absent(foreign), false), utils::exception::ErrorException);
     EXPECT_THROW((void)this->_planner.install(absent(packaged("xnote")), false), utils::exception::ErrorException);
+}
+
+TEST_F(PlannerTest, InstallsFromTheFilesOfTheBundle)
+{
+    const xsuite::install::Plan plan =
+        this->_planner.install(offline(absent(packaged("xnote")), "xnote-1.2.0-1.x86_64.rpm"), false);
+
+    EXPECT_TRUE(plan.offline);
+    EXPECT_EQ(plan.package, "xnote");
+    ASSERT_EQ(plan.actions.size(), 1u);
+    EXPECT_EQ(plan.actions[0].command, (std::vector<std::string>{"mock", "install-files", "xnote-1.2.0-1.x86_64.rpm"}));
+    ASSERT_EQ(plan.notes.size(), 1u);
+    EXPECT_EQ(plan.notes[0].key, "note.bundle");
+    EXPECT_EQ(plan.cleanAfter, plan.folders);
+}
+
+TEST_F(PlannerTest, UpgradesFromTheBundleOnlyTheSamePackage)
+{
+    const xsuite::status::AppView view = present(packaged("xnote"), "1.0.0", xsuite::status::Origin::Package);
+    const xsuite::install::Plan same = this->_planner.update(offline(view, "xnote-1.2.0-1.x86_64.rpm"));
+    const xsuite::install::Plan other = this->_planner.update(offline(view, "xnote-pre-1.2.0-1.x86_64.rpm"));
+
+    EXPECT_TRUE(same.offline);
+    ASSERT_EQ(same.actions.size(), 2u);
+    EXPECT_EQ(same.actions[0].command[1], "keep");
+    EXPECT_EQ(same.actions[1].command[1], "install-files");
+    EXPECT_FALSE(other.offline);
+    EXPECT_EQ(other.actions.back().command[1], "upgrade");
+}
+
+TEST_F(PlannerTest, UnpacksTheArchiveOfTheBundle)
+{
+    this->_packages.assets = true;
+
+    const xsuite::install::Plan plan =
+        this->_planner.install(offline(absent(archived("xnote")), "xnote-windows-x64.zip"), false);
+
+    EXPECT_TRUE(plan.offline);
+    ASSERT_EQ(plan.actions.size(), 1u);
+    EXPECT_EQ(plan.actions[0].command[2], "xnote-windows-x64.zip");
+    ASSERT_EQ(plan.notes.size(), 1u);
+    EXPECT_EQ(plan.notes[0].key, "note.bundle");
 }

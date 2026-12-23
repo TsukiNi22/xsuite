@@ -32,6 +32,7 @@ File Description:
 #include <x/suite/update/update.hpp>
 #include <x/design/Texts.hpp>
 #include <filesystem>
+#include <algorithm>
 #include <optional>
 #include <charconv>
 #include <cstdint>
@@ -76,10 +77,6 @@ static std::vector<xsuite::install::Plan> make_plans(xsuite::ui::Context& contex
 int xsuite::cli::run_change(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
 {
     xsuite::cli::prepare(context, streams);
-    // Nothing is installed from a catalog past its date
-    if (context.hub().catalog().expired && arguments.command != "remove" && arguments.command != "rollback")
-        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "the catalog is out of date: nothing is installed from it");
-
     const std::vector<xsuite::install::Plan> plans = make_plans(context, arguments, streams);
     const std::optional<x::app::Elevation> elevation = x::app::find_elevation();
 
@@ -87,6 +84,10 @@ int xsuite::cli::run_change(xsuite::ui::Context& context, const xsuite::cli::Arg
         streams.out << "Everything installed is up to date." << std::endl;
         return OK;
     }
+    // Nothing is installed from a catalog past its date, the files of a bundle apart: they are the asked ones
+    if (context.hub().catalog().expired && arguments.command != "remove" && arguments.command != "rollback"
+        && !std::ranges::all_of(plans, [](const xsuite::install::Plan& plan) {return plan.offline;}))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "the catalog is out of date: nothing is installed from it");
     for (const xsuite::install::Plan& plan: plans) {
         streams.out << xsuite::ui::plan_title(plan, english()) << std::endl;
         for (const std::string& line: xsuite::ui::plan_lines(plan, elevation, english()))
@@ -129,6 +130,15 @@ int xsuite::cli::run_launch(xsuite::ui::Context& context, const xsuite::cli::Arg
     return OK;
 }
 
+// Download of a file which is already on this computer
+static bool copy_file(const std::string& source, const std::filesystem::path& file, const std::uint64_t limit)
+{
+    std::error_code error;
+    const std::uintmax_t size = std::filesystem::file_size(source, error);
+
+    return !error && size <= limit && std::filesystem::copy_file(source, file, error) && !error;
+}
+
 int xsuite::cli::run_asset_fetch(const xsuite::cli::Arguments& arguments, std::ostream& err)
 {
     const std::string& size = arguments.targets.at(2);
@@ -146,7 +156,9 @@ int xsuite::cli::run_asset_fetch(const xsuite::cli::Arguments& arguments, std::o
     asset.url = arguments.targets.at(0);
     asset.sha256 = arguments.targets.at(1);
     try {
-        x::suite::download_asset(asset, file);
+        // A file of the offline bundle is copied, checked like a downloaded one
+        if (asset.url.starts_with("https://")) x::suite::download_asset(asset, file);
+        else x::suite::download_asset(asset, file, copy_file);
     } catch (const utils::exception::IException& e) {
         err << "xsuite: " << e.info() << std::endl;
         return KO;

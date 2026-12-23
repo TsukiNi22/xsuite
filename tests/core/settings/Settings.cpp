@@ -108,3 +108,18 @@ TEST_F(SettingsTest, TakesAnUnknownPolicyAsManual)
     EXPECT_TRUE(settings.policy("xnote").mode == xsuite::policy::Mode::Manual);
     EXPECT_EQ(settings.policy("xnote").at.hour, 4);
 }
+
+TEST_F(SettingsTest, KeepsTheFolderOfTheBundle)
+{
+    xsuite::settings::Settings settings = this->makeSettings();
+
+    EXPECT_EQ(settings.bundle(), "");
+    EXPECT_FALSE(settings.removeBundle());
+    settings.setBundle("/media/usb/bundle");
+    settings.save();
+
+    xsuite::settings::Settings again = this->makeSettings();
+    EXPECT_FALSE(again.load().has_value());
+    EXPECT_EQ(again.bundle(), "/media/usb/bundle");
+    EXPECT_TRUE(again.removeBundle());
+}

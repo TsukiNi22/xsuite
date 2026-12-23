@@ -29,6 +29,7 @@ File Description:
     #include "catalog/CatalogStore.hpp"      // xsuite::catalog::CatalogStore, Loaded, Clock
     #include "settings/Settings.hpp"         // xsuite::settings::Settings
     #include "status/installed.hpp"          // xsuite::status::AppView, ProgramVersion
+    #include "bundle/Bundle.hpp"             // xsuite::bundle::Bundle
     #include <string_view>                   // std::string_view
     #include <functional>                    // std::function
     #include <optional>                      // std::optional
@@ -56,8 +57,12 @@ class Hub {
         xsuite::catalog::Clock _clock;
         xsuite::catalog::Loaded _loaded;
         xsuite::BuiltVersion _built;
+        std::optional<xsuite::bundle::Bundle> _bundle;
+
         // ---------- Pre-Function -------- //
         _nodiscard xsuite::status::AppView view_(const xsuite::catalog::Entry& entry) const;
+        // Fills the files of the bundle which install or update the application of the view
+        void offline_(xsuite::status::AppView& view) const;
 
     public:
         // ---------- Pre-Function -------- //
@@ -68,13 +73,16 @@ class Hub {
 
         // ------------ Function ---------- //
         /* getter */
-        _nodiscard inline const xsuite::catalog::Loaded& catalog(void) const {return this->_loaded;};
+        _nodiscard inline const xsuite::catalog::Loaded& catalog(void) const         {return this->_loaded;};
+        _nodiscard inline xsuite::catalog::Signed document(void) const               {return this->_store.document();};
+        _nodiscard inline bool trusts(const xsuite::catalog::Signed& document) const {return this->_store.trusts(document);};
 
         // ---------- Constructor --------- //
         Hub(xsuite::settings::Settings& settings, xsuite::catalog::CatalogStore store,
             const xsuite::source::IPackageManager& packages,
             xsuite::status::ProgramVersion version = xsuite::status::program_version(),
-            xsuite::catalog::Clock clock = xsuite::catalog::system_clock(), xsuite::BuiltVersion built = {});
+            xsuite::catalog::Clock clock = xsuite::catalog::system_clock(), xsuite::BuiltVersion built = {},
+            std::optional<xsuite::bundle::Bundle> bundle = std::nullopt);
 };
 
 } // namespace end

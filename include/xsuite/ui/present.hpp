@@ -56,7 +56,10 @@ _nodiscard x::app::Value view_json(const xsuite::status::AppView& view);
 /* FUNCTION */
 
 /* words */
-_nodiscard inline std::string state_text(const xsuite::status::State state, const x::design::Texts& texts) {return texts.get("state." + xsuite::status::state_name(state));};
+_nodiscard inline std::string state_text(const xsuite::status::AppView& view, const x::design::Texts& texts)
+{
+    return texts.get(view.needsNetwork ? "state.needs-network" : "state." + xsuite::status::state_name(view.state));
+}
 
 /* versions */
 _nodiscard inline std::string installed_text(const xsuite::status::AppView& view) {return view.installed ? view.installed->version : "-";}; // "-" when not installed

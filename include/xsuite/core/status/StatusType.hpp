@@ -82,6 +82,8 @@ struct AppView {
     std::optional<xsuite::status::Installed> installed;
     std::string latest; // of the channel, empty: unknown
     xsuite::status::State state = xsuite::status::State::NotInstalled;
+    std::vector<x::suite::Asset> offline; // files of the bundle which install it, their url the file here
+    bool needsNetwork = false; // the catalog is the one of the bundle, and nothing of it is there
 };
 
 } // namespace end

@@ -23,6 +23,8 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/core/catalog/signed.hpp"
 #include <x/security/crypto/signature.hpp>
+#include <x/app/paths/files.hpp>
+#include <filesystem>
 #include <algorithm>
 #include <optional>
 #include <string>
@@ -43,6 +45,15 @@ bool xsuite::catalog::signed_by(const xsuite::catalog::Signed& document, const s
     return std::ranges::any_of(keys, [&document](const std::string& key) {
         return !key.empty() && x::security::verify_signature(document.content, document.signature, key);
     });
+}
+
+std::optional<xsuite::catalog::Signed> xsuite::catalog::read_signed(const std::filesystem::path& folder, const std::size_t limit)
+{
+    std::optional<std::string> content = x::app::read_file(folder / xsuite::catalog::DOCUMENT_FILE, limit);
+    std::optional<std::string> signature = x::app::read_file(folder / xsuite::catalog::SIGNATURE_FILE, SIGNATURE_SIZE);
+
+    if (!content.has_value() || !signature.has_value()) return std::nullopt;
+    return xsuite::catalog::Signed{std::move(*content), std::move(*signature)};
 }
 
 xsuite::catalog::Signed xsuite::catalog::fetch_signed(const std::string& url, const std::vector<std::string>& keys, const x::suite::Fetch& fetch, const std::size_t limit)

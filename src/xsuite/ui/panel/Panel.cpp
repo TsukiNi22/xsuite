@@ -26,6 +26,7 @@ File Description:
 #include "xsuite/ui/panel/Panel.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/present.hpp"
+#include <algorithm>
 #include <exception>
 #include <optional>
 #include <utility>
@@ -145,8 +146,6 @@ xsuite::panel::Proposal xsuite::panel::Panel::propose(const xsuite::panel::Reque
     std::vector<xsuite::install::Plan> plans;
 
     try {
-        if (this->_backend.expired() && !removal)
-            return {0, this->_texts.get("change.impossible"), {this->_texts.get("change.expired")}};
         if (request == xsuite::panel::Request::UpdateAll) {
             plans = this->_backend.updates(problems);
             if (plans.empty()) return {0, this->_texts.get("change.nothing"), problems};
@@ -161,6 +160,10 @@ xsuite::panel::Proposal xsuite::panel::Panel::propose(const xsuite::panel::Reque
             else if (request == xsuite::panel::Request::Rollback) operation = xsuite::install::Operation::Rollback;
             plans = {this->_backend.plan(operation, *view, request == xsuite::panel::Request::Build)};
         }
+        // Nothing is installed from a catalog past its date, the files of a bundle apart
+        if (this->_backend.expired() && !removal
+            && !std::ranges::all_of(plans, [](const xsuite::install::Plan& plan) {return plan.offline;}))
+            return {0, this->_texts.get("change.impossible"), {this->_texts.get("change.expired")}};
     } catch (const utils::exception::IException& e) {
         return {0, this->_texts.get("change.impossible"), {e.info()}};
     }

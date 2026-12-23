@@ -46,3 +46,11 @@ Run them on a test computer or a virtual machine.
 | 23 | Build the APK with the libx shell, start it | list of the catalog in light and dark theme |
 | 24 | Install an app, open it, update it, remove it | each confirmed by the system |
 | 25 | Start without network, and with an expired catalog | kept list shown; only removal when expired |
+
+## Offline bundle
+| # | Do | Expected |
+|---|---|---|
+| 26 | `xsuite bundle create <usb>`, copy it to a computer without network, run the command of its `README.txt` | xsuite installed from the folder |
+| 27 | There: `xsuite bundle use <usb>`, `xsuite install <app>` for an app inside, then one greyed | first installed, second refused for lack of network |
+| 28 | Change one byte of a file of the bundle, then install its app | refused before anything runs as root |
+| 29 | APK built with `android/assets/bundle/`, phone in flight mode | apps of the bundle installable, the others greyed |

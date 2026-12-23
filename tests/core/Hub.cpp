@@ -20,11 +20,13 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/core/catalog/catalog.hpp"
+#include "xsuite/core/bundle/files.hpp"
 #include "tools/MockPackageManager.hpp"
 #include "xsuite/core/Hub.hpp"
 #include "tools/samples.hpp"
 #include <x/testkit/suite/FakeFeed.hpp>
 #include <x/testkit/Sandbox.hpp>
+#include <x/app/paths/files.hpp>
 #include <gtest/gtest.h>
 #include <optional>
 #include <cstdint>
@@ -111,4 +113,41 @@ TEST_F(HubTest, ShowsWhatWasBuiltFromTheSources)
     ASSERT_TRUE(view.has_value() && view->installed.has_value());
     EXPECT_EQ(view->installed->origin, xsuite::status::Origin::Source);
     EXPECT_EQ(view->state, xsuite::status::State::Outdated);
+}
+
+TEST_F(HubTest, OffersTheFilesOfTheBundleWithoutNetwork)
+{
+    const xsuite::catalog::Clock clock = [this](void) {return this->_now;};
+    const std::filesystem::path folder = this->_sandbox.path("bundle");
+    xsuite::catalog::Catalog catalog = tests::tools::make_catalog(5);
+
+    catalog.entries.push_back(tests::tools::make_entry("libx"));
+    catalog.entries.back().kind = xsuite::catalog::Kind::Library;
+    catalog.entries.push_back(tests::tools::make_entry("xdesk"));
+    catalog.entries.back().releases.front().assets.front().sha256 = std::string(64, 'b');
+
+    const std::string content = xsuite::catalog::write_catalog(catalog);
+
+    x::app::write_file(folder / "catalog.json", content);
+    x::app::write_file(folder / "catalog.json.sig", this->_server.sign(content));
+    for (std::size_t i = 0; i < 2; ++i)
+        x::app::write_file(folder / xsuite::bundle::file_in_bundle(catalog.entries[i].releases.front().assets.front()),
+            "ten bytes!");
+
+    const xsuite::Hub hub(this->_settings,
+        xsuite::catalog::CatalogStore(this->_sandbox.path("catalog"), {{"", URL, this->_server.publicKey()}},
+            this->_server.fetch(), clock, folder),
+        this->_packages, [](const x::suite::Manifest&) {return std::optional<std::string>{};}, clock, {},
+        xsuite::bundle::Bundle(folder));
+    const std::optional<xsuite::status::AppView> held = hub.view("xnote");
+    const std::optional<xsuite::status::AppView> missing = hub.view("xdesk");
+
+    ASSERT_TRUE(held.has_value() && missing.has_value());
+    ASSERT_EQ(held->offline.size(), 2u);
+    EXPECT_EQ(held->offline.front().name, "xnote.rpm");
+    EXPECT_EQ(held->offline.back().name, "libx.rpm");
+    EXPECT_FALSE(held->needsNetwork);
+    EXPECT_TRUE(missing->offline.empty());
+    EXPECT_TRUE(missing->needsNetwork);
+    EXPECT_TRUE(this->_server.requests().empty());
 }

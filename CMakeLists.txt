@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xsuite)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 1.1.0 LANGUAGES CXX)
+project(${TARGET} VERSION 1.2.0 LANGUAGES CXX)
 
 # =========================
 # Options
@@ -64,6 +64,11 @@ set(SRC_SHARED
     ## Core
     src/xsuite/core/Hub.cpp
 
+    ## Core (sub-part: bundle)
+    src/xsuite/core/bundle/files.cpp
+    src/xsuite/core/bundle/Bundle.cpp
+    src/xsuite/core/bundle/create.cpp
+
     ## Core (sub-part: catalog)
     src/xsuite/core/catalog/CatalogStore.cpp
     src/xsuite/core/catalog/catalog.cpp
@@ -117,6 +122,7 @@ set(SRC_SHARED
     src/xsuite/ui/cli/catalog_commands.cpp
     src/xsuite/ui/cli/install_commands.cpp
     src/xsuite/ui/cli/app_commands.cpp
+    src/xsuite/ui/cli/bundle_commands.cpp
     src/xsuite/ui/cli/policy_commands.cpp
     src/xsuite/ui/cli/arguments.cpp
     src/xsuite/ui/cli/Cli.cpp

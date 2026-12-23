@@ -32,6 +32,7 @@ File Description:
     #include "../core/Hub.hpp"                       // xsuite::Hub
     #include <x/app/log/AuditLog.hpp>                // x::app::AuditLog
     #include <x/app/paths/Paths.hpp>                 // x::app::Paths
+    #include <filesystem>                            // std::filesystem::path
     #include <memory>                                // std::unique_ptr
     #include <string>                                // std::string
     #include <vector>                                // std::vector
@@ -54,6 +55,7 @@ class Context {
         xsuite::install::Installer _installer{_paths.data(), _records, &_log};
         std::vector<std::string> _problems; // found while starting
         std::unique_ptr<xsuite::Hub> _hub;
+        std::filesystem::path _bundle; // folder of the offline bundle in use, empty: none
 
     public:
         // ------------ Function ---------- //
@@ -69,6 +71,7 @@ class Context {
         _nodiscard inline const std::vector<std::string>& problems(void) const         {return this->_problems;};
         _nodiscard inline const xsuite::install::Planner& planner(void) const          {return this->_planner;};
         _nodiscard inline xsuite::install::Installer& installer(void)                  {return this->_installer;};
+        _nodiscard inline const std::filesystem::path& bundle(void) const              {return this->_bundle;};
 
         // ---------- Constructor --------- //
         _cold Context();

@@ -60,6 +60,8 @@ _cold void xsuite::ui::add_plan_texts(x::design::Texts& texts)
         "Compilé depuis les sources dans votre dossier : le code de ce tag est compilé et exécuté, ses dépendances de compilation sont nécessaires.");
     texts.add("note.asset", "The archive of the release is checked against its signed checksum and unpacked in your folder, without more rights.",
         "L'archive de la version est vérifiée avec sa somme signée puis décompressée dans votre dossier, sans droits en plus.");
+    texts.add("note.bundle", "The files come from the offline bundle, each checked against the signed catalog: the network is not used.",
+        "Les fichiers viennent du lot hors ligne, chacun vérifié avec le catalogue signé : le réseau n'est pas utilisé.");
     texts.add("policy.current", "Updates: {value}", "Mises à jour : {value}");
     texts.add("policy.new", "Updates of {name}: {value}", "Mises à jour de {name} : {value}");
     texts.add("policy.runs", "What the computer will run for the policies:", "Ce que l'ordinateur lancera pour les politiques :");
