@@ -1,5 +1,6 @@
-# Repositories of the catalog, read by `xsuite catalog build` (docs/dev/XSUITE-TOML.md).
-# Each gives its own xsuite.toml; without one, docs/dev/proposed/<name>.toml is used.
+# Repositories of the catalog, read by `xsuite catalog refresh` into snapshot.json (docs/dev/XSUITE-TOML.md),
+# from which `xsuite catalog build` makes the catalog. Each gives its own xsuite.toml; without one,
+# docs/dev/proposed/<name>.toml is used.
 universe = "https://raw.githubusercontent.com/TsukiNi22/my-universe/main/packages.json"
 
 [[source]]

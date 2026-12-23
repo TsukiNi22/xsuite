@@ -100,6 +100,7 @@ TEST(Installed, GivesTheStateOfAnApplication)
 TEST(Installed, NamesEveryState)
 {
     EXPECT_EQ(xsuite::status::state_name(xsuite::status::State::NotInstalled), "not-installed");
+    EXPECT_EQ(xsuite::status::state_name(xsuite::status::State::NotReleased), "not-released");
     EXPECT_EQ(xsuite::status::state_name(xsuite::status::State::UpToDate), "up-to-date");
     EXPECT_EQ(xsuite::status::state_name(xsuite::status::State::Outdated), "outdated");
     EXPECT_EQ(xsuite::status::state_name(xsuite::status::State::Unknown), "unknown");

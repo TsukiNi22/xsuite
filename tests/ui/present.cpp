@@ -80,5 +80,6 @@ TEST(Present, WritesAViewAsJson)
 
     EXPECT_EQ(value.at("name"), "xnote");
     EXPECT_EQ(value.at("state"), "not-installed");
+    EXPECT_EQ(value.at("buildable"), true);
     EXPECT_FALSE(value.contains("installed"));
 }

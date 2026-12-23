@@ -36,6 +36,7 @@ namespace xsuite::status { // namespace start
 /* ENUM */
 enum class State {
     NotInstalled,
+    NotReleased, // not installed, and no package of the channel is out for this computer
     UpToDate,
     Outdated,
     Unknown, // installed, the latest version isn't known

@@ -59,7 +59,7 @@ static void append(xsuite::source::Actions& actions, const xsuite::source::Actio
 }
 
 // Kept here: <thread> stays out of the header
-unsigned xsuite::install::build_jobs(void) // xstyle: ignore CPP-SINGLE-STATEMENT
+unsigned xsuite::install::build_jobs(void) // xstyle: ignore CPP-SINGLE-STATEMENT (<thread> stays out of the header)
 {
     return std::max(1U, std::thread::hardware_concurrency() / 2);
 }
@@ -189,6 +189,10 @@ xsuite::install::Plan xsuite::install::Planner::install(const xsuite::status::Ap
     if (fromSource) {
         this->build_(plan, view);
         return plan;
+    }
+    if (view.offline.empty() && !xsuite::catalog::is_published(view.entry, view.channel, this->_packages.fromAssets())) {
+        const bool buildable = xsuite::catalog::latest_release(view.entry, view.channel) != nullptr;
+        refuse(plan.app + " is not released yet" + (buildable ? ": it can be built from its sources" : ""));
     }
     if (this->_packages.fromAssets()) {
         this->asset_(plan, view);

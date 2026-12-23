@@ -82,7 +82,7 @@ final class Catalog {
             Release release = release(releases.getJSONObject(i), asset);
             if (release != null) entry.releases.add(release);
         }
-        return entry.releases.isEmpty() ? null : entry;
+        return entry; // without a release: listed as not released yet
     }
 
     // Null: the release does not ship the APK

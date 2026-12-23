@@ -1,0 +1,316 @@
+{
+ "apps": [
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xsuite/docs/",
+    "name": "xsuite",
+    "packages": {
+     "android": {
+      "asset": "xsuite.apk"
+     },
+     "linux": {
+      "universe": "xsuite"
+     },
+     "windows": {
+      "asset": "xsuite-windows-x64.zip"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xsuite",
+    "status": {
+     "process": "xsuite",
+     "version": "xsuite --version"
+    },
+    "summary": "Hub of the xsuite applications: installs, updates and launches them from one place"
+   },
+   "releases": []
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xcluster/docs/",
+    "name": "xcluster",
+    "packages": {
+     "linux": {
+      "universe": "xcluster"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xcluster",
+    "status": {
+     "process": "xcluster",
+     "service": "xcluster.service",
+     "version": "xcluster --version"
+    },
+    "summary": "Runs many Claude Code sessions at once, driven by a global session by text or voice"
+   },
+   "releases": [],
+   "universe": {
+    "stable": "3.16.1-1"
+   }
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xdesk/docs/",
+    "name": "xdesk",
+    "packages": {
+     "linux": {
+      "universe": "xdesk"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xdesk",
+    "status": {
+     "process": "xdesk",
+     "version": "xdesk --version"
+    },
+    "summary": "Remote desktop and terminal in one binary, Qt or terminal, TLS 1.3 post-quantum"
+   },
+   "releases": [],
+   "universe": {
+    "stable": "1.9.3-1"
+   }
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xdraft/docs/",
+    "name": "xdraft",
+    "packages": {
+     "android": {
+      "asset": "xdraft.apk"
+     },
+     "linux": {
+      "universe": "xdraft"
+     },
+     "windows": {
+      "asset": "xdraft-windows-x64.zip"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xdraft",
+    "status": {
+     "process": "xdraft",
+     "version": "xdraft --version"
+    },
+    "summary": "Architecture designer: model, checks, node editor and MCP server for AI agents"
+   },
+   "releases": []
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xdump/docs/",
+    "name": "xdump",
+    "packages": {
+     "linux": {
+      "universe": "xdump"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xdump",
+    "status": {
+     "process": "xdump",
+     "version": "xdump --version"
+    },
+    "summary": "Rebuilds a Linux setup from one editable profile"
+   },
+   "releases": []
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xmesh/docs/",
+    "name": "xmesh",
+    "packages": {
+     "android": {
+      "asset": "xmesh.apk"
+     },
+     "linux": {
+      "universe": "xmesh"
+     },
+     "windows": {
+      "asset": "xmesh-windows-x64.zip"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xmesh",
+    "status": {
+     "process": "xmesh",
+     "version": "xmesh --version"
+    },
+    "summary": "Photos or a phone walk-through turned into a 3D file at real scale, on your own machines"
+   },
+   "releases": []
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xmouse/docs/",
+    "name": "xmouse",
+    "packages": {
+     "android": {
+      "asset": "xmouse.apk"
+     },
+     "linux": {
+      "universe": "xmouse"
+     },
+     "windows": {
+      "asset": "xmouse-windows-x64.zip"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xmouse",
+    "status": {
+     "process": "xmouse",
+     "version": "xmouse --version"
+    },
+    "summary": "One cursor, keyboard and clipboard across a network of screens (Linux, Windows, Android)"
+   },
+   "releases": [],
+   "universe": {
+    "pre": "1.0.16-19",
+    "stable": "1.0.17-1"
+   }
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xnote/docs/",
+    "name": "xnote",
+    "packages": {
+     "linux": {
+      "universe": "xnote"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xnote",
+    "status": {
+     "process": "xnote",
+     "version": "xnote --version"
+    },
+    "summary": "Local notebook: Notebook, Profiler and Vault in one binary, the data stays on the machine"
+   },
+   "releases": [],
+   "universe": {
+    "pre": "1.4.0-8"
+   }
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xscene/docs/",
+    "name": "xscene",
+    "packages": {
+     "linux": {
+      "universe": "xscene"
+     },
+     "windows": {
+      "asset": "xscene-windows-x64.zip"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xscene",
+    "status": {
+     "process": "xscene",
+     "version": "xscene --version"
+    },
+    "summary": "Saves a working setup of terminals, apps and windows and brings it back"
+   },
+   "releases": []
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xstyle/docs/",
+    "name": "xstyle",
+    "packages": {
+     "linux": {
+      "universe": "xstyle"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xstyle",
+    "status": {
+     "process": "xstyle",
+     "version": "xstyle --version"
+    },
+    "summary": "Checker and fixer of a coding style: C++20 and libutils first, then Python, shell, Rust and CMake"
+   },
+   "releases": [],
+   "universe": {
+    "pre": "1.2.0-3",
+    "stable": "1.7.1-1"
+   }
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xtty/docs/",
+    "name": "xtty",
+    "packages": {
+     "android": {
+      "asset": "xtty.apk"
+     },
+     "linux": {
+      "universe": "xtty"
+     },
+     "windows": {
+      "asset": "xtty-windows-x64.zip"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xtty",
+    "status": {
+     "process": "xtty",
+     "service": "xtty.service",
+     "version": "xtty --version"
+    },
+    "summary": "SSH client and terminal sessions that survive disconnects"
+   },
+   "releases": []
+  },
+  {
+   "kind": "library",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/libutils/docs/",
+    "name": "libutils",
+    "packages": {
+     "linux": {
+      "universe": "libutils"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/libutils",
+    "summary": "C++20 library of many tools: arguments, exceptions, network, IPC, command line, maths"
+   },
+   "releases": [],
+   "universe": {
+    "pre": "5.3.1-53",
+    "stable": "5.0.0-1"
+   }
+  },
+  {
+   "kind": "library",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/libx/docs/",
+    "name": "libx",
+    "packages": {
+     "linux": {
+      "universe": "libx"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/libx",
+    "summary": "Common C++20 library of the xsuite applications: folders, settings, logs, service, doctor"
+   },
+   "releases": []
+  }
+ ],
+ "expires": 1800576000,
+ "format": 1,
+ "generated": 1797984000,
+ "sequence": 1797984000
+}

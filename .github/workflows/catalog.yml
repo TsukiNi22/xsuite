@@ -1,14 +1,15 @@
 name: Catalog
 
-# The signed catalog of the hub, published on gh-pages (catalog/): built again every six hours,
-# on demand, and when its sources change
+# The signed catalog of the hub, published on gh-pages (catalog/), built from catalog/snapshot.json without
+# reading any repository: when it changes, on demand, and every week so that it does not expire. The
+# snapshot itself is renewed by catalog-refresh.yml
 on:
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17 3 * * 1'
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['catalog/**', 'docs/dev/proposed/**', '.github/workflows/catalog.yml']
+    paths: ['catalog/**', '.github/workflows/catalog.yml']
 
 permissions:
   contents: write
@@ -44,7 +45,6 @@ jobs:
 
       - name: Build and sign the catalog
         env:
-          XSUITE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           XSUITE_UPDATE_KEY: ${{ secrets.XSUITE_UPDATE_KEY }}
           XSUITE_NEXT_KEY: ${{ vars.XSUITE_NEXT_KEY }}
         run: bash catalog/build.sh ./xsuite dist/catalog

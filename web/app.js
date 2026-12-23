@@ -105,7 +105,11 @@
     function buttons(app) {
         const asked = (request, key, kind) => button(label(key), kind, () => change(request, app.name));
 
-        if (app.state === "not-installed") return [asked("install", "install", "primary"), asked("build", "build", "")];
+        if (app.state === "not-installed" || app.state === "not-released") {
+            const install = app.state === "not-installed" ? [asked("install", "install", "primary")] : [];
+            // The sources are built from a release
+            return app.buildable ? [...install, asked("build", "build", "")] : install;
+        }
 
         const list = [];
 

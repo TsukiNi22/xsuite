@@ -41,6 +41,7 @@ File Description:
 #include <vector>
 
 static constexpr std::size_t KEY_LIMIT = 4096;
+static constexpr const char* SNAPSHOT_FILE = "catalog/snapshot.json"; // committed
 
 // The file of the flag, else `fallback`
 static std::string key_of(const xsuite::cli::Arguments& arguments, const std::string& flag, const std::string& fallback)
@@ -63,6 +64,16 @@ static std::string token_of_environment(void)
     return "";
 }
 
+// Throws Read, Parser
+static xsuite::catalog::Catalog read_snapshot(const std::filesystem::path& file)
+{
+    const std::optional<std::string> content = x::app::read_file(file, XSUITE_CATALOG_LIMIT);
+
+    if (!content.has_value())
+        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no snapshot: " + file.string());
+    return xsuite::catalog::read_catalog(*content);
+}
+
 int xsuite::cli::run_manifest_check(const xsuite::cli::Arguments& arguments, std::ostream& out)
 {
     const std::string file = arguments.targets.empty() ? "xsuite.toml" : arguments.targets.front();
@@ -81,36 +92,61 @@ int xsuite::cli::run_manifest_check(const xsuite::cli::Arguments& arguments, std
     return problems.empty() ? OK : KO;
 }
 
-int xsuite::cli::run_catalog_build(const xsuite::cli::Arguments& arguments, std::ostream& out, std::ostream& err)
+int xsuite::cli::run_catalog_refresh(const xsuite::cli::Arguments& arguments, std::ostream& out, std::ostream& err)
 {
-    const std::filesystem::path output = xsuite::cli::flag_value(arguments, "output", "dist/catalog");
+    const std::filesystem::path file = xsuite::cli::flag_value(arguments, "snapshot", SNAPSHOT_FILE);
     x::app::Document document(xsuite::cli::flag_value(arguments, "sources", "catalog/sources.toml"), x::app::Format::Toml);
 
     if (!document.load())
         throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no sources file: " + document.file().string());
     const xsuite::catalog::BuildSources sources = xsuite::catalog::read_sources(document.values());
-    xsuite::catalog::BuildOptions options;
+    // A first refresh has none, a damaged one is not overwritten
+    const xsuite::catalog::Catalog previous = std::filesystem::exists(file) ? read_snapshot(file) : xsuite::catalog::Catalog{};
+    xsuite::catalog::RefreshOptions options;
 
     options.fallback = xsuite::cli::flag_value(arguments, "fallback", "");
     // Of this process only: nothing of the user is removed with it
-    options.work = output / (".work-" + std::to_string(x::app::process_id()));
+    options.work = file.parent_path() / (".work-" + std::to_string(x::app::process_id()));
     options.key = key_of(arguments, "key", std::string(x::suite::UPDATE_PUBLIC_KEY));
-    options.nextKey = key_of(arguments, "next-key", "");
     options.now = xsuite::catalog::system_clock()();
     x::app::make_private_folder(options.work);
 
-    const xsuite::catalog::BuildResult result = xsuite::catalog::build_catalog(sources,
+    const xsuite::catalog::RefreshResult result = xsuite::catalog::refresh_catalog(sources, previous,
         xsuite::catalog::github_fetch(token_of_environment()), options);
     std::filesystem::remove_all(options.work);
 
     for (const std::string& problem: result.problems)
         err << "warning: " << problem << std::endl;
     if (!result.complete) {
-        err << "error: the catalog is incomplete, nothing is written" << std::endl;
+        err << "error: nothing was read, the snapshot is left as it was" << std::endl;
         return KO;
     }
-    x::app::write_file(output / "catalog.json", xsuite::catalog::write_catalog(result.catalog), x::app::Access::Shared);
-    out << (output / "catalog.json").string() << ": " << result.catalog.entries.size() << " applications and libraries" << std::endl;
+    if (!result.changed) {
+        out << file.string() << ": unchanged" << std::endl;
+        return OK;
+    }
+    x::app::write_file(file, xsuite::catalog::write_catalog(result.catalog), x::app::Access::Shared);
+    out << file.string() << ": " << result.catalog.entries.size() << " applications and libraries" << std::endl;
+    return OK;
+}
+
+int xsuite::cli::run_catalog_build(const xsuite::cli::Arguments& arguments, std::ostream& out, std::ostream& err)
+{
+    const std::filesystem::path output = xsuite::cli::flag_value(arguments, "output", "dist/catalog");
+    xsuite::catalog::BuildOptions options;
+
+    options.nextKey = key_of(arguments, "next-key", "");
+    options.now = xsuite::catalog::system_clock()();
+
+    const xsuite::catalog::Catalog catalog = xsuite::catalog::build_catalog(
+        read_snapshot(xsuite::cli::flag_value(arguments, "snapshot", SNAPSHOT_FILE)), options);
+
+    if (catalog.entries.empty()) {
+        err << "error: the snapshot lists nothing, nothing is written" << std::endl;
+        return KO;
+    }
+    x::app::write_file(output / "catalog.json", xsuite::catalog::write_catalog(catalog), x::app::Access::Shared);
+    out << (output / "catalog.json").string() << ": " << catalog.entries.size() << " applications and libraries" << std::endl;
     return OK;
 }
 

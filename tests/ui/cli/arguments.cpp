@@ -54,12 +54,13 @@ TEST(Arguments, ReadsACommandWithItsValuesAndFlags)
 
 TEST(Arguments, ReadsTheValuesOfTheFlags)
 {
-    const xsuite::cli::Arguments arguments = read({"catalog", "build", "--output", "out", "--fallback=proposed"});
+    const xsuite::cli::Arguments arguments = read({"catalog", "refresh", "--snapshot", "s.json", "--fallback=proposed"});
 
-    EXPECT_EQ(arguments.command, "catalog-build");
-    EXPECT_EQ(xsuite::cli::flag_value(arguments, "output", "dist"), "out");
+    EXPECT_EQ(arguments.command, "catalog-refresh");
+    EXPECT_EQ(xsuite::cli::flag_value(arguments, "snapshot", ""), "s.json");
     EXPECT_EQ(xsuite::cli::flag_value(arguments, "fallback", ""), "proposed");
     EXPECT_EQ(xsuite::cli::flag_value(arguments, "sources", "default"), "default");
+    EXPECT_EQ(read({"catalog", "build", "--output", "out"}).command, "catalog-build");
 }
 
 TEST(Arguments, RefusesAnIncompleteCommand)

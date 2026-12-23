@@ -19,12 +19,17 @@ File Description:
 
 #define _Exception
 #include <utils/utils.hpp>
+#include "xsuite/core/catalog/catalog.hpp"
 #include "xsuite/core/catalog/build.hpp"
+#include "tools/samples.hpp"
 #include <x/testkit/suite/FakeFeed.hpp>
+#include <x/app/settings/Document.hpp>
 #include <x/testkit/Sandbox.hpp>
 #include <x/app/paths/files.hpp>
 #include <gtest/gtest.h>
+#include <filesystem>
 #include <optional>
+#include <cstdint>
 #include <string>
 #include <map>
 
@@ -67,16 +72,16 @@ class BuildTest: public ::testing::Test {
                 x::app::Value::array({make_asset("xnote.rpm"), make_asset("notes.txt")}))}).dump());
         }
 
-        xsuite::catalog::BuildResult build(void)
+        xsuite::catalog::RefreshResult refresh(const xsuite::catalog::Catalog& previous = {}, const std::int64_t now = 1000)
         {
-            xsuite::catalog::BuildOptions options;
+            xsuite::catalog::RefreshOptions options;
 
             options.fallback = this->_sandbox.path("fallback");
             options.work = this->_sandbox.path("work");
             options.key = this->_server.publicKey();
-            options.now = 1000;
+            options.now = now;
             options.lifetime = 100;
-            return xsuite::catalog::build_catalog(this->_sources, this->_server.fetch(), options);
+            return xsuite::catalog::refresh_catalog(this->_sources, previous, this->_server.fetch(), options);
         }
 };
 
@@ -101,11 +106,11 @@ TEST(BuildSources, RefusesWhatIsNotARepository)
     EXPECT_THROW((void)xsuite::catalog::read_sources(x::app::Value::object()), utils::exception::ErrorException);
 }
 
-/* ------------------------------- build_catalog ------------------------------- */
+/* ------------------------------- refresh_catalog ------------------------------- */
 
 TEST_F(BuildTest, ListsTheApplicationWithItsReleases)
 {
-    const xsuite::catalog::BuildResult result = this->build();
+    const xsuite::catalog::RefreshResult result = this->refresh();
 
     EXPECT_TRUE(result.complete);
     EXPECT_TRUE(result.problems.empty());
@@ -128,7 +133,7 @@ TEST_F(BuildTest, TakesTheChecksumsOfTheSignedFeed)
         {"apps", x::app::Value::array({{{"name", "xnote"}, {"version", "1.2.0"}, {"assets", x::app::Value::array({asset})}}})}});
     this->_server.serve(RELEASES_URL, x::app::Value::array({make_release("v1.2.0", false,
         x::app::Value::array({make_asset("updates.json")}))}).dump());
-    const xsuite::catalog::BuildResult result = this->build();
+    const xsuite::catalog::RefreshResult result = this->refresh();
 
     ASSERT_EQ(result.catalog.entries.front().releases.front().assets.size(), 1u);
     EXPECT_TRUE(result.catalog.entries.front().releases.front().signedSums);
@@ -141,7 +146,7 @@ TEST_F(BuildTest, LeavesOutTheAssetsOfABadSignature)
     this->_server.serve("https://releases.test/updates.json.sig", std::string(64, 's'));
     this->_server.serve(RELEASES_URL, x::app::Value::array({make_release("v1.2.0", false,
         x::app::Value::array({make_asset("updates.json"), make_asset("xnote.rpm")}))}).dump());
-    const xsuite::catalog::BuildResult result = this->build();
+    const xsuite::catalog::RefreshResult result = this->refresh();
 
     EXPECT_TRUE(result.catalog.entries.front().releases.front().assets.empty());
     EXPECT_EQ(result.problems.size(), 1u);
@@ -156,29 +161,100 @@ TEST_F(BuildTest, KeepsTheLastStableReleaseHoweverOld)
     releases.push_back(make_release("v1.1.0", false, x::app::Value::array()));
     releases.push_back(make_release("nightly", false, x::app::Value::array()));
     this->_server.serve(RELEASES_URL, releases.dump());
-    const xsuite::catalog::BuildResult result = this->build();
+    const xsuite::catalog::RefreshResult result = this->refresh();
 
     ASSERT_EQ(result.catalog.entries.front().releases.size(), 6u);
     EXPECT_EQ(result.catalog.entries.front().releases.back().version, "1.1.0");
 }
 
-TEST_F(BuildTest, UsesTheProposedManifestOfARepositoryWithoutOne)
+TEST_F(BuildTest, ListsARepositoryWithoutAnyReleaseReadWithTheProposedManifest)
 {
     this->_sources.repositories = {{"TsukiNi22", "other", xsuite::catalog::Kind::App}};
     x::app::write_file(this->_sandbox.path("fallback/other.toml"),
         "name = \"other\"\nsummary = \"Other\"\nrepo = \"https://github.com/TsukiNi22/other\"\n");
-    const xsuite::catalog::BuildResult result = this->build();
+    const xsuite::catalog::RefreshResult result = this->refresh();
 
     ASSERT_EQ(result.catalog.entries.size(), 1u);
     EXPECT_EQ(result.catalog.entries.front().manifest.summary, "Other");
-    EXPECT_FALSE(result.complete); // its releases could not be read
+    EXPECT_TRUE(result.catalog.entries.front().releases.empty());
+    EXPECT_FALSE(result.complete); // nothing was read
 }
 
-TEST_F(BuildTest, IsIncompleteWithAManifestOfAnotherRepository)
+TEST_F(BuildTest, LeavesOutAManifestOfAnotherRepository)
 {
     this->_server.serve(MANIFEST_URL, "name = \"xnote\"\nsummary = \"Notes\"\nrepo = \"https://github.com/someone/xnote\"\n");
-    const xsuite::catalog::BuildResult result = this->build();
+    const xsuite::catalog::RefreshResult result = this->refresh();
 
     EXPECT_FALSE(result.complete);
     EXPECT_TRUE(result.catalog.entries.empty());
+}
+
+TEST_F(BuildTest, KeepsWhatTheSnapshotHadWhenNothingIsRead)
+{
+    const xsuite::catalog::Catalog previous = this->refresh().catalog;
+
+    this->_server.serve(RELEASES_URL, R"({"message": "API rate limit exceeded"})");
+    const xsuite::catalog::RefreshResult result = this->refresh(previous, 2000);
+
+    EXPECT_FALSE(result.complete);
+    EXPECT_FALSE(result.changed);
+    ASSERT_EQ(result.catalog.entries.size(), 1u);
+    EXPECT_EQ(result.catalog.entries.front().releases.size(), 1u);
+    EXPECT_EQ(result.catalog.entries.front().commit->title, "feat: x");
+}
+
+TEST_F(BuildTest, IsNotChangedByTheDateAlone)
+{
+    const xsuite::catalog::Catalog previous = this->refresh().catalog;
+    const xsuite::catalog::RefreshResult result = this->refresh(previous, 2000);
+
+    EXPECT_TRUE(result.complete);
+    EXPECT_FALSE(result.changed);
+    EXPECT_EQ(result.catalog.generated, 2000);
+}
+
+TEST_F(BuildTest, KeepsTheVersionsOfAnIndexWhichIsNotRead)
+{
+    const xsuite::catalog::Catalog previous = this->refresh().catalog;
+
+    this->_server.serve(UNIVERSE_URL, "[]");
+    const xsuite::catalog::RefreshResult result = this->refresh(previous, 2000);
+
+    EXPECT_TRUE(result.complete);
+    EXPECT_EQ(result.catalog.entries.front().universe.stable, "1.2.0-1");
+    EXPECT_EQ(result.problems.size(), 1u);
+}
+
+/* ------------------------------- build_catalog ------------------------------- */
+
+TEST(BuildCatalog, DatesTheSnapshotWithoutChangingIt)
+{
+    const xsuite::catalog::Catalog catalog = xsuite::catalog::build_catalog(tests::tools::make_catalog(5), {"key", 5000, 100});
+
+    EXPECT_EQ(catalog.generated, 5000);
+    EXPECT_EQ(catalog.expires, 5100);
+    EXPECT_EQ(catalog.sequence, 5000u);
+    EXPECT_EQ(catalog.nextKey, "key");
+    ASSERT_EQ(catalog.entries.size(), 1u);
+    EXPECT_EQ(catalog.entries.front().releases.size(), 1u);
+}
+
+/* ------------------------------- snapshot ------------------------------- */
+
+// The file every build of the catalog uses, without any network
+TEST(Snapshot, ListsEveryRepositoryOfTheSources)
+{
+    const std::filesystem::path folder = std::filesystem::path(XSUITE_SOURCE_DIR) / "catalog";
+    const std::optional<std::string> content = x::app::read_file(folder / "snapshot.json", XSUITE_CATALOG_LIMIT);
+    x::app::Document document(folder / "sources.toml", x::app::Format::Toml);
+
+    ASSERT_TRUE(content.has_value());
+    ASSERT_TRUE(document.load());
+    const xsuite::catalog::Catalog catalog = xsuite::catalog::read_catalog(*content);
+    const xsuite::catalog::BuildSources sources = xsuite::catalog::read_sources(document.values());
+
+    EXPECT_EQ(catalog.entries.size(), sources.repositories.size());
+    for (const xsuite::catalog::Repository& repository: sources.repositories) {
+        EXPECT_NE(xsuite::catalog::find_entry(catalog, repository.name), nullptr) << repository.name;
+    }
 }

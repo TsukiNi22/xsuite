@@ -110,6 +110,19 @@ TEST_F(PlannerTest, RefusesWhatCantBeInstalled)
         utils::exception::ErrorException);
 }
 
+TEST_F(PlannerTest, RefusesWhatIsNotReleasedYet)
+{
+    xsuite::catalog::Entry entry = tests::tools::make_entry("xnote");
+
+    entry.releases.clear();
+    try {
+        (void)this->_planner.install(absent(entry), false);
+        FAIL() << "Expected an exception";
+    } catch (const utils::exception::IException& e) {
+        EXPECT_EQ(std::string(e.info()), "xnote is not released yet");
+    }
+}
+
 TEST_F(PlannerTest, NeverTouchesWhatWasInstalledByHand)
 {
     const xsuite::status::AppView view = present(packaged("xnote"), "1.0.0", xsuite::status::Origin::Program);

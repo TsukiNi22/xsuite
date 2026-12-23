@@ -34,3 +34,6 @@ _CPack_Packages/
 
 ## Bundles
 /dist/
+
+## Catalog refresh
+/catalog/.work-*/

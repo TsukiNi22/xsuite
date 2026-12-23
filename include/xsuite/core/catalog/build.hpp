@@ -14,7 +14,7 @@ File Name:
 ##  @file build.hpp
 
 File Description:
-##  Building the catalog from the repositories, run by the CI
+##  Snapshot of the catalog, read from the repositories, and the catalog built from it, run by the CI
 \**************************************************************/
 
 #ifndef XSUITE_BUILD_H
@@ -47,19 +47,25 @@ struct BuildSources {
     std::vector<xsuite::catalog::Repository> repositories;
 };
 
-struct BuildOptions {
+struct RefreshOptions {
     std::filesystem::path fallback; // manifests used for the repositories which have none yet
     std::filesystem::path work; // folder of the temporary files
     std::string key; // public key of the release feeds, PEM
-    std::string nextKey; // announced to replace the signing key, empty: none
     std::int64_t now = 0; // unix time, seconds
     std::int64_t lifetime = 30 * 24 * 3600; // seconds before the catalog expires
 };
 
-struct BuildResult {
-    xsuite::catalog::Catalog catalog;
-    std::vector<std::string> problems; // left out or incomplete
-    bool complete = true; // false: an application or a source is missing, not to be published
+struct RefreshResult {
+    xsuite::catalog::Catalog catalog; // the new snapshot
+    std::vector<std::string> problems; // left out, kept as before or incomplete
+    bool complete = true; // false: no repository could be read, the snapshot is not to be written
+    bool changed = true; // false: same applications and versions as the previous snapshot
+};
+
+struct BuildOptions {
+    std::string nextKey; // announced to replace the signing key, empty: none
+    std::int64_t now = 0; // unix time, seconds
+    std::int64_t lifetime = 30 * 24 * 3600; // seconds before the catalog expires
 };
 
 //----------------------------------------------------------------//
@@ -69,8 +75,13 @@ struct BuildResult {
 // Throws Parser
 _nodiscard xsuite::catalog::BuildSources read_sources(const x::app::Value& values);
 
-_nodiscard xsuite::catalog::BuildResult build_catalog(const xsuite::catalog::BuildSources& sources,
-    const x::suite::Fetch& fetch, const xsuite::catalog::BuildOptions& options);
+// Reads the repositories. What cannot be read stays as `previous` had it, a repository without any
+// release yet is listed with none
+_nodiscard xsuite::catalog::RefreshResult refresh_catalog(const xsuite::catalog::BuildSources& sources,
+    const xsuite::catalog::Catalog& previous, const x::suite::Fetch& fetch, const xsuite::catalog::RefreshOptions& options);
+
+// The catalog to publish: the snapshot, dated and numbered now. No network
+_nodiscard xsuite::catalog::Catalog build_catalog(xsuite::catalog::Catalog snapshot, const xsuite::catalog::BuildOptions& options);
 
 } // namespace end
 

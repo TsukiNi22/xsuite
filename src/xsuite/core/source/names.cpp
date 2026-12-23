@@ -37,17 +37,17 @@ static bool is_word(const std::string_view text, const std::string_view others)
     return true;
 }
 
-bool xsuite::source::is_package_name(const std::string_view name) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool xsuite::source::is_package_name(const std::string_view name) // xstyle: ignore CPP-SINGLE-STATEMENT (is_word, its character rule, stays private to this file)
 {
     return is_word(name, "+-._");
 }
 
-bool xsuite::source::is_version_text(const std::string_view version) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool xsuite::source::is_version_text(const std::string_view version) // xstyle: ignore CPP-SINGLE-STATEMENT (is_word, its character rule, stays private to this file)
 {
     return is_word(version, "+-._~:^");
 }
 
-bool xsuite::source::is_tag(const std::string_view tag) // xstyle: ignore CPP-SINGLE-STATEMENT
+bool xsuite::source::is_tag(const std::string_view tag) // xstyle: ignore CPP-SINGLE-STATEMENT (is_word, its character rule, stays private to this file)
 {
     return is_word(tag, "+-._") && tag.find("..") == std::string_view::npos;
 }

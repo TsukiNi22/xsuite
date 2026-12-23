@@ -74,12 +74,28 @@ Every problem is listed and the exit code is not 0.
 |------|-------|
 | Repositories | `catalog/sources.toml` |
 | Proposed manifests, used while a repository has none | `docs/dev/proposed/<repository>.toml` |
-| Build and signature | `catalog/build.sh`, `.github/workflows/catalog.yml` |
+| Snapshot, committed | `catalog/snapshot.json` |
+| Refresh of the snapshot (network) | `catalog/refresh.sh`, `.github/workflows/catalog-refresh.yml` |
+| Build and signature (no network) | `catalog/build.sh`, `.github/workflows/catalog.yml` |
 | Published | `gh-pages` of this repository: `catalog/catalog.json` and `catalog.json.sig` |
 
-The workflow builds it every six hours: manifests, last releases with their checksums and notes, last commit,
-versions of my-universe. A repository that can not be read, or a release list that is missing, stops the
-build: the published catalog stays the previous one.
+The build reads the snapshot only: it needs no network and no repository online. It runs every week, to renew
+the expiry, and on each push which changes `catalog/`.
+
+The refresh is started by hand ("Catalog refresh"): manifests, last releases with their checksums and notes,
+last commit, versions of my-universe. It commits the snapshot when an application or a version changed.
+
+- A repository which can not be read stays as the snapshot had it.
+- Nothing read at all: the snapshot is not written.
+- A new release is listed only after a refresh.
+
+An entry whose package (or Windows archive) is not published yet is listed as `not released yet`, without any
+install button. The same applies to a package declared in `xsuite.toml` before its release exists.
+
+```bash
+xsuite catalog refresh      # repositories -> catalog/snapshot.json
+xsuite catalog build        # catalog/snapshot.json -> dist/catalog/catalog.json
+```
 
 - A release with a signed `updates.json` (libx `x-release`) gives its own checksums. A wrong signature
   keeps the release listed, with nothing to install from it.

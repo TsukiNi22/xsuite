@@ -95,6 +95,7 @@ void xsuite::cli::Cli::run(void)
     const std::string& command = this->_arguments.command;
 
     if (command == "manifest-check") this->_exit = xsuite::cli::run_manifest_check(this->_arguments, std::cout);
+    else if (command == "catalog-refresh") this->_exit = xsuite::cli::run_catalog_refresh(this->_arguments, std::cout, std::cerr);
     else if (command == "catalog-build") this->_exit = xsuite::cli::run_catalog_build(this->_arguments, std::cout, std::cerr);
     else if (command == "catalog-verify") this->_exit = xsuite::cli::run_catalog_verify(this->_arguments, std::cout);
     else if (command == "asset-fetch") this->_exit = xsuite::cli::run_asset_fetch(this->_arguments, std::cerr);

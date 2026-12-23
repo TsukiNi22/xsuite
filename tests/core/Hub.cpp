@@ -86,6 +86,22 @@ TEST_F(HubTest, ShowsWhatIsInstalled)
     EXPECT_FALSE(hub.view("unknown").has_value());
 }
 
+TEST_F(HubTest, TellsWhatIsNotReleasedYet)
+{
+    xsuite::Hub hub = this->makeHub();
+
+    // The package of the sample is declared, the index holds no version of it
+    EXPECT_TRUE(hub.refresh().empty());
+    EXPECT_EQ(hub.view("xnote")->state, xsuite::status::State::NotReleased);
+
+    xsuite::catalog::Catalog catalog = tests::tools::make_catalog(6);
+
+    catalog.entries.front().universe.stable = "1.2.0-1";
+    tests::tools::serve_signed(this->_server, URL, xsuite::catalog::write_catalog(catalog));
+    EXPECT_TRUE(hub.refresh().empty());
+    EXPECT_EQ(hub.view("xnote")->state, xsuite::status::State::NotInstalled);
+}
+
 TEST_F(HubTest, ReadsTheKeptCatalogWithoutNetwork)
 {
     xsuite::Hub first = this->makeHub();

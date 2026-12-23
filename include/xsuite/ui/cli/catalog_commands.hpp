@@ -35,6 +35,8 @@ namespace xsuite::cli { // namespace start
 
 // Exit code of each command; they throw on what can't be read
 _cold _nodiscard int run_manifest_check(const xsuite::cli::Arguments& arguments, std::ostream& out);
+// The only one which reads the repositories
+_cold _nodiscard int run_catalog_refresh(const xsuite::cli::Arguments& arguments, std::ostream& out, std::ostream& err);
 _cold _nodiscard int run_catalog_build(const xsuite::cli::Arguments& arguments, std::ostream& out, std::ostream& err);
 _cold _nodiscard int run_catalog_verify(const xsuite::cli::Arguments& arguments, std::ostream& out);
 

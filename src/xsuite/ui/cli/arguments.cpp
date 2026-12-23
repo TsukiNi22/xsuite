@@ -76,8 +76,10 @@ static const std::vector<Command>& commands(void)
         {"bundle-forget", "bundle forget", {"bundle", "forget"}, {}, {}, "Stop using the chosen bundle, its folder kept"},
         {"manifest-check", "manifest check [file]", {"manifest", "check"}, {{"file", false}}, {"json"},
             "Check a manifest, ./xsuite.toml without a file"},
-        {"catalog-build", "catalog build", {"catalog", "build"}, {}, {"sources", "fallback", "output", "key", "next-key"},
-            "Build the catalog of the repositories (CI)"},
+        {"catalog-refresh", "catalog refresh", {"catalog", "refresh"}, {}, {"sources", "fallback", "snapshot", "key"},
+            "Read the repositories into the snapshot of the catalog (network)"},
+        {"catalog-build", "catalog build", {"catalog", "build"}, {}, {"snapshot", "output", "next-key"},
+            "Build the catalog of the snapshot, without network"},
         {"catalog-verify", "catalog verify <file>", {"catalog", "verify"}, {{"file", true}}, {"key"},
             "Check the signature and the content of a catalog"},
         {"asset-fetch", "asset fetch <url> <sha256> <size> <file>", {"asset", "fetch"},
@@ -117,6 +119,7 @@ void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
     parser.setFlag("no-open", {"", "", "no-open", ""}, {}, "Only print the address of the web page");
     add_value_flag(parser, "sources", "file", "Repositories of the catalog (default: catalog/sources.toml)");
     add_value_flag(parser, "fallback", "folder", "Manifests of the repositories which have none yet");
+    add_value_flag(parser, "snapshot", "file", "Snapshot of the catalog (default: catalog/snapshot.json)");
     add_value_flag(parser, "output", "folder", "Folder of the built catalog (default: dist/catalog)");
     add_value_flag(parser, "key", "file", "Public key, PEM, instead of the built-in one");
     add_value_flag(parser, "next-key", "file", "Public key announced to replace the signing one");

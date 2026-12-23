@@ -154,7 +154,8 @@ Checks made by hand: [MANUAL-TESTS](docs/dev/MANUAL-TESTS.md).
 ## Workflows/Release
 ### Workflows
 - `ci.yml`: lint, tests, packages, Windows zip, APK, release, docs.
-- `catalog.yml`: builds, signs and publishes the catalog every 6 hours.
+- `catalog.yml`: builds `catalog/snapshot.json` without network, signs and publishes it.
+- `catalog-refresh.yml`: run by hand, reads the repositories into the snapshot.
 
 ### Pre-Release (unstable)
 Tag `vX.Y.Z-pre`, or `[build]` in a commit title for the packages only.

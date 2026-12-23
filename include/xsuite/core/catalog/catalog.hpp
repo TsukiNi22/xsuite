@@ -51,6 +51,9 @@ _nodiscard x::app::Value release_json(const xsuite::catalog::Release& release);
 _nodiscard const xsuite::catalog::Entry* find_entry(const xsuite::catalog::Catalog& catalog, std::string_view name); // nullptr: not listed
 _nodiscard const xsuite::catalog::Release* latest_release(const xsuite::catalog::Entry& entry, const xsuite::catalog::Channel channel); // nullptr: none
 _nodiscard std::string latest_version(const xsuite::catalog::Entry& entry, const xsuite::catalog::Channel channel); // package first, then release, empty: unknown
+// What the manifest declares for this computer is out: its package, or with `assets` its Windows archive.
+// Without any declared, a release is enough
+_nodiscard bool is_published(const xsuite::catalog::Entry& entry, const xsuite::catalog::Channel channel, const bool assets);
 
 /* text */
 _nodiscard std::string clean_text(std::string_view text, const std::size_t limit); // no control character but '\n' and '\t'

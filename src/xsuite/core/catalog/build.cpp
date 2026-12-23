@@ -48,7 +48,7 @@ static std::string repository_url(const xsuite::catalog::Repository& repository)
 
 // The manifest of the repository, else the one of the fallback folder
 static std::optional<x::suite::Manifest> manifest_of(const xsuite::catalog::Repository& repository,
-    const x::suite::Fetch& fetch, const xsuite::catalog::BuildOptions& options, std::vector<std::string>& problems)
+    const x::suite::Fetch& fetch, const xsuite::catalog::RefreshOptions& options, std::vector<std::string>& problems)
 {
     const std::string url = "https://raw.githubusercontent.com/" + repository.owner + "/" + repository.name + "/HEAD/xsuite.toml";
     const std::optional<std::string> content = fetch(url, MANIFEST_LIMIT);
@@ -58,7 +58,7 @@ static std::optional<x::suite::Manifest> manifest_of(const xsuite::catalog::Repo
     else {
         file = options.fallback / (repository.name + ".toml");
         if (options.fallback.empty() || !std::filesystem::exists(file)) {
-            problems.push_back(repository.name + ": no xsuite.toml, left out");
+            problems.push_back(repository.name + ": no xsuite.toml");
             return std::nullopt;
         }
         problems.push_back(repository.name + ": no xsuite.toml in the repository, the proposed one is used");
@@ -68,9 +68,9 @@ static std::optional<x::suite::Manifest> manifest_of(const xsuite::catalog::Repo
         x::suite::Manifest manifest = x::suite::load_manifest(file);
         // A repository speaks for itself only
         if (manifest.repo == repository_url(repository)) return manifest;
-        problems.push_back(repository.name + ": the manifest names another repository, left out");
+        problems.push_back(repository.name + ": the manifest names another repository");
     } catch (const utils::exception::IException& e) {
-        problems.push_back(repository.name + ": " + std::string(e.info()) + ", left out");
+        problems.push_back(repository.name + ": " + std::string(e.info()));
     }
     return std::nullopt;
 }
@@ -152,7 +152,7 @@ static std::optional<xsuite::catalog::Release> release_of(const x::app::Value& v
 
 // false: not read
 static bool add_releases(xsuite::catalog::Entry& entry, const xsuite::catalog::Repository& repository,
-    const x::suite::Fetch& fetch, const xsuite::catalog::BuildOptions& options, std::vector<std::string>& problems)
+    const x::suite::Fetch& fetch, const xsuite::catalog::RefreshOptions& options, std::vector<std::string>& problems)
 {
     const std::string url = "https://api.github.com/repos/" + repository.owner + "/" + repository.name + "/releases?per_page=10";
     const x::app::Value releases = xsuite::catalog::fetch_json(fetch, url, ANSWER_LIMIT);
@@ -200,6 +200,33 @@ static void add_universe(xsuite::catalog::Entry& entry, const x::app::Value& uni
     }
 }
 
+// The entry of the repository in the snapshot, nullptr: none
+static const xsuite::catalog::Entry* known_entry(const xsuite::catalog::Catalog& catalog, const xsuite::catalog::Repository& repository)
+{
+    const std::string url = repository_url(repository);
+    const std::vector<xsuite::catalog::Entry>::const_iterator it = std::ranges::find_if(catalog.entries,
+        [&url](const xsuite::catalog::Entry& entry) {return entry.manifest.repo == url;});
+
+    return it == catalog.entries.end() ? nullptr : &*it;
+}
+
+static void stamp(xsuite::catalog::Catalog& catalog, const std::int64_t now, const std::int64_t lifetime)
+{
+    catalog.generated = now;
+    catalog.expires = now + lifetime;
+    catalog.sequence = static_cast<std::uint64_t>(now);
+}
+
+// Whatever their dates and numbers
+static bool same_entries(xsuite::catalog::Catalog first, const xsuite::catalog::Catalog& second)
+{
+    first.generated = second.generated;
+    first.expires = second.expires;
+    first.sequence = second.sequence;
+    first.nextKey = second.nextKey;
+    return xsuite::catalog::write_catalog(first) == xsuite::catalog::write_catalog(second);
+}
+
 xsuite::catalog::BuildSources xsuite::catalog::read_sources(const x::app::Value& values)
 {
     static constexpr std::string_view prefix = "https://github.com/";
@@ -220,35 +247,52 @@ xsuite::catalog::BuildSources xsuite::catalog::read_sources(const x::app::Value&
     return sources;
 }
 
-xsuite::catalog::BuildResult xsuite::catalog::build_catalog(const xsuite::catalog::BuildSources& sources,
-    const x::suite::Fetch& fetch, const xsuite::catalog::BuildOptions& options)
+xsuite::catalog::RefreshResult xsuite::catalog::refresh_catalog(const xsuite::catalog::BuildSources& sources,
+    const xsuite::catalog::Catalog& previous, const x::suite::Fetch& fetch, const xsuite::catalog::RefreshOptions& options)
 {
-    xsuite::catalog::BuildResult result;
+    xsuite::catalog::RefreshResult result;
     const x::app::Value universe = sources.universe.empty() ? x::app::Value() : xsuite::catalog::fetch_json(fetch, sources.universe, ANSWER_LIMIT);
+    const bool indexRead = sources.universe.empty() || universe.is_object();
+    bool read = false; // the releases of one repository at least
 
-    if (!sources.universe.empty() && !universe.is_object()) {
-        result.problems.push_back("my-universe index not read");
-        result.complete = false;
-    }
-    result.catalog.generated = options.now;
-    result.catalog.expires = options.now + options.lifetime;
-    result.catalog.sequence = static_cast<std::uint64_t>(options.now);
-    result.catalog.nextKey = options.nextKey;
+    if (!indexRead) result.problems.push_back("my-universe index not read, the previous versions are kept");
+    stamp(result.catalog, options.now, options.lifetime);
 
     for (const xsuite::catalog::Repository& repository: sources.repositories) {
+        const xsuite::catalog::Entry* known = known_entry(previous, repository);
         std::optional<x::suite::Manifest> manifest = manifest_of(repository, fetch, options, result.problems);
-        if (!manifest.has_value()) {
-            result.complete = false;
+        const bool listed = manifest.has_value();
+        xsuite::catalog::Entry entry;
+
+        if (listed) entry.manifest = std::move(*manifest);
+        const bool released = listed && add_releases(entry, repository, fetch, options, result.problems);
+        read = read || released;
+
+        if (!released && known != nullptr) {
+            result.problems.push_back(repository.name + ": kept as the snapshot had it");
+            entry = *known;
+        } else if (!listed) {
+            result.problems.push_back(repository.name + ": left out");
             continue;
         }
-
-        xsuite::catalog::Entry entry;
-        entry.manifest = std::move(*manifest);
         entry.kind = repository.kind;
-        result.complete = add_releases(entry, repository, fetch, options, result.problems) && result.complete;
-        add_commit(entry, repository, fetch, result.problems);
-        add_universe(entry, universe);
+        if (released) add_commit(entry, repository, fetch, result.problems);
+        if (!entry.commit.has_value() && known != nullptr) entry.commit = known->commit;
+        if (indexRead) {
+            entry.universe = {};
+            add_universe(entry, universe);
+        } else if (known != nullptr) entry.universe = known->universe;
         result.catalog.entries.push_back(std::move(entry));
     }
+    result.complete = read;
+    if (!read) result.problems.push_back("no repository could be read: is the network up?");
+    result.changed = !same_entries(result.catalog, previous);
     return result;
+}
+
+xsuite::catalog::Catalog xsuite::catalog::build_catalog(xsuite::catalog::Catalog snapshot, const xsuite::catalog::BuildOptions& options)
+{
+    stamp(snapshot, options.now, options.lifetime);
+    snapshot.nextKey = options.nextKey;
+    return snapshot;
 }

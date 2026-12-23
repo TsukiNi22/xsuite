@@ -112,6 +112,7 @@ std::string xsuite::status::state_name(const xsuite::status::State state)
 {
     switch (state) {
         case xsuite::status::State::NotInstalled: return "not-installed";
+        case xsuite::status::State::NotReleased:  return "not-released";
         case xsuite::status::State::UpToDate:     return "up-to-date";
         case xsuite::status::State::Outdated:     return "outdated";
         default:                                  return "unknown";

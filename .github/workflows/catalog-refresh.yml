@@ -1,0 +1,63 @@
+name: Catalog refresh
+
+# Reads the repositories again (manifests, releases, versions) into catalog/snapshot.json, commits it and
+# builds the catalog from it. On demand only: the one step of the catalog which needs them online
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: catalog-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/unit-tests:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Install the dependencies
+        run: dnf install -y libx libx-dev json-devel tomlplusplus-devel openssl-devel curl git gh
+
+      - name: Build xsuite
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Optimized -DXSUITE_GUI=OFF
+          cmake --build build --parallel "$(nproc)" --target xsuite
+
+      - name: Refresh the snapshot
+        env:
+          XSUITE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash catalog/refresh.sh ./xsuite
+
+      - name: Commit the snapshot
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add catalog/snapshot.json
+          if git diff --cached --quiet; then
+              echo "Same snapshot: nothing to commit."
+              exit 0
+          fi
+          git commit -m "chore(catalog): refresh the snapshot"
+          git push origin HEAD:main
+          # A push made with the token of a workflow starts no other one
+          gh workflow run catalog.yml --repo "$GITHUB_REPOSITORY" --ref main

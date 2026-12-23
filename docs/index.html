@@ -553,7 +553,7 @@ footer.site { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
       <tr><td><code>platform/&lt;os&gt;/</code></td><td><span data-lang="en">package managers, services, scheduler, processes of one system</span><span data-lang="fr">gestionnaires de paquets, services, planificateur, processus d'un système</span></td></tr>
       <tr><td><code>ui/&lt;front&gt;/</code></td><td><span data-lang="en">command line, terminal, Qt, web, and the panel shared by Qt and web</span><span data-lang="fr">ligne de commande, terminal, Qt, web, et le panneau partagé par Qt et le web</span></td></tr>
       <tr><td><code>android/</code></td><td><span data-lang="en">Android application built by the libx shell</span><span data-lang="fr">application Android construite par le shell de libx</span></td></tr>
-      <tr><td><code>catalog/</code></td><td><span data-lang="en">repositories of the catalog and its build script</span><span data-lang="fr">dépôts du catalogue et script de construction</span></td></tr>
+      <tr><td><code>catalog/</code></td><td><span data-lang="en">repositories of the catalog, its snapshot and scripts</span><span data-lang="fr">dépôts du catalogue, son instantané et ses scripts</span></td></tr>
     </tbody>
   </table></div>
   <p><span data-lang="en">Shared parts (manifest format, signatures, themes, terminal and web pieces) come from <a href="https://github.com/TsukiNi22/libx">libx</a> and <a href="https://github.com/TsukiNi22/libutils">libutils</a>.</span><span data-lang="fr">Les parties communes (format du manifeste, signatures, thèmes, éléments terminal et web) viennent de <a href="https://github.com/TsukiNi22/libx">libx</a> et <a href="https://github.com/TsukiNi22/libutils">libutils</a>.</span></p>
@@ -606,7 +606,7 @@ sudo cmake --build build --target install --parallel $(nproc)</code></pre>
       <tr><td><code>policy [app] [mode]</code></td><td><span data-lang="en">how updates happen</span><span data-lang="fr">comment les mises à jour se font</span></td></tr>
       <tr><td><code>source list</code> · <code>add</code> · <code>remove</code></td><td><span data-lang="en">catalog sources</span><span data-lang="fr">sources de catalogue</span></td></tr>
       <tr><td><code>bundle status</code> · <code>create</code> · <code>use</code> · <code>forget</code></td><td><span data-lang="en">offline bundle</span><span data-lang="fr">bundle hors ligne</span></td></tr>
-      <tr><td><code>manifest check</code> · <code>catalog build|verify</code></td><td><span data-lang="en">repository and CI side</span><span data-lang="fr">côté dépôt et CI</span></td></tr>
+      <tr><td><code>manifest check</code> · <code>catalog refresh|build|verify</code></td><td><span data-lang="en">repository and CI side</span><span data-lang="fr">côté dépôt et CI</span></td></tr>
     </tbody>
   </table></div>
   <p><span data-lang="en"><code>-y</code> accepts without being asked, <code>-n</code> (<code>--dry-run</code>) only shows the commands, <code>--json</code> prints for scripts, <code>--doctor</code> checks the setup.</span><span data-lang="fr"><code>-y</code> accepte sans demander, <code>-n</code> (<code>--dry-run</code>) montre seulement les commandes, <code>--json</code> affiche pour les scripts, <code>--doctor</code> vérifie la configuration.</span></p>
@@ -615,16 +615,20 @@ sudo cmake --build build --target install --parallel $(nproc)</code></pre>
 <!-- 3 -->
 <section id="catalog">
   <h2><span data-lang="en">3. Catalog and sources</span><span data-lang="fr">3. Catalogue et sources</span></h2>
-  <p><span data-lang="en">Every repository describes itself in an <code>xsuite.toml</code>. The CI reads them with the releases and publishes one signed <code>catalog.json</code>; the hub never calls the GitHub API and holds no token.</span><span data-lang="fr">Chaque dépôt se décrit dans un <code>xsuite.toml</code>. La CI les lit avec les releases et publie un <code>catalog.json</code> signé ; le hub n'appelle jamais l'API GitHub et ne détient aucun jeton.</span></p>
+  <p><span data-lang="en">Every repository describes itself in an <code>xsuite.toml</code>. A refresh, started by hand, reads them with the releases into the committed <code>catalog/snapshot.json</code>. The build publishes that snapshot as one signed <code>catalog.json</code>, without any network. The hub never calls the GitHub API and holds no token.</span><span data-lang="fr">Chaque dépôt se décrit dans un <code>xsuite.toml</code>. Une actualisation, lancée à la main, les lit avec les releases dans <code>catalog/snapshot.json</code>, qui est versionné. La construction publie cet instantané en un <code>catalog.json</code> signé, sans aucun réseau. Le hub n'appelle jamais l'API GitHub et ne détient aucun jeton.</span></p>
   <figure>
-    <svg viewBox="0 0 760 220" role="img" aria-label="Repositories are read by the CI, the catalog is signed, published, then verified by the hub">
+    <svg viewBox="0 0 760 220" role="img" aria-label="A refresh reads the repositories into a snapshot, which the CI builds, signs and publishes, then the hub verifies it">
       <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow" d="M0 0L10 5L0 10z"/></marker></defs>
-      <rect id="repos" class="box-alt" x="20" y="40" width="170" height="54" rx="4"/>
-      <text class="lbl" x="105" y="63" text-anchor="middle">repositories</text>
-      <text class="small" x="105" y="81" text-anchor="middle">xsuite.toml, releases</text>
+      <rect id="repos" class="box-alt" x="20" y="140" width="170" height="54" rx="4"/>
+      <text class="lbl" x="105" y="163" text-anchor="middle">repositories</text>
+      <text class="small" x="105" y="181" text-anchor="middle">xsuite.toml, releases</text>
+      <rect id="snapshot" class="box" x="20" y="40" width="170" height="54" rx="4"/>
+      <text class="lbl" x="105" y="63" text-anchor="middle">snapshot.json</text>
+      <text class="small" x="105" y="81" text-anchor="middle">committed</text>
+      <text class="small" x="118" y="121">refresh, by hand</text>
       <rect id="build" class="box" x="240" y="40" width="140" height="54" rx="4"/>
       <text class="lbl" x="310" y="63" text-anchor="middle">CI build</text>
-      <text class="small" x="310" y="81" text-anchor="middle">every 6 h</text>
+      <text class="small" x="310" y="81" text-anchor="middle">weekly, offline</text>
       <rect id="sign" class="box" x="430" y="40" width="130" height="54" rx="4"/>
       <text class="lbl" x="495" y="63" text-anchor="middle">sign</text>
       <text class="small" x="495" y="81" text-anchor="middle">Ed25519</text>
@@ -634,7 +638,8 @@ sudo cmake --build build --target install --parallel $(nproc)</code></pre>
       <rect id="hub" class="box" x="610" y="140" width="130" height="54" rx="4"/>
       <text class="lbl" x="675" y="163" text-anchor="middle">hub</text>
       <text class="small" x="675" y="181" text-anchor="middle">verify, cache</text>
-      <path class="edge" data-from="repos" data-to="build" marker-end="url(#a2)"/>
+      <path class="edge" data-from="repos" data-to="snapshot" marker-end="url(#a2)"/>
+      <path class="edge" data-from="snapshot" data-to="build" marker-end="url(#a2)"/>
       <path class="edge" data-from="build" data-to="sign" marker-end="url(#a2)"/>
       <path class="edge" data-from="sign" data-to="pages" marker-end="url(#a2)"/>
       <path class="edge" data-from="pages" data-to="hub" marker-end="url(#a2)"/>
@@ -655,6 +660,7 @@ process = "xtty"</code></pre>
   <div class="table-wrap"><table>
     <thead><tr><th scope="col"><span data-lang="en">Rule</span><span data-lang="fr">Règle</span></th><th scope="col"><span data-lang="en">Behaviour</span><span data-lang="fr">Comportement</span></th></tr></thead>
     <tbody>
+      <tr><td><span data-lang="en">Not released yet</span><span data-lang="fr">Pas encore publié</span></td><td><span data-lang="en">a package or Windows archive declared but not published: listed, without install button</span><span data-lang="fr">un paquet ou une archive Windows déclaré mais non publié : listé, sans bouton d'installation</span></td></tr>
       <tr><td><span data-lang="en">Signature</span><span data-lang="fr">Signature</span></td><td><span data-lang="en">raw Ed25519 of <code>catalog.json</code>; private key in the CI secret, public one built in the hub</span><span data-lang="fr">Ed25519 brute de <code>catalog.json</code> ; clé privée dans le secret de la CI, clé publique intégrée au hub</span></td></tr>
       <tr><td><span data-lang="en">Age</span><span data-lang="fr">Âge</span></td><td><span data-lang="en">expires after 30 days; an older catalog than the kept one is refused</span><span data-lang="fr">expire après 30 jours ; un catalogue plus ancien que celui gardé est refusé</span></td></tr>
       <tr><td><span data-lang="en">Release files</span><span data-lang="fr">Fichiers de release</span></td><td><span data-lang="en">size and sha256 from the signed <code>updates.json</code>, else the GitHub digest</span><span data-lang="fr">taille et sha256 du <code>updates.json</code> signé, sinon l'empreinte de GitHub</span></td></tr>
@@ -757,7 +763,8 @@ bash android/check.sh</code></pre>
     <thead><tr><th scope="col"><span data-lang="en">Workflow</span><span data-lang="fr">Workflow</span></th><th scope="col"><span data-lang="en">Does</span><span data-lang="fr">Fait</span></th></tr></thead>
     <tbody>
       <tr><td><code>ci.yml</code></td><td><span data-lang="en">lint, tests (Linux, Windows), packages, Windows zip, APK, release, docs</span><span data-lang="fr">lint, tests (Linux, Windows), paquets, zip Windows, APK, release, documentation</span></td></tr>
-      <tr><td><code>catalog.yml</code></td><td><span data-lang="en">builds, signs and publishes the catalog every 6 hours</span><span data-lang="fr">construit, signe et publie le catalogue toutes les 6 heures</span></td></tr>
+      <tr><td><code>catalog.yml</code></td><td><span data-lang="en">builds the snapshot without network, signs and publishes it: weekly and on change</span><span data-lang="fr">construit l'instantané sans réseau, le signe et le publie : chaque semaine et à chaque changement</span></td></tr>
+      <tr><td><code>catalog-refresh.yml</code></td><td><span data-lang="en">by hand: reads the repositories into the snapshot, commits it, starts <code>catalog.yml</code></span><span data-lang="fr">à la main : lit les dépôts dans l'instantané, le versionne, lance <code>catalog.yml</code></span></td></tr>
     </tbody>
   </table></div>
   <div class="table-wrap"><table>

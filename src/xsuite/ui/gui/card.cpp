@@ -68,9 +68,12 @@ static void add_changes(QHBoxLayout* row, const xsuite::status::AppView& view, c
                 [change = actions.change, request](void) {change(request);});
         };
 
-    if (view.state == xsuite::status::State::NotInstalled) {
-        asked("install", xsuite::panel::Request::Install, x::ui::ButtonKind::Primary);
-        asked("build", xsuite::panel::Request::Build, x::ui::ButtonKind::Normal);
+    if (!view.installed) {
+        if (view.state != xsuite::status::State::NotReleased)
+            asked("install", xsuite::panel::Request::Install, x::ui::ButtonKind::Primary);
+        // The sources are built from a release
+        if (xsuite::catalog::latest_release(view.entry, view.channel) != nullptr)
+            asked("build", xsuite::panel::Request::Build, x::ui::ButtonKind::Normal);
         return;
     }
     if (view.entry.kind != xsuite::catalog::Kind::Library)

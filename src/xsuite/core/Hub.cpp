@@ -83,6 +83,10 @@ xsuite::status::AppView xsuite::Hub::view_(const xsuite::catalog::Entry& entry) 
             this->_built ? this->_built(entry.manifest.name) : std::nullopt));
 
     this->offline_(view);
+    // The files of a bundle are a package which is out
+    if (!view.installed && view.offline.empty()
+        && !xsuite::catalog::is_published(entry, view.channel, this->_packages.fromAssets()))
+        view.state = xsuite::status::State::NotReleased;
     return view;
 }
 

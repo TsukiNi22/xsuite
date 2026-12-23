@@ -226,6 +226,16 @@ std::string xsuite::catalog::latest_version(const xsuite::catalog::Entry& entry,
     return release == nullptr ? "" : release->version;
 }
 
+bool xsuite::catalog::is_published(const xsuite::catalog::Entry& entry, const xsuite::catalog::Channel channel, const bool assets)
+{
+    const xsuite::catalog::Release* release = xsuite::catalog::latest_release(entry, channel);
+    const std::string& declared = assets ? entry.manifest.windowsAsset : entry.manifest.universe;
+
+    if (declared.empty()) return release != nullptr;
+    if (!assets) return !(channel == xsuite::catalog::Channel::Pre ? entry.universe.pre : entry.universe.stable).empty();
+    return release != nullptr && std::ranges::find(release->assets, declared, &x::suite::Asset::name) != release->assets.end();
+}
+
 std::string xsuite::catalog::clean_text(std::string_view text, const std::size_t limit)
 {
     std::string clean;

@@ -64,8 +64,16 @@ Run them on a test computer or a virtual machine.
 ## Packaging and release
 | # | Do | Expected |
 |---|---|---|
-| 30 | Install the package, open a new shell, type `xsuite ` then Tab (bash, zsh, fish) | commands completed |
-| 31 | Application menu of the desktop | xsuite with its icon, opens the window |
-| 32 | Windows: unzip, run `install.ps1` as in the README, then `-Uninstall` | window from the Start menu, then gone |
-| 33 | `setup.sh --install` on a Fedora, a Debian and an Arch machine | repository added, key accepted, installed |
-| 34 | Release tag with the Android keystore secrets, install the APK over the previous one | update accepted |
+| 36 | Install the package, open a new shell, type `xsuite ` then Tab (bash, zsh, fish) | commands completed |
+| 37 | Application menu of the desktop | xsuite with its icon, opens the window |
+| 38 | Windows: unzip, run `install.ps1` as in the README, then `-Uninstall` | window from the Start menu, then gone |
+| 39 | `setup.sh --install` on a Fedora, a Debian and an Arch machine | repository added, key accepted, installed |
+| 40 | Release tag with the Android keystore secrets, install the APK over the previous one | update accepted |
+
+## Catalog
+| # | Do | Expected |
+|---|---|---|
+| 41 | After the first push, run the workflow "Catalog refresh" | snapshot committed, catalog published with the releases |
+| 42 | `xsuite catalog refresh` without network | error, `catalog/snapshot.json` unchanged |
+| 43 | `bash catalog/build.sh ./xsuite dist/catalog` without network | `dist/catalog/catalog.json` written |
+| 44 | An app without release: `list`, TTY, window, web page, phone | "not released yet", no install button |

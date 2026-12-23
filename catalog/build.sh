@@ -1,5 +1,5 @@
 #!/bin/bash
-# build.sh <xsuite program> <output folder>: catalog.json of the sources of this folder and, with the key,
+# build.sh <xsuite program> <output folder>: catalog.json of snapshot.json (no network) and, with the key,
 # catalog.json.sig (Ed25519, raw). The private key (PEM) comes from XSUITE_UPDATE_KEY, the public one of the
 # next key, when a rotation is planned, from XSUITE_NEXT_KEY. Without a key, nothing is signed
 set -euo pipefail
@@ -11,7 +11,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-options=(--sources "$root/catalog/sources.toml" --fallback "$root/docs/dev/proposed" --output "$output")
+options=(--snapshot "$root/catalog/snapshot.json" --output "$output")
 if [[ -n "${XSUITE_NEXT_KEY:-}" ]]; then
     printf '%s\n' "$XSUITE_NEXT_KEY" > "$work/next-key.pem"
     options+=(--next-key "$work/next-key.pem")

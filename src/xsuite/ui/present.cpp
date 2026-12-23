@@ -62,6 +62,7 @@ static void field(std::vector<std::string>& lines, const x::design::Texts& texts
 _cold void xsuite::ui::add_texts(x::design::Texts& texts)
 {
     texts.add("state.not-installed", "not installed", "non installé");
+    texts.add("state.not-released", "not released yet", "pas encore publié");
     texts.add("state.needs-network", "needs the network", "réseau requis");
     texts.add("state.up-to-date", "up to date", "à jour");
     texts.add("state.outdated", "update available", "mise à jour disponible");
@@ -157,6 +158,7 @@ x::app::Value xsuite::ui::view_json(const xsuite::status::AppView& view)
         {"channel", xsuite::catalog::channel_name(view.channel)},
         {"latest", view.latest},
         {"links", links},
+        {"buildable", xsuite::catalog::latest_release(view.entry, view.channel) != nullptr},
         {"offline", !view.offline.empty()},
         {"needsNetwork", view.needsNetwork},
     };

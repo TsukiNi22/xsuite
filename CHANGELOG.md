@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Packages with shell completions (bash, zsh, fish), desktop entry and icon; `setup.sh` adds the package repository
 - CI: tests on Linux and Windows, Windows `.zip` with its installer, signed Android APK in the releases
 - HTML documentation (`docs/index.html`, project graph)
+- Committed snapshot of the catalog (`catalog/snapshot.json`), refreshed on demand by `xsuite catalog refresh`,
+  `catalog/refresh.sh` and the workflow "Catalog refresh"
+- State `not released yet`: applications without a published release or package are listed without install button
+
+### Changed
+- `xsuite catalog build` needs no network: it dates and publishes the snapshot (`--snapshot`, `--output`,
+  `--next-key`); the catalog workflow no longer reads the repositories and runs weekly
 
 ## [1.1.0] - 2026-12-23
 

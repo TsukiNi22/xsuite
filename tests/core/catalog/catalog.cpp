@@ -103,6 +103,26 @@ TEST(Catalog, PrefersTheVersionOfTheUniverse)
     EXPECT_EQ(xsuite::catalog::latest_version(entry, xsuite::catalog::Channel::Pre), "1.4.0-2");
 }
 
+TEST(Catalog, TellsWhatIsPublished)
+{
+    xsuite::catalog::Entry entry = tests::tools::make_entry("xnote");
+
+    // Declared packages which are not out
+    EXPECT_FALSE(xsuite::catalog::is_published(entry, xsuite::catalog::Channel::Stable, false));
+    entry.universe.stable = "1.2.0-1";
+    EXPECT_TRUE(xsuite::catalog::is_published(entry, xsuite::catalog::Channel::Stable, false));
+    EXPECT_FALSE(xsuite::catalog::is_published(entry, xsuite::catalog::Channel::Pre, false));
+    entry.manifest.windowsAsset = "xnote.zip";
+    EXPECT_FALSE(xsuite::catalog::is_published(entry, xsuite::catalog::Channel::Stable, true));
+    entry.releases.front().assets.push_back({"xnote.zip", "https://releases.test/xnote.zip", std::string(64, 'a'), 10});
+    EXPECT_TRUE(xsuite::catalog::is_published(entry, xsuite::catalog::Channel::Stable, true));
+    // Nothing declared: a release is enough
+    entry.manifest.universe.clear();
+    EXPECT_TRUE(xsuite::catalog::is_published(entry, xsuite::catalog::Channel::Stable, false));
+    entry.releases.clear();
+    EXPECT_FALSE(xsuite::catalog::is_published(entry, xsuite::catalog::Channel::Stable, false));
+}
+
 TEST(Catalog, CleansTheTextsShown)
 {
     EXPECT_EQ(xsuite::catalog::clean_text("a\x1b[31mb\r\n\tc", 100), "a[31mb\n\tc"); // xstyle: ignore LU-ANSI (the escape removed is what is tested)

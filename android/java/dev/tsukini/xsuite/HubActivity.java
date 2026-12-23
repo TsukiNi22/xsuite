@@ -195,7 +195,8 @@ public final class HubActivity extends Activity {
         String installed = this._installs.version(entry.name);
         boolean held = latest != null && this._feed.holds(latest);
         // Out of the bundle: greyed, still installable with the network
-        boolean greyed = this._feed.bundled() && installed == null && !held;
+        boolean released = !entry.releases.isEmpty(); // none ships the APK yet
+        boolean greyed = this._feed.bundled() && released && installed == null && !held;
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -207,13 +208,15 @@ public final class HubActivity extends Activity {
         card.addView(name, row(0));
         card.addView(this.label(entry.summary, R.color.xs_muted, 14), row(this.dp(2)));
 
-        String here = installed == null ? tr("not installed", "non installé") : tr("installed ", "installé ") + installed;
+        String here = installed != null ? tr("installed ", "installé ") + installed
+            : released ? tr("not installed", "non installé") : tr("not released yet", "pas encore publié");
         if (greyed) here = tr("needs the network", "réseau requis");
-        String there = latest == null ? tr("no stable release", "aucune version stable") : tr("latest ", "dernière ") + latest.version + (latest.pre ? " (pre)" : "");
+        String there = latest != null ? " · " + tr("latest ", "dernière ") + latest.version + (latest.pre ? " (pre)" : "")
+            : released ? " · " + tr("no stable release", "aucune version stable") : "";
         // The version of an APK ends with its build number: more than the tag, never an update
         boolean outdated = installed != null && latest != null && Versions.compare(latest.version, installed) > 0;
         int tone = outdated ? R.color.xs_warn : greyed ? R.color.xs_muted : R.color.xs_text;
-        card.addView(this.label(here + " · " + there, tone, 14), row(this.dp(6)));
+        card.addView(this.label(here + there, tone, 14), row(this.dp(6)));
 
         LinearLayout actions = new LinearLayout(this);
         // Nothing is installed from a catalog past its date, the files of the bundle apart
