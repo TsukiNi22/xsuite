@@ -5,14 +5,33 @@ find_package(GTest REQUIRED)
 
 # Explicit list: get_unregistered_files reports what is missing
 set(SRC
+    # Core
+    core/Hub.cpp
+
     # Core (sub-part: catalog)
     core/catalog/CatalogStore.cpp
     core/catalog/catalog.cpp
     core/catalog/signed.cpp
     core/catalog/build.cpp
+    core/catalog/links.cpp
+
+    # Core (sub-part: settings)
+    core/settings/Settings.cpp
+
+    # Core (sub-part: status)
+    core/status/installed.cpp
+
+    # Platform (sub-part: linux)
+    platform/linux/PackageManager.cpp
+
+    # Ui
+    ui/present.cpp
 
     # Ui (sub-part: cli)
     ui/cli/arguments.cpp
+
+    # Ui (sub-part: tty)
+    ui/tty/TtyApp.cpp
 )
 
 add_executable(${TARGET} ${SRC})

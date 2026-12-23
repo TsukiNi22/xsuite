@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xsuite)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 0.0.0 LANGUAGES CXX)
+project(${TARGET} VERSION 0.1.0 LANGUAGES CXX)
 
 # =========================
 # Options
@@ -23,7 +23,7 @@ add_compile_definitions(XSUITE_VERSION="${PROJECT_VERSION}")
 # Requirement
 # =========================
 find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
-set(X_COMPONENTS app suite security)
+set(X_COMPONENTS app suite security design term)
 if(BUILD_TESTS)
     list(APPEND X_COMPONENTS testkit testkit_suite) # fakes of the tests
 endif()
@@ -57,17 +57,40 @@ set(SRC
 )
 
 set(SRC_SHARED
+    ## Core
+    src/xsuite/core/Hub.cpp
+
     ## Core (sub-part: catalog)
     src/xsuite/core/catalog/CatalogStore.cpp
     src/xsuite/core/catalog/catalog.cpp
     src/xsuite/core/catalog/signed.cpp
     src/xsuite/core/catalog/github.cpp
     src/xsuite/core/catalog/build.cpp
+    src/xsuite/core/catalog/links.cpp
+
+    ## Core (sub-part: settings)
+    src/xsuite/core/settings/Settings.cpp
+
+    ## Core (sub-part: status)
+    src/xsuite/core/status/installed.cpp
+
+    ## Platform (sub-part: linux)
+    src/xsuite/platform/linux/PackageManager.cpp
+
+    ## Ui
+    src/xsuite/ui/Context.cpp
+    src/xsuite/ui/present.cpp
 
     ## Ui (sub-part: cli)
     src/xsuite/ui/cli/catalog_commands.cpp
+    src/xsuite/ui/cli/app_commands.cpp
     src/xsuite/ui/cli/arguments.cpp
     src/xsuite/ui/cli/Cli.cpp
+
+    ## Ui (sub-part: tty)
+    src/xsuite/ui/tty/session.cpp
+    src/xsuite/ui/tty/TtyApp.cpp
+    src/xsuite/ui/tty/draw.cpp
 )
 
 add_library(${TARGET}_core STATIC ${SRC_SHARED})
@@ -99,6 +122,8 @@ target_link_libraries(${TARGET}_core PUBLIC
     x::app
     x::suite
     x::security
+    x::design
+    x::term
 )
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_core)
 

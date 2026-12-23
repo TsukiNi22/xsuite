@@ -43,7 +43,16 @@ struct Command {
 static const std::vector<Command>& commands(void)
 {
     static const std::vector<Command> list = {
-        {"open", "[--version]", {}, {}, {"version", "completion"}, "Show the help"},
+        {"open", "[--tty]", {}, {}, {"tty", "doctor", "json", "version", "completion"}, "Open the terminal interface"},
+        {"list", "list", {"list"}, {}, {"json"}, "Applications of the catalog and what is installed"},
+        {"outdated", "outdated", {"outdated"}, {}, {"json"}, "Installed applications with a newer release"},
+        {"info", "info <app>", {"info"}, {{"app", true}}, {"json"}, "Versions and links of an application"},
+        {"changelog", "changelog <app>", {"changelog"}, {{"app", true}}, {}, "What changed since the installed version"},
+        {"refresh", "refresh", {"refresh"}, {}, {}, "Fetch the catalog now"},
+        {"source-list", "source list", {"source", "list"}, {}, {}, "Catalog sources"},
+        {"source-add", "source add <name> <url> <key-file>", {"source", "add"},
+            {{"source-name", true}, {"url", true}, {"key-file", true}}, {"yes"}, "Add a catalog source, signed with this key"},
+        {"source-remove", "source remove <name>", {"source", "remove"}, {{"source-name", true}}, {}, "Remove an added source"},
         {"manifest-check", "manifest check [file]", {"manifest", "check"}, {{"file", false}}, {"json"},
             "Check a manifest, ./xsuite.toml without a file"},
         {"catalog-build", "catalog build", {"catalog", "build"}, {}, {"sources", "fallback", "output", "key", "next-key"},
@@ -68,13 +77,19 @@ static void add_value_flag(utils::arguments::ArgParser& parser, const std::strin
 
 void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
 {
-    x::app::add_common_flags(parser, x::app::CommonFlag::Json | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
+    x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion
+        | x::app::CommonFlag::Version);
+    parser.setFlag("yes", {"y", "", "yes", ""}, {}, "Accept without being asked");
     add_value_flag(parser, "sources", "file", "Repositories of the catalog (default: catalog/sources.toml)");
     add_value_flag(parser, "fallback", "folder", "Manifests of the repositories which have none yet");
     add_value_flag(parser, "output", "folder", "Folder of the built catalog (default: dist/catalog)");
     add_value_flag(parser, "key", "file", "Public key, PEM, instead of the built-in one");
     add_value_flag(parser, "next-key", "file", "Public key announced to replace the signing one");
     parser.setOption("file", "file", any_value, "A file");
+    parser.setOption("app", "app", any_value, "Name of an application, see 'list'");
+    parser.setOption("source-name", "name", any_value, "Name of a source");
+    parser.setOption("url", "url", any_value, "Address of the catalog, https");
+    parser.setOption("key-file", "key-file", any_value, "Public key of the source, PEM");
 
     for (const Command& command: commands()) {
         std::vector<std::pair<std::string, bool>> ids;

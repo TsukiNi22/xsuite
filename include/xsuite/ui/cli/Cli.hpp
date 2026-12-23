@@ -39,6 +39,9 @@ class Cli {
         xsuite::cli::Arguments _arguments;
         int _exit = OK;
 
+        // ---------- Pre-Function -------- //
+        void runApp_(void);
+
     public:
         // ---------- Pre-Function -------- //
         /* entry */

@@ -1,0 +1,116 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author TsukiNi
+
+File Name:
+##  @file TtyApp.hpp
+
+File Description:
+##  State and drawing of the terminal interface
+\**************************************************************/
+
+#ifndef XSUITE_TTYAPP_H
+    #define XSUITE_TTYAPP_H
+
+    //----------------------------------------------------------------//
+    /* INCLUDE */
+
+    #define _Attribute
+    #include <utils/utils.hpp>                       // _cold, _nodiscard
+    #include "../../core/status/StatusType.hpp"      // xsuite::status::AppView
+    #include <x/term/tui/terminal/capabilities.hpp>  // x::term::Capabilities
+    #include <x/term/tui/widget/Dialog.hpp>          // x::term::Dialog
+    #include <x/term/tui/theme/Theme.hpp>            // x::term::Theme
+    #include <x/term/tui/widget/Hits.hpp>            // x::term::Hits
+    #include <x/term/tui/widget/List.hpp>            // x::term::List
+    #include <x/term/tui/input/Key.hpp>              // x::term::Event
+    #include <x/term/grid/Grid.hpp>                  // x::term::Grid, Rect, Point
+    #include <x/design/Texts.hpp>                    // x::design::Texts, Language
+    #include <optional>                              // std::optional
+    #include <cstddef>                               // std::size_t
+    #include <string>                                // std::string
+    #include <vector>                                // std::vector
+    #include <array>                                 // std::array
+
+namespace xsuite::tty { // namespace start
+
+//----------------------------------------------------------------//
+/* ENUM */
+
+// What the loop has to do after an event
+enum class Action {
+    None,
+    Quit,
+    Refresh,
+};
+
+//----------------------------------------------------------------//
+/* CLASS */
+
+/*
+ * Two tabs, the applications and the libraries: a list, the details of the selected one, its changelog on demand.
+ * Knows nothing of the terminal or of the hub: it is given views and returns what to do
+*/
+class TtyApp {
+    private:
+        x::design::Texts _texts;
+        x::term::Capabilities _capabilities;
+        x::term::Theme _theme;
+        bool _light = false;
+        bool _themeChanged = false;
+        bool _refreshing = false;
+        std::vector<xsuite::status::AppView> _views;
+        std::vector<std::size_t> _shown; // views of the tab
+        std::vector<std::string> _problems;
+        std::array<x::term::List, 2> _lists; // one per tab
+        std::size_t _tab = 0;
+        std::optional<x::term::Dialog> _dialog;
+        x::term::Hits _hits;
+
+        // ---------- Pre-Function -------- //
+        /* state */
+        void selectTab_(const std::size_t tab);
+        void openChangelog_(void);
+        _cold void openHelp_(void);
+        _cold void toggleTheme_(void);
+        /* draw */
+        void drawList_(x::term::Grid& grid, const x::term::Rect& area);
+        void drawDetails_(x::term::Grid& grid, const x::term::Rect& area) const;
+        void drawMessage_(x::term::Grid& grid, const x::term::Rect& row) const;
+        void drawHints_(x::term::Grid& grid, const x::term::Rect& row);
+
+    public:
+        static constexpr int WIDE = 90; // columns from which the details are beside the list
+
+        // ---------- Pre-Function -------- //
+        /* data */
+        void update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems); // keeps the selection
+        _nodiscard const xsuite::status::AppView* selected(void) const; // nullptr: empty tab
+        /* loop */
+        _nodiscard xsuite::tty::Action handle(const x::term::Event& event);
+        std::optional<x::term::Point> draw(x::term::Grid& grid);
+
+        // ------------ Function ---------- //
+        /* getter */
+        _nodiscard inline bool light(void) const        {return this->_light;};
+        _nodiscard inline bool themeChanged(void) const {return this->_themeChanged;};
+        _nodiscard inline bool dialogOpen(void) const   {return this->_dialog.has_value();};
+        _nodiscard inline std::size_t tab(void) const   {return this->_tab;};
+        /* setter */
+        inline void setRefreshing(const bool refreshing) {this->_refreshing = refreshing;};
+
+        // ---------- Constructor --------- //
+        _cold TtyApp(const x::design::Language language, const x::term::Capabilities& capabilities, const bool light);
+};
+
+} // namespace end
+
+#endif /* XSUITE_TTYAPP_H */

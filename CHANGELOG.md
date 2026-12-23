@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### In Progress
 - Roadmap of `docs/dev/ROADMAP.md`, milestone by milestone
 
+## [0.1.0] - 2026-12-23
+
+### Added
+- Terminal interface (`xsuite`): applications and libraries, installed and latest versions, details, links, changelog
+- Commands: `list`, `outdated`, `info`, `changelog`, `refresh` (`--json` on the read ones)
+- Added catalog sources: `xsuite source list`, `add` (URL and public key, confirmed) and `remove`
+- Installed versions read from dnf, apt or pacman, else from `<program> --version`
+- Settings file: channel by application, added sources, refresh delay, language, theme
+- `xsuite --doctor`
+
 ## [0.0.0] - 2026-12-23
 
 ### Added

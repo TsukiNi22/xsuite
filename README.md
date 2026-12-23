@@ -3,7 +3,7 @@
 Installs, updates and launches the xsuite applications from one place.
 
 > [!NOTE]
-> Idea stage: no code yet.
+> In development: nothing is released yet.
 
 ## Features
 Planned:

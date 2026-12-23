@@ -1,0 +1,111 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author TsukiNi
+
+File Name:
+##  @file TtyApp.cpp
+
+File Description:
+##  Unit tests of the terminal interface, drawn in memory
+\**************************************************************/
+
+#define _Attribute
+#include <utils/utils.hpp>
+#include "xsuite/core/status/installed.hpp"
+#include "xsuite/ui/tty/TtyApp.hpp"
+#include "tools/samples.hpp"
+#include <gtest/gtest.h>
+#include <optional>
+#include <string>
+#include <vector>
+
+static x::term::Event key(const std::string& name)
+{
+    return x::term::parse_key(name).value();
+}
+
+static xsuite::status::AppView view_of(const std::string& name, const xsuite::catalog::Kind kind)
+{
+    xsuite::catalog::Entry entry = tests::tools::make_entry(name);
+
+    entry.kind = kind;
+    return xsuite::status::make_view(entry, std::nullopt, std::nullopt);
+}
+
+class TtyAppTest: public ::testing::Test {
+    protected:
+        xsuite::tty::TtyApp _app{x::design::Language::En, x::term::Capabilities{}, false};
+
+        void SetUp(void) override
+        {
+            this->_app.update({view_of("xnote", xsuite::catalog::Kind::App), view_of("xdesk", xsuite::catalog::Kind::App),
+                view_of("libx", xsuite::catalog::Kind::Library)}, {});
+        }
+
+        std::string screen(const int cols, const int rows)
+        {
+            x::term::Grid grid({cols, rows});
+
+            (void)this->_app.draw(grid);
+            return grid.plain();
+        }
+};
+
+/* ------------------------------- TtyApp ------------------------------- */
+
+TEST_F(TtyAppTest, ShowsTheApplicationsWideOrNarrow)
+{
+    EXPECT_NE(this->screen(120, 30).find("xnote"), std::string::npos);
+    EXPECT_NE(this->screen(60, 20).find("xdesk"), std::string::npos);
+    EXPECT_EQ(this->screen(120, 30).find("libx"), std::string::npos);
+}
+
+TEST_F(TtyAppTest, ChangesOfTabAndSelection)
+{
+    EXPECT_EQ(this->_app.handle(key("down")), xsuite::tty::Action::None);
+    (void)this->screen(120, 30);
+    ASSERT_NE(this->_app.selected(), nullptr);
+    EXPECT_EQ(this->_app.selected()->entry.manifest.name, "xdesk");
+    (void)this->_app.handle(key("tab"));
+    EXPECT_EQ(this->_app.selected()->entry.manifest.name, "libx");
+}
+
+TEST_F(TtyAppTest, OpensAndClosesTheChangelog)
+{
+    (void)this->_app.handle(key("enter"));
+    EXPECT_TRUE(this->_app.dialogOpen());
+    EXPECT_NE(this->screen(120, 30).find("Changelog of xnote"), std::string::npos);
+    EXPECT_EQ(this->_app.handle(key("escape")), xsuite::tty::Action::None);
+    EXPECT_FALSE(this->_app.dialogOpen());
+}
+
+TEST_F(TtyAppTest, AsksToRefreshOrQuit)
+{
+    EXPECT_EQ(this->_app.handle(key("r")), xsuite::tty::Action::Refresh);
+    EXPECT_EQ(this->_app.handle(key("q")), xsuite::tty::Action::Quit);
+    EXPECT_EQ(this->_app.handle(key("ctrl+c")), xsuite::tty::Action::Quit);
+}
+
+TEST_F(TtyAppTest, RemembersAThemeChange)
+{
+    EXPECT_FALSE(this->_app.themeChanged());
+    (void)this->_app.handle(key("t"));
+    EXPECT_TRUE(this->_app.themeChanged());
+    EXPECT_TRUE(this->_app.light());
+}
+
+TEST_F(TtyAppTest, SurvivesATinyOrEmptyScreen)
+{
+    (void)this->screen(1, 1);
+    this->_app.update({}, {"no network"});
+    EXPECT_EQ(this->_app.selected(), nullptr);
+    EXPECT_NE(this->screen(80, 24).find("no network"), std::string::npos);
+}

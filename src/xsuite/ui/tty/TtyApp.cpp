@@ -1,0 +1,141 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author TsukiNi
+
+File Name:
+##  @file TtyApp.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Attribute
+#include <utils/utils.hpp>
+#include "xsuite/core/catalog/CatalogType.hpp"
+#include "xsuite/ui/tty/TtyApp.hpp"
+#include "xsuite/ui/present.hpp"
+#include <algorithm>
+#include <utility>
+#include <string>
+#include <vector>
+
+static x::term::Theme make_theme(const bool light, const x::term::Capabilities& capabilities)
+{
+    return x::term::fit_theme(light ? x::term::light_theme() : x::term::dark_theme(), capabilities);
+}
+
+_cold static void add_tty_texts(x::design::Texts& texts)
+{
+    xsuite::ui::add_texts(texts);
+    texts.add("tab.apps", "Applications", "Applications");
+    texts.add("tab.libraries", "Libraries", "Bibliothèques");
+    texts.add("list.empty", "Nothing to show: press r to fetch the catalog.", "Rien à afficher : r pour récupérer le catalogue.");
+    texts.add("message.refreshing", "Fetching the catalog...", "Récupération du catalogue...");
+    texts.add("message.outdated", "{n} update(s) available", "{n} mise(s) à jour disponible(s)");
+    texts.add("message.up-to-date", "Everything installed is up to date", "Tout ce qui est installé est à jour");
+    texts.add("hint.tabs", "tabs", "onglets");
+    texts.add("hint.changelog", "changelog", "changelog");
+    texts.add("hint.refresh", "refresh", "actualiser");
+    texts.add("hint.theme", "theme", "thème");
+    texts.add("hint.help", "help", "aide");
+    texts.add("hint.quit", "quit", "quitter");
+    texts.add("help.title", "Keys", "Touches");
+    texts.add("help.move", "up, down, page, home, end: choose", "haut, bas, page, début, fin : choisir");
+    texts.add("help.tabs", "tab, left, right: change of tab", "tab, gauche, droite : changer d'onglet");
+    texts.add("help.changelog", "enter, c: changelog of the selected one", "entrée, c : changelog de la sélection");
+    texts.add("help.refresh", "r, F5: fetch the catalog", "r, F5 : récupérer le catalogue");
+    texts.add("help.theme", "t: dark or light theme", "t : thème sombre ou clair");
+    texts.add("help.quit", "q, escape: quit", "q, échap : quitter");
+    texts.add("changelog.title", "Changelog of {name}", "Changelog de {name}");
+}
+
+_cold xsuite::tty::TtyApp::TtyApp(const x::design::Language language, const x::term::Capabilities& capabilities, const bool light)
+: _texts{language}, _capabilities{capabilities}, _theme{make_theme(light, capabilities)}, _light{light}
+{
+    add_tty_texts(this->_texts);
+}
+
+void xsuite::tty::TtyApp::update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems)
+{
+    const std::string kept = this->selected() == nullptr ? "" : this->selected()->entry.manifest.name;
+
+    this->_views = std::move(views);
+    this->_problems = std::move(problems);
+    this->selectTab_(this->_tab);
+    for (std::size_t i = 0; i < this->_shown.size(); ++i) {
+        if (this->_views[this->_shown[i]].entry.manifest.name == kept) this->_lists[this->_tab].select(i);
+    }
+}
+
+const xsuite::status::AppView* xsuite::tty::TtyApp::selected(void) const
+{
+    if (this->_shown.empty()) return nullptr;
+    return &this->_views[this->_shown[std::min(this->_lists[this->_tab].selected(), this->_shown.size() - 1)]];
+}
+
+void xsuite::tty::TtyApp::selectTab_(const std::size_t tab)
+{
+    const xsuite::catalog::Kind kind = tab == 0 ? xsuite::catalog::Kind::App : xsuite::catalog::Kind::Library;
+
+    this->_tab = tab;
+    this->_shown.clear();
+    for (std::size_t i = 0; i < this->_views.size(); ++i) {
+        if (this->_views[i].entry.kind == kind) this->_shown.push_back(i);
+    }
+    this->_lists[tab].resize(this->_shown.size());
+}
+
+void xsuite::tty::TtyApp::openChangelog_(void)
+{
+    const xsuite::status::AppView* view = this->selected();
+
+    if (view == nullptr) return;
+    this->_dialog = x::term::Dialog::text(this->_texts.get("changelog.title", {{"name", view->entry.manifest.name}}),
+        xsuite::ui::changelog_lines(*view, this->_texts));
+}
+
+_cold void xsuite::tty::TtyApp::openHelp_(void)
+{
+    std::vector<std::string> lines;
+
+    for (const char* key: {"help.move", "help.tabs", "help.changelog", "help.refresh", "help.theme", "help.quit"})
+        lines.push_back(this->_texts.get(key));
+    this->_dialog = x::term::Dialog::text(this->_texts.get("help.title"), std::move(lines));
+}
+
+_cold void xsuite::tty::TtyApp::toggleTheme_(void)
+{
+    this->_light = !this->_light;
+    this->_themeChanged = true;
+    this->_theme = make_theme(this->_light, this->_capabilities);
+}
+
+xsuite::tty::Action xsuite::tty::TtyApp::handle(const x::term::Event& event)
+{
+    if (x::term::is_key(event, "ctrl+c") || x::term::is_key(event, "ctrl+q")) return xsuite::tty::Action::Quit;
+    if (this->_dialog) {
+        if (this->_dialog->handle(event) != x::term::Answer::Open) this->_dialog.reset();
+        return xsuite::tty::Action::None;
+    }
+    if (this->_hits.handle(event)) return xsuite::tty::Action::None;
+    if (x::term::is_key(event, "q") || x::term::is_key(event, "escape")) return xsuite::tty::Action::Quit;
+    if (x::term::is_key(event, "r") || x::term::is_key(event, "f5")) return xsuite::tty::Action::Refresh;
+
+    if (x::term::is_key(event, "tab") || x::term::is_key(event, "shift+tab") || x::term::is_key(event, "left")
+        || x::term::is_key(event, "right") || x::term::is_key(event, "ctrl+pageup") || x::term::is_key(event, "ctrl+pagedown"))
+        this->selectTab_(1 - this->_tab); // two tabs: every direction is the other one
+    else if (x::term::is_key(event, "enter") || x::term::is_key(event, "c")) this->openChangelog_();
+    else if (x::term::is_key(event, "?") || x::term::is_key(event, "f1")) this->openHelp_();
+    else if (x::term::is_key(event, "t")) this->toggleTheme_();
+    else (void)this->_lists[this->_tab].handle(event);
+    return xsuite::tty::Action::None;
+}

@@ -67,3 +67,21 @@ TEST(Arguments, RefusesAnIncompleteCommand)
     EXPECT_THROW((void)read({"catalog", "verify"}), utils::exception::ErrorException);
     EXPECT_THROW((void)read({"manifest", "check", "--unknown"}), utils::exception::ErrorException);
 }
+
+TEST(Arguments, ReadsTheCommandsOnTheApplications)
+{
+    EXPECT_EQ(read({"list", "--json"}).command, "list");
+    EXPECT_EQ(read({"outdated"}).command, "outdated");
+    EXPECT_EQ(read({"info", "xnote"}).targets, std::vector<std::string>{"xnote"});
+    EXPECT_EQ(read({"changelog", "xnote"}).command, "changelog");
+    EXPECT_EQ(read({"source", "list"}).command, "source-list");
+}
+
+TEST(Arguments, ReadsTheValuesOfASourceInOrder)
+{
+    const xsuite::cli::Arguments arguments = read({"source", "add", "mine", "https://releases.test/catalog.json", "key.pem", "--yes"});
+
+    EXPECT_EQ(arguments.command, "source-add");
+    EXPECT_EQ(arguments.targets, (std::vector<std::string>{"mine", "https://releases.test/catalog.json", "key.pem"}));
+    EXPECT_TRUE(arguments.flags.contains("yes"));
+}
