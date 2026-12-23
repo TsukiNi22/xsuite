@@ -27,7 +27,7 @@ File Description:
 #include "xsuite/platform/desktop.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/agent.hpp"
-#include <x/app/process/InstanceLock.hpp>
+#include <x/app/service/InstanceLock.hpp>
 #include <x/app/paths/Paths.hpp>
 #include <system_error>
 #include <filesystem>
