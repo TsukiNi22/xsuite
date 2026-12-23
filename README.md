@@ -163,4 +163,4 @@ Tag `vX.Y.Z-pre`, or `[build]` in a commit title for the packages only.
 Tag `vX.Y.Z`.
 
 ## License
-[MIT](LICENSE)
+[MIT](LICENSE), [third party notices](THIRD_PARTY_NOTICES.md)

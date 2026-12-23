@@ -42,7 +42,7 @@ jobs:
       mingw-dependencies: >-
         mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3
       # The zip the hub installs on Windows (xsuite.toml), with the installer of libx
-      windows-bundle: xsuite.exe build/xsuite-windows-x64.zip LICENSE .libx/ci/scripts/install.ps1
+      windows-bundle: xsuite.exe build/xsuite-windows-x64.zip LICENSE THIRD_PARTY_NOTICES.md .libx/ci/scripts/install.ps1
     secrets: inherit
 
   android:
