@@ -7,7 +7,7 @@ changelog = "CHANGELOG.md"
 
 [packages]
 linux = { universe = "xmouse" }
-windows = { asset = "xmouse-windows-x64-setup.exe" }
+windows = { asset = "xmouse-windows-x64.zip" }
 android = { asset = "xmouse.apk" }
 
 [status]

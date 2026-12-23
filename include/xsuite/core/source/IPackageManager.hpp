@@ -27,6 +27,7 @@ File Description:
     #include <utils/utils.hpp>            // _nodiscard
     #include "SourceType.hpp"             // xsuite::source::Actions
     #include <x/app/process/Command.hpp>  // x::app::CommandResult
+    #include <x/suite/update/feed.hpp>    // x::suite::Asset
     #include <filesystem>                 // std::filesystem::path
     #include <functional>                 // std::function
     #include <optional>                   // std::optional
@@ -61,6 +62,13 @@ class IPackageManager {
         // From the current package back to a version of one, none: this version can't be found again
         _nodiscard virtual xsuite::source::Actions restore(const std::string& current, const std::string& package,
             const std::string& version, const std::filesystem::path& folder) const = 0;
+
+        // ------------ Function ---------- //
+        /* asset */
+        // true: an application is an archive of its release, unpacked by the actions of unpack, not a package
+        _nodiscard virtual bool fromAssets(void) const {return false;};
+        _nodiscard virtual xsuite::source::Actions unpack(const x::suite::Asset&, const std::filesystem::path&,
+            const std::filesystem::path&) const {return {};}; // asset, archive to write, folder
 
         // ----------- Destructor --------- //
         virtual ~IPackageManager() = default;

@@ -23,9 +23,11 @@ File Description:
 #include "xsuite/core/status/installed.hpp"
 #include "xsuite/core/install/launch.hpp"
 #include "tools/samples.hpp"
+#include <x/testkit/Sandbox.hpp>
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <optional>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -53,6 +55,21 @@ TEST(Launch, StartsTheBuildFromItsFolder)
 
     ASSERT_EQ(command.size(), 1u);
     EXPECT_EQ(std::filesystem::path(command[0]), std::filesystem::path("data/apps/xnote/1.2.0/bin/xnote"));
+}
+
+TEST(Launch, StartsTheProgramAtTheRootOfAnUnpackedArchive)
+{
+    x::testkit::Sandbox sandbox;
+    const std::filesystem::path folder = sandbox.path("data") / "apps" / "xnote" / "1.2.0";
+
+    (void)std::filesystem::create_directories(folder);
+    std::ofstream(folder / "xnote.exe") << "program";
+
+    const std::vector<std::string> command = xsuite::install::launch_command(
+        view_of(tests::tools::make_entry("xnote"), xsuite::status::Origin::Source), sandbox.path("data"));
+
+    ASSERT_EQ(command.size(), 1u);
+    EXPECT_EQ(std::filesystem::path(command[0]), folder / "xnote.exe");
 }
 
 TEST(Launch, RefusesALibraryAnAbsentOneAndAPath)

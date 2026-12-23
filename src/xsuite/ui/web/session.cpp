@@ -22,7 +22,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/ui/panel/ContextBackend.hpp"
-#include "xsuite/platform/linux/desktop.hpp"
+#include "xsuite/platform/desktop.hpp"
 #include "xsuite/ui/web/session.hpp"
 #include "xsuite/ui/web/Api.hpp"
 #include <web_pack/xsuite_web.hpp>

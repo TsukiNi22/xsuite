@@ -131,6 +131,21 @@ class MockBackend: public xsuite::panel::IBackend {
             if (this->refuses) this->refuse_();
             this->journal.push_back("launch " + view.entry.manifest.name);
         }
+
+        std::string policy(const std::string&) const override {return "manual";};
+
+        std::vector<std::string> previewPolicy(const std::string& name, const std::string& policy,
+            const x::design::Texts&) const override
+        {
+            if (this->refuses) this->refuse_();
+            return {name + " " + policy};
+        }
+
+        void setPolicy(const std::string& name, const std::string& policy) override
+        {
+            if (!this->works) this->refuse_();
+            this->journal.push_back("policy " + name + " " + policy);
+        }
 };
 
 } // namespace end

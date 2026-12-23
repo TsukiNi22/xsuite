@@ -96,10 +96,13 @@ void xsuite::panel::Panel::reload_(std::vector<std::string> problems)
 {
     std::vector<xsuite::status::AppView> views = this->_backend.views();
     std::map<std::string, xsuite::status::Runtime> runtimes;
+    std::map<std::string, std::string> policies;
     std::vector<std::string> all = this->_backend.problems();
 
     for (const xsuite::status::AppView& view: views) {
-        if (view.installed) runtimes[view.entry.manifest.name] = this->_backend.runtime(view);
+        if (!view.installed) continue;
+        runtimes[view.entry.manifest.name] = this->_backend.runtime(view);
+        policies[view.entry.manifest.name] = this->_backend.policy(view.entry.manifest.name);
     }
     all.insert(all.end(), problems.begin(), problems.end());
 
@@ -111,6 +114,7 @@ void xsuite::panel::Panel::reload_(std::vector<std::string> problems)
     if (!views.empty()) {
         this->_state.views = std::move(views);
         this->_state.runtimes = std::move(runtimes);
+        this->_state.policies = std::move(policies);
     }
     this->_state.problems = std::move(all);
     ++this->_version;
@@ -171,11 +175,29 @@ xsuite::panel::Proposal xsuite::panel::Panel::propose(const xsuite::panel::Reque
     return {this->_proposal, this->_texts.get("change.title"), lines};
 }
 
+xsuite::panel::Proposal xsuite::panel::Panel::proposePolicy(const std::string& name, const std::string& policy)
+{
+    this->discard();
+    if (!this->state().task.empty()) return {0, this->_texts.get("change.impossible"), {this->_texts.get("change.busy")}};
+
+    std::vector<std::string> lines;
+
+    try {
+        lines = this->_backend.previewPolicy(name, policy, this->_texts);
+    } catch (const utils::exception::IException& e) {
+        return {0, this->_texts.get("change.impossible"), {e.info()}};
+    }
+    this->_policy = {name, policy};
+    this->_proposal = this->_next++;
+    return {this->_proposal, this->_texts.get("change.title"), lines};
+}
+
 bool xsuite::panel::Panel::accept(const std::uint64_t id)
 {
     if (id == 0 || id != this->_proposal || !this->state().task.empty()) return false;
 
     const std::vector<xsuite::install::Plan> plans = std::move(this->_plans);
+    const std::optional<std::pair<std::string, std::string>> policy = std::move(this->_policy);
 
     this->discard();
     {
@@ -183,12 +205,20 @@ bool xsuite::panel::Panel::accept(const std::uint64_t id)
         this->_state.log.clear();
         this->_state.succeeded.reset();
     }
-    return this->start_("apply", [this, plans](void) {this->run_(plans);});
+    if (!policy) return this->start_("apply", [this, plans](void) {this->run_(plans);});
+    return this->start_("apply", [this, policy](void) {
+        this->_backend.setPolicy(policy->first, policy->second);
+        this->reload_({});
+
+        const std::lock_guard<std::mutex> guard(this->_lock);
+        this->_state.succeeded = true;
+    });
 }
 
 void xsuite::panel::Panel::discard(void)
 {
     this->_plans.clear();
+    this->_policy.reset();
     this->_proposal = 0;
 }
 

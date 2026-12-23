@@ -61,6 +61,10 @@ static const std::vector<Command>& commands(void)
         {"channel", "channel <app> <stable|pre>", {"channel"}, {{"app", true}, {"channel", true}}, {},
             "Follow the stable releases or the pre-releases"},
         {"launch", "launch <app>", {"launch"}, {{"app", true}}, {"detach"}, "Start an installed application"},
+        {"policy", "policy [app] [mode]", {"policy"}, {{"app", false}, {"mode", false}}, {"at", "yes"},
+            "Show or choose how updates happen: manual, notify, scheduled, triggered, automatic"},
+        {"agent-run", "agent run", {"agent", "run"}, {}, {"all"}, "One background check of the policies (timer)"},
+        {"agent-watch", "agent watch", {"agent", "watch"}, {}, {}, "Keep the automatic applications up to date (service)"},
         {"source-list", "source list", {"source", "list"}, {}, {}, "Catalog sources"},
         {"source-add", "source add <name> <url> <key-file>", {"source", "add"},
             {{"source-name", true}, {"url", true}, {"key-file", true}}, {"yes"}, "Add a catalog source, signed with this key"},
@@ -71,6 +75,8 @@ static const std::vector<Command>& commands(void)
             "Build the catalog of the repositories (CI)"},
         {"catalog-verify", "catalog verify <file>", {"catalog", "verify"}, {{"file", true}}, {"key"},
             "Check the signature and the content of a catalog"},
+        {"asset-fetch", "asset fetch <url> <sha256> <size> <file>", {"asset", "fetch"},
+            {{"url", true}, {"sha256", true}, {"size", true}, {"file", true}}, {}, "Download a release file and check it"},
     };
 
     return list;
@@ -96,6 +102,7 @@ void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
     parser.setFlag("all", {"a", "", "all", ""}, {}, "Every installed application with an update");
     parser.setFlag("source", {"", "", "source", ""}, {}, "Build from the sources instead of installing a package");
     parser.setFlag("detach", {"d", "", "detach", ""}, {}, "Leave the application running on its own");
+    add_value_flag(parser, "at", "time", "Time of the scheduled updates: HH:MM, or \"mon HH:MM\"");
     add_value_flag(parser, "port", "number", "Port of the web page on the loopback address (default: a free one)");
     parser.setFlag("no-open", {"", "", "no-open", ""}, {}, "Only print the address of the web page");
     add_value_flag(parser, "sources", "file", "Repositories of the catalog (default: catalog/sources.toml)");
@@ -107,8 +114,11 @@ void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
     parser.setOption("app", "app", any_value, "Name of an application, see 'list'");
     parser.setOption("source-name", "name", any_value, "Name of a source");
     parser.setOption("channel", "channel", any_value, "'stable' or 'pre'");
+    parser.setOption("mode", "mode", any_value, "'manual', 'notify', 'scheduled', 'triggered' or 'automatic'");
     parser.setOption("url", "url", any_value, "Address of the catalog, https");
     parser.setOption("key-file", "key-file", any_value, "Public key of the source, PEM");
+    parser.setOption("sha256", "sha256", any_value, "Expected digest of the file");
+    parser.setOption("size", "bytes", any_value, "Expected size of the file");
 
     for (const Command& command: commands()) {
         std::vector<std::pair<std::string, bool>> ids;

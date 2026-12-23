@@ -21,7 +21,7 @@ File Description:
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xsuite/platform/linux/launch.hpp"
+#include "xsuite/platform/launch.hpp"
 #include <sys/wait.h>
 #include <functional>
 #include <unistd.h>

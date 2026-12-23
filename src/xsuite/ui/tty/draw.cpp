@@ -93,6 +93,8 @@ void xsuite::tty::TtyApp::drawDetails_(x::term::Grid& grid, const x::term::Rect&
         // After the summary and its empty line: the end may not fit
         lines.insert(lines.begin() + 2, running.begin(), running.end());
     }
+    if (const auto it = this->_policies.find(title); it != this->_policies.end())
+        lines.insert(lines.begin() + 2, this->_texts.get("policy.current", {{"value", it->second}}));
 
     int row = inside.y;
     for (const std::string& line: lines) {

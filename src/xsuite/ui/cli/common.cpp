@@ -50,3 +50,17 @@ xsuite::status::AppView xsuite::cli::require_view(xsuite::ui::Context& context, 
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "no application named '" + name + "', see 'xsuite list'");
     return *view;
 }
+
+bool xsuite::cli::accepted(const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams,
+    const std::string& question)
+{
+    std::string answer;
+
+    if (arguments.flags.contains("yes")) return true;
+    if (!streams.interactive) {
+        streams.err << "xsuite: nothing done, pass --yes to accept" << std::endl;
+        return false;
+    }
+    streams.out << question << " [y/N] " << std::flush;
+    return std::getline(streams.in, answer) && (answer == "y" || answer == "Y");
+}

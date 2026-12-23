@@ -172,3 +172,15 @@ TEST_F(ApiTest, FollowsAChannelAndLaunches)
     EXPECT_EQ(x::app::Value::parse(this->send("POST", "/api/launch", "app=xnote").body).at("message"), "");
     EXPECT_EQ(this->_backend.journal.size(), 2u);
 }
+
+TEST_F(ApiTest, ProposesThenKeepsAPolicy)
+{
+    const x::app::Value proposal = x::app::Value::parse(this->send("POST", "/api/policy", "app=xnote&policy=notify").body);
+    const std::uint64_t id = proposal.at("id").get<std::uint64_t>();
+
+    ASSERT_NE(id, 0u);
+    EXPECT_TRUE(this->_backend.journal.empty());
+    EXPECT_EQ(this->send("POST", "/api/accept", "id=" + std::to_string(id)).status, 200);
+    this->_panel.wait();
+    EXPECT_EQ(this->_backend.journal, std::vector<std::string>{"policy xnote notify"});
+}

@@ -56,7 +56,9 @@ class Planner {
         _nodiscard std::string package_(const xsuite::status::AppView& view) const; // of the channel, empty: none
         _nodiscard xsuite::install::Plan start_(const xsuite::install::Operation operation, const xsuite::status::AppView& view) const;
         _nodiscard std::vector<std::filesystem::path> others_(const std::filesystem::path& folder, const std::vector<std::string>& kept) const; // the folders of the other versions
+        void versioned_(xsuite::install::Plan& plan, const std::string& version) const; // one folder per version
         void build_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const;
+        void asset_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const; // archive of the release
 
     public:
         // ---------- Pre-Function -------- //

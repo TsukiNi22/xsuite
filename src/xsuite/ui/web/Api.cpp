@@ -88,6 +88,8 @@ x::app::Value xsuite::web::Api::apps_(const xsuite::panel::State& state) const
         app["tone"] = tone_word(xsuite::ui::state_tone(view.state));
         app["versionText"] = xsuite::ui::version_text(view);
         app["details"] = xsuite::panel::card_lines(view, runtime, texts);
+        if (const std::map<std::string, std::string>::const_iterator policy = state.policies.find(view.entry.manifest.name);
+            policy != state.policies.end()) app["policy"] = policy->second;
         if (runtime) {
             app["runtime"] = xsuite::ui::runtime_json(*runtime);
             app["serviceText"] = xsuite::ui::service_text(*runtime, texts);
@@ -146,6 +148,11 @@ x::net::Response xsuite::web::Api::change_(const x::net::Request& request)
         if (!asked) return x::net::Response::error(400);
 
         const xsuite::panel::Proposal proposal = this->_panel.propose(*asked, app);
+
+        return x::net::Response::json({{"id", proposal.id}, {"title", proposal.title}, {"lines", proposal.lines}});
+    }
+    if (request.path == "/api/policy") {
+        const xsuite::panel::Proposal proposal = this->_panel.proposePolicy(app, request.parameter("policy").value_or(""));
 
         return x::net::Response::json({{"id", proposal.id}, {"title", proposal.title}, {"lines", proposal.lines}});
     }

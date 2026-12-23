@@ -39,6 +39,17 @@ static xsuite::catalog::Entry packaged(const std::string& name)
     return entry;
 }
 
+// With a Windows archive in its release
+static xsuite::catalog::Entry archived(const std::string& name)
+{
+    xsuite::catalog::Entry entry = packaged(name);
+
+    entry.manifest.windowsAsset = name + "-windows-x64.zip";
+    entry.releases.front().assets.push_back({entry.manifest.windowsAsset, "https://example.org/" + name + ".zip",
+        std::string(64, 'a'), 10});
+    return entry;
+}
+
 static xsuite::status::AppView absent(const xsuite::catalog::Entry& entry)
 {
     return xsuite::status::make_view(entry, std::nullopt, std::nullopt);
@@ -158,4 +169,34 @@ TEST_F(PlannerTest, GoesBackToABuildStillThere)
 
     EXPECT_TRUE(plan.actions.empty());
     EXPECT_EQ(plan.record.built, "1.1.0");
+}
+
+TEST_F(PlannerTest, UnpacksTheArchiveWhereThereIsNoPackage)
+{
+    this->_packages.assets = true;
+
+    const xsuite::install::Plan plan = this->_planner.install(absent(archived("xnote")), false);
+    const std::filesystem::path folder = this->_planner.builtFolder("xnote", "1.2.0");
+
+    EXPECT_TRUE(plan.package.empty());
+    EXPECT_EQ(plan.record.built, "1.2.0");
+    ASSERT_EQ(plan.actions.size(), 1u);
+    EXPECT_EQ(plan.actions[0].command[2], "xnote-windows-x64.zip");
+    EXPECT_EQ(plan.actions[0].command[4], folder.string());
+    EXPECT_EQ(plan.folders.back(), folder);
+    EXPECT_FALSE(plan.actions[0].root);
+}
+
+TEST_F(PlannerTest, RefusesAReleaseWithoutItsArchive)
+{
+    this->_packages.assets = true;
+
+    xsuite::catalog::Entry missing = archived("xnote");
+    xsuite::catalog::Entry foreign = archived("xnote");
+
+    missing.releases.front().assets.clear();
+    foreign.manifest.windowsAsset = "../xnote.zip";
+    EXPECT_THROW((void)this->_planner.install(absent(missing), false), utils::exception::ErrorException);
+    EXPECT_THROW((void)this->_planner.install(absent(foreign), false), utils::exception::ErrorException);
+    EXPECT_THROW((void)this->_planner.install(absent(packaged("xnote")), false), utils::exception::ErrorException);
 }

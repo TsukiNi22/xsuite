@@ -42,6 +42,7 @@ struct CardActions {
     std::function<void(const xsuite::catalog::Channel channel)> follow;
     std::function<void(void)> launch;
     std::function<void(const bool shown)> details;
+    std::function<void(const std::string& policy)> policy; // "notify", "scheduled 04:00"...
 };
 
 } // namespace end

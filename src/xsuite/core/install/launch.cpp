@@ -23,6 +23,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/core/install/launch.hpp"
 #include "xsuite/core/source/names.hpp"
+#include <system_error>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -43,8 +44,14 @@ std::vector<std::string> xsuite::install::launch_command(const xsuite::status::A
     if (program.empty()) program = manifest.name;
     if (!xsuite::source::is_package_name(program))
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "not a program name: " + program);
-    if (view.installed->origin == xsuite::status::Origin::Source)
-        program = (data / "apps" / manifest.name / view.installed->version / "bin" / program).string();
+    if (view.installed->origin == xsuite::status::Origin::Source) {
+        const std::filesystem::path folder = data / "apps" / manifest.name / view.installed->version;
+        std::error_code error;
+
+        // An unpacked archive holds the program at its root, a build in bin
+        program = std::filesystem::is_regular_file(folder / (program + ".exe"), error)
+            ? (folder / (program + ".exe")).string() : (folder / "bin" / program).string();
+    }
 
     std::vector<std::string> command = {program};
 

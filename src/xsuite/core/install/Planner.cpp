@@ -67,7 +67,7 @@ std::string xsuite::install::Planner::package_(const xsuite::status::AppView& vi
 {
     const std::string& name = view.entry.manifest.universe;
 
-    if (name.empty() || this->_packages.name().empty()) return "";
+    if (name.empty() || this->_packages.name().empty() || this->_packages.fromAssets()) return "";
     if (view.channel == xsuite::catalog::Channel::Pre) return view.entry.universe.pre.empty() ? "" : name + "-pre";
     return view.entry.universe.stable.empty() ? "" : name;
 }
@@ -102,6 +102,18 @@ std::vector<std::filesystem::path> xsuite::install::Planner::others_(const std::
     return others;
 }
 
+void xsuite::install::Planner::versioned_(xsuite::install::Plan& plan, const std::string& version) const
+{
+    const std::filesystem::path work = this->_data / "build" / plan.app;
+
+    plan.to = version;
+    plan.cleanBefore = {work, this->builtFolder(plan.app, version)};
+    plan.folders = {work};
+    plan.cleanAfter = this->others_(this->_data / "apps" / plan.app, {version, plan.from});
+    plan.cleanAfter.push_back(work);
+    plan.record.built = version;
+}
+
 void xsuite::install::Planner::build_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const
 {
     const xsuite::catalog::Release* release = xsuite::catalog::latest_release(view.entry, view.channel);
@@ -112,14 +124,33 @@ void xsuite::install::Planner::build_(xsuite::install::Plan& plan, const xsuite:
     const std::filesystem::path work = this->_data / "build" / plan.app;
     const xsuite::source::BuildFolders folders{work / "source", work / "build", this->builtFolder(plan.app, release->version)};
 
-    plan.to = release->version;
+    this->versioned_(plan, release->version);
     plan.actions = xsuite::source::build_actions(view.entry.manifest.repo, release->tag, folders, this->_jobs);
-    plan.cleanBefore = {work, folders.prefix};
-    plan.folders = {work};
-    plan.cleanAfter = this->others_(this->_data / "apps" / plan.app, {release->version, plan.from});
-    plan.cleanAfter.push_back(work);
     plan.notes.push_back({"note.source", ""});
-    plan.record.built = release->version;
+}
+
+void xsuite::install::Planner::asset_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const
+{
+    const xsuite::catalog::Release* release = xsuite::catalog::latest_release(view.entry, view.channel);
+    const std::string& name = view.entry.manifest.windowsAsset;
+
+    if (release == nullptr) refuse(plan.app + " has no release of this channel");
+    // A file name of the manifest, written in the work folder
+    if (name.find_first_of("/\\:") != std::string::npos || !name.ends_with(".zip"))
+        refuse(plan.app + " has no Windows archive (.zip) to install");
+    if (!xsuite::source::is_version_text(release->version)) refuse("not a version: " + release->version);
+
+    const auto it = std::find_if(release->assets.begin(), release->assets.end(),
+        [&name](const x::suite::Asset& file) {return file.name == name;});
+
+    if (it == release->assets.end()) refuse(name + " is not a file of " + plan.app + " " + release->version);
+
+    const std::filesystem::path prefix = this->builtFolder(plan.app, release->version);
+
+    this->versioned_(plan, release->version);
+    plan.folders.push_back(prefix);
+    plan.actions = this->_packages.unpack(*it, this->_data / "build" / plan.app / name, prefix);
+    plan.notes.push_back({"note.asset", ""});
 }
 
 xsuite::install::Plan xsuite::install::Planner::install(const xsuite::status::AppView& view, const bool fromSource) const
@@ -129,6 +160,10 @@ xsuite::install::Plan xsuite::install::Planner::install(const xsuite::status::Ap
     if (view.installed) refuse(plan.app + " is already installed: " + view.installed->version);
     if (fromSource) {
         this->build_(plan, view);
+        return plan;
+    }
+    if (this->_packages.fromAssets()) {
+        this->asset_(plan, view);
         return plan;
     }
     plan.package = this->package_(view);
@@ -159,7 +194,8 @@ xsuite::install::Plan xsuite::install::Planner::update(const xsuite::status::App
 
     if (!this->wantsUpdate(view)) refuse(plan.app + " is already up to date: " + installed.version);
     if (installed.origin == xsuite::status::Origin::Source) {
-        this->build_(plan, view);
+        if (this->_packages.fromAssets() && !view.entry.manifest.windowsAsset.empty()) this->asset_(plan, view);
+        else this->build_(plan, view);
         plan.record.previous = xsuite::install::Target{installed.version, ""};
         return plan;
     }

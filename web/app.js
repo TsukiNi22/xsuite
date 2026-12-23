@@ -60,17 +60,36 @@
         await again();
     }
 
-    function change(request, app) {
+    /* What the server proposes is shown, then accepted or dropped */
+    function confirm(path, parameters, danger) {
         return act(async () => {
-            const proposal = await post("/api/propose", { request, app: app || "" });
+            const proposal = await post(path, parameters);
             const actions = [{ label: label("cancel"), value: false, focus: true }];
 
-            if (proposal.id) actions.push({ label: label("run"), value: true, kind: request === "remove" ? "danger" : "primary" });
+            if (proposal.id) actions.push({ label: label("run"), value: true, kind: danger ? "danger" : "primary" });
             const yes = await x.modal({ title: proposal.title, body: x.h("pre", { class: "lines", text: proposal.lines.join("\n") }), actions });
 
             if (yes) await post("/api/accept", { id: proposal.id });
             else await post("/api/discard");
         });
+    }
+
+    const change = (request, app) => confirm("/api/propose", { request, app: app || "" }, request === "remove");
+
+    /* How the updates of one application happen; the time only matters for the scheduled ones */
+    function policies(app) {
+        const [mode, ...rest] = app.policy.split(" ");
+        const ask = policy => confirm("/api/policy", { app: app.name, policy }, false);
+        const modes = ["manual", "notify", "scheduled", "triggered", "automatic"].map(id => ({ id, label: label(id) }));
+        const row = x.h("div", { class: "row" }, x.h("span", { class: "muted", text: label("policy") }), x.segmented(modes, mode, ask));
+
+        if (mode === "scheduled") {
+            const time = x.h("input", { type: "text", class: "input", value: rest.join(" "), "aria-label": label("time"), title: label("time"), disabled: Boolean(state.task) });
+
+            time.addEventListener("change", () => ask(`scheduled ${time.value.trim()}`));
+            row.append(time);
+        }
+        return row;
     }
 
     function tell(path, parameters) {
@@ -113,6 +132,7 @@
                 x.h("p", { text: app.summary }),
                 x.h("p", { class: "muted", text: [app.versionText, app.serviceText].filter(Boolean).join(" · ") }),
                 x.h("div", { class: "row" }, buttons(app), x.h("span", { class: "spacer" }), channels),
+                app.policy ? policies(app) : null,
                 details));
     }
 

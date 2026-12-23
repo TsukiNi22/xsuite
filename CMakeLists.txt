@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xsuite)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 1.0.0 LANGUAGES CXX)
+project(${TARGET} VERSION 1.1.0 LANGUAGES CXX)
 
 # =========================
 # Options
@@ -86,15 +86,14 @@ set(SRC_SHARED
     ## Core (sub-part: settings)
     src/xsuite/core/settings/Settings.cpp
 
+    ## Core (sub-part: policy)
+    src/xsuite/core/policy/policy.cpp
+    src/xsuite/core/policy/AgentState.cpp
+    src/xsuite/core/policy/Round.cpp
+
     ## Core (sub-part: status)
     src/xsuite/core/status/installed.cpp
     src/xsuite/core/status/runtime.cpp
-
-    ## Platform (sub-part: linux)
-    src/xsuite/platform/linux/PackageManager.cpp
-    src/xsuite/platform/linux/launch.cpp
-    src/xsuite/platform/linux/desktop.cpp
-    src/xsuite/platform/linux/runtime.cpp
 
     ## Ui
     src/xsuite/ui/Context.cpp
@@ -102,6 +101,7 @@ set(SRC_SHARED
     src/xsuite/ui/runtime_text.cpp
     src/xsuite/ui/plan_text.cpp
     src/xsuite/ui/changes.cpp
+    src/xsuite/ui/agent.cpp
 
     ## Ui (sub-part: panel)
     src/xsuite/ui/panel/ContextBackend.cpp
@@ -117,6 +117,7 @@ set(SRC_SHARED
     src/xsuite/ui/cli/catalog_commands.cpp
     src/xsuite/ui/cli/install_commands.cpp
     src/xsuite/ui/cli/app_commands.cpp
+    src/xsuite/ui/cli/policy_commands.cpp
     src/xsuite/ui/cli/arguments.cpp
     src/xsuite/ui/cli/Cli.cpp
 
@@ -125,6 +126,27 @@ set(SRC_SHARED
     src/xsuite/ui/tty/TtyApp.cpp
     src/xsuite/ui/tty/draw.cpp
 )
+
+if(WIN32)
+    list(APPEND SRC_SHARED
+        ## Platform (sub-part: windows)
+        src/xsuite/platform/windows/PackageManager.cpp
+        src/xsuite/platform/windows/Scheduler.cpp
+        src/xsuite/platform/windows/runtime.cpp
+        src/xsuite/platform/windows/desktop.cpp
+        src/xsuite/platform/windows/launch.cpp
+    )
+    list(APPEND SRC cmake/windows/xsuite.rc) # application manifest: UTF-8
+else()
+    list(APPEND SRC_SHARED
+        ## Platform (sub-part: linux)
+        src/xsuite/platform/linux/PackageManager.cpp
+        src/xsuite/platform/linux/Scheduler.cpp
+        src/xsuite/platform/linux/runtime.cpp
+        src/xsuite/platform/linux/desktop.cpp
+        src/xsuite/platform/linux/launch.cpp
+    )
+endif()
 
 if(XSUITE_GUI)
     list(APPEND SRC_SHARED
@@ -173,6 +195,12 @@ target_link_libraries(${TARGET}_core PUBLIC
 if(XSUITE_GUI)
     target_compile_definitions(${TARGET}_core PUBLIC XSUITE_GUI)
     target_link_libraries(${TARGET}_core PUBLIC x::ui)
+endif()
+if(WIN32)
+    enable_language(RC)
+    target_link_libraries(${TARGET}_core PUBLIC shell32 user32)
+    target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++)
+    target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/cmake/windows) # the manifest of the .rc
 endif()
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_core)
 

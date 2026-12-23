@@ -21,6 +21,7 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsuite/core/settings/Settings.hpp"
+#include "xsuite/core/policy/policy.hpp"
 #include <x/app/settings/access.hpp>
 #include <algorithm>
 #include <optional>
@@ -58,6 +59,24 @@ std::optional<xsuite::catalog::Channel> xsuite::settings::Settings::channel(cons
     if (value == "pre") return xsuite::catalog::Channel::Pre;
     if (value == "stable") return xsuite::catalog::Channel::Stable;
     return std::nullopt;
+}
+
+xsuite::policy::Policy xsuite::settings::Settings::policy(const std::string& app) const
+{
+    xsuite::policy::Policy policy;
+    const std::optional<xsuite::policy::Mode> mode = xsuite::policy::parse_mode(this->_document.get("apps." + app + ".policy", ""));
+    const std::optional<xsuite::policy::Schedule> at = xsuite::policy::parse_schedule(this->_document.get("apps." + app + ".at", ""));
+
+    if (mode) policy.mode = *mode;
+    if (at) policy.at = *at;
+    return policy;
+}
+
+void xsuite::settings::Settings::setPolicy(const std::string& app, const xsuite::policy::Policy& policy)
+{
+    this->_document.set("apps." + app + ".policy", xsuite::policy::mode_name(policy.mode));
+    if (policy.mode == xsuite::policy::Mode::Scheduled)
+        this->_document.set("apps." + app + ".at", xsuite::policy::schedule_text(policy.at));
 }
 
 std::vector<xsuite::catalog::Source> xsuite::settings::Settings::sources(void) const

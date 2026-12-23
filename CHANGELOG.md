@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### In Progress
 - Roadmap of `docs/dev/ROADMAP.md`, milestone by milestone
 
+## [1.1.0] - 2026-12-23
+
+### Added
+- Update policy by application: manual (default), notify, scheduled at a time, at startup or on close,
+  automatic when not running (`xsuite policy`, key `o` in the terminal, window, web page)
+- Agent run by systemd user units on Linux and a scheduled task on Windows (`xsuite agent run`, `agent watch`),
+  set up and removed with the policies; desktop notification of what was done or waits
+- Windows: per user installation of the `.zip` of a release, launch, status
+- Android application (`android/`): signed catalog, install and update of the APKs, open, remove
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

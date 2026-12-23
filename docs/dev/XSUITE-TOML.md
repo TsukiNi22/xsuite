@@ -15,7 +15,7 @@ changelog = "CHANGELOG.md"
 
 [packages]
 linux = { universe = "xtty" }
-windows = { asset = "xtty-windows-x64-setup.exe" }
+windows = { asset = "xtty-windows-x64.zip" }
 android = { asset = "xtty.apk" }
 
 [status]
@@ -48,9 +48,16 @@ ships it.
 
 | Target | File |
 |--------|------|
-| Windows installer | `<name>-windows-x64-setup.exe` |
+| Windows archive | `<name>-windows-x64.zip`: the program and its DLLs in one top folder (libx `x-packages`) |
 | Android application | `<name>.apk` |
 | Linux | packages of my-universe: `<name>` (stable), `<name>-pre` (pre-release) |
+
+What the hub installs from a release:
+
+- Windows: the `.zip` only, per user and without administrator rights, in the data folder of the hub. An
+  installer `.exe` of a release is left to its user.
+- Android: the `.apk`, checked against the size and sha256 of the signed catalog, then installed by the system
+  after its confirmation. The system refuses an update signed by another key.
 
 ## Check
 

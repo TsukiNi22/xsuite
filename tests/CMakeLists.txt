@@ -5,8 +5,16 @@ find_package(GTest REQUIRED)
 
 # Explicit list: get_unregistered_files reports what is missing
 set(SRC
+    # Android (sources of the application read by the test)
+    android/key.cpp
+
     # Core
     core/Hub.cpp
+
+    # Core (sub-part: policy)
+    core/policy/policy.cpp
+    core/policy/AgentState.cpp
+    core/policy/Round.cpp
 
     # Core (sub-part: catalog)
     core/catalog/CatalogStore.cpp
@@ -33,10 +41,6 @@ set(SRC
     core/status/installed.cpp
     core/status/runtime.cpp
 
-    # Platform (sub-part: linux)
-    platform/linux/PackageManager.cpp
-    platform/linux/runtime.cpp
-
     # Ui
     ui/present.cpp
     ui/runtime_text.cpp
@@ -55,6 +59,15 @@ set(SRC
     ui/tty/TtyApp.cpp
 )
 
+if(NOT WIN32)
+    list(APPEND SRC
+        # Platform (sub-part: linux)
+        platform/linux/PackageManager.cpp
+        platform/linux/Scheduler.cpp
+        platform/linux/runtime.cpp
+    )
+endif()
+
 if(XSUITE_GUI)
     list(APPEND SRC
         # Ui (sub-part: gui)
@@ -64,6 +77,7 @@ endif()
 
 add_executable(${TARGET} ${SRC})
 target_include_directories(${TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(${TARGET} PRIVATE XSUITE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_link_libraries(${TARGET} PRIVATE
     ${PROJECT_NAME}_core
     x::testkit

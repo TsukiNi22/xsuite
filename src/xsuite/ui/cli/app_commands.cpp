@@ -213,18 +213,7 @@ static int add_source(xsuite::ui::Context& context, const xsuite::cli::Arguments
     streams.out << "New source '" << source.name << "': " << source.url << std::endl;
     streams.out << "Applications of this source are installed like the others once their catalog is signed with:" << std::endl;
     streams.out << source.key;
-    if (!arguments.flags.contains("yes")) {
-        if (!streams.interactive) {
-            streams.err << "xsuite: not added, pass --yes to accept it" << std::endl;
-            return KO;
-        }
-        streams.out << "Add it? [y/N] " << std::flush;
-        std::string answer;
-        if (!std::getline(streams.in, answer) || (answer != "y" && answer != "Y")) {
-            streams.out << "Not added." << std::endl;
-            return KO;
-        }
-    }
+    if (!xsuite::cli::accepted(arguments, streams, "Add it?")) return KO;
     context.settings().save();
     streams.out << "Added, 'xsuite refresh' reads it." << std::endl;
     return OK;
@@ -258,6 +247,7 @@ int xsuite::cli::run_doctor(xsuite::ui::Context& context, const xsuite::cli::Arg
 
     x::suite::add_checks(doctor);
     doctor.add("package manager", [&context](void) {
+        if (context.packages().fromAssets()) return x::app::CheckResult{x::app::Health::Ok, "release archives, unpacked per user", ""};
         const std::string name = context.packages().name();
         if (name.empty())
             return x::app::CheckResult{x::app::Health::Warning, "none of dnf, apt, pacman", "installed packages can't be read"};

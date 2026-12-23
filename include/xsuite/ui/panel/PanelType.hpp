@@ -50,6 +50,7 @@ enum class Request {
 struct State {
     std::vector<xsuite::status::AppView> views;
     std::map<std::string, xsuite::status::Runtime> runtimes; // by name, of the installed ones
+    std::map<std::string, std::string> policies; // by name, of the installed ones: "manual", "scheduled 04:00"...
     std::vector<std::string> problems;
     bool stale = false; // the catalog is old enough to be fetched again
     std::string task; // under way: "refresh" or "apply", empty: none

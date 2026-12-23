@@ -58,6 +58,19 @@ _cold void xsuite::ui::add_plan_texts(x::design::Texts& texts)
         "pacman met à jour tout le système avec : les mises à jour partielles ne sont pas prises en charge.");
     texts.add("note.source", "Built from the sources in your folder: the code of this tag is compiled and run, its build dependencies are needed.",
         "Compilé depuis les sources dans votre dossier : le code de ce tag est compilé et exécuté, ses dépendances de compilation sont nécessaires.");
+    texts.add("note.asset", "The archive of the release is checked against its signed checksum and unpacked in your folder, without more rights.",
+        "L'archive de la version est vérifiée avec sa somme signée puis décompressée dans votre dossier, sans droits en plus.");
+    texts.add("policy.current", "Updates: {value}", "Mises à jour : {value}");
+    texts.add("policy.new", "Updates of {name}: {value}", "Mises à jour de {name} : {value}");
+    texts.add("policy.runs", "What the computer will run for the policies:", "Ce que l'ordinateur lancera pour les politiques :");
+    texts.add("policy.nothing", "Nothing runs in the background any more.", "Plus rien ne tourne en arrière-plan.");
+    texts.add("policy.handed", "{name} updates itself and asks first: you are only told about new versions.",
+        "{name} se met à jour lui-même et demande avant : vous êtes seulement prévenu des nouvelles versions.");
+    texts.add("policy.sudo", "Nobody is there to type a password: without a sudo rule for the package manager, the update fails and you are told.",
+        "Personne n'est là pour taper un mot de passe : sans règle sudo pour le gestionnaire de paquets, la mise à jour échoue et vous êtes prévenu.");
+    texts.add("agent.available", "{name} {value} is available.", "{name} {value} est disponible.");
+    texts.add("agent.updated", "{name} has been updated to {value}.", "{name} a été mis à jour en {value}.");
+    texts.add("agent.failed", "{name} couldn't be updated to {value}: {reason}", "{name} n'a pas pu être mis à jour en {value} : {reason}");
 }
 
 std::string xsuite::ui::plan_title(const xsuite::install::Plan& plan, const x::design::Texts& texts)

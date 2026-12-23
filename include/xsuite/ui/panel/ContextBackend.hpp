@@ -25,11 +25,13 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp>                    // _cold, _nodiscard
-    #include "../../platform/linux/launch.hpp"    // xsuite::platform::run_detached
     #include "../../core/install/executor.hpp"    // xsuite::install::system_executor
     #include "../../core/install/launch.hpp"      // xsuite::install::launch_command
+    #include "../../core/policy/policy.hpp"       // xsuite::policy::policy_text
+    #include "../../platform/launch.hpp"          // xsuite::platform::run_detached
     #include "../changes.hpp"                     // xsuite::ui::update_plans, follow_channel
     #include "../Context.hpp"                     // xsuite::ui::Context
+    #include "../agent.hpp"                       // xsuite::ui::asked_policy, policy_proposal, set_policy
     #include "IBackend.hpp"                       // xsuite::panel::IBackend
 
 namespace xsuite::panel { // namespace start
@@ -55,6 +57,10 @@ class ContextBackend: public IBackend {
         /* applications */
         _nodiscard std::vector<xsuite::status::AppView> views(void) const override                     {return this->_context.hub().views();};
         _nodiscard xsuite::status::Runtime runtime(const xsuite::status::AppView& view) const override {return this->_context.runtime(view);};
+        /* policies */
+        _nodiscard std::string policy(const std::string& name) const override                                                                               {return xsuite::policy::policy_text(this->_context.settings().policy(name));};
+        _nodiscard std::vector<std::string> previewPolicy(const std::string& name, const std::string& policy, const x::design::Texts& texts) const override {return xsuite::ui::policy_proposal(this->_context, name, xsuite::ui::asked_policy(this->_context, name, policy), texts);};
+        void setPolicy(const std::string& name, const std::string& policy) override                                                                         {xsuite::ui::set_policy(this->_context, name, xsuite::ui::asked_policy(this->_context, name, policy));};
         /* changes */
         _nodiscard std::vector<xsuite::install::Plan> updates(std::vector<std::string>& problems) const override {return xsuite::ui::update_plans(this->_context, problems);};
 

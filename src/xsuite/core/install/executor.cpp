@@ -84,6 +84,25 @@ xsuite::install::Executor xsuite::install::system_executor(const std::optional<x
     };
 }
 
+xsuite::install::Executor xsuite::install::unattended_executor(void)
+{
+    return [](const xsuite::source::Action& action, const x::app::OutputLine& line) {
+        x::app::PrivilegedResult result;
+        std::vector<std::string> command = action.command;
+
+        if (command.empty()) return result;
+        if (action.root && !x::app::is_elevated()) command.insert(command.begin(), {"sudo", "-n", "--"});
+        try {
+            result = run_user(command, line);
+        } catch (const utils::exception::IException& e) {
+            result.output = e.info();
+            if (line) line(result.output);
+        }
+        result.refused = action.root && result.code != 0;
+        return result;
+    };
+}
+
 std::string xsuite::install::shown_action(const xsuite::source::Action& action, const std::optional<x::app::Elevation> elevation)
 {
     if (!action.root) return x::app::shown_command(action.command);

@@ -25,11 +25,10 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp>                       // _cold, _nodiscard
-    #include "../platform/linux/PackageManager.hpp"  // xsuite::platform::PackageManager
-    #include "../platform/linux/runtime.hpp"         // xsuite::platform::system_probes
     #include "../core/settings/Settings.hpp"         // xsuite::settings::Settings
     #include "../core/install/Installer.hpp"         // xsuite::install::Installer, Records
     #include "../core/install/Planner.hpp"           // xsuite::install::Planner
+    #include "../platform/platform.hpp"              // xsuite::platform::PackageManager, system_probes
     #include "../core/Hub.hpp"                       // xsuite::Hub
     #include <x/app/log/AuditLog.hpp>                // x::app::AuditLog
     #include <x/app/paths/Paths.hpp>                 // x::app::Paths

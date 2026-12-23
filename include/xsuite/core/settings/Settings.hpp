@@ -26,6 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>              // _cold, _nodiscard
     #include "../catalog/CatalogStore.hpp"  // xsuite::catalog::Source
+    #include "../policy/PolicyType.hpp"     // xsuite::policy::Policy
     #include "../catalog/catalog.hpp"       // xsuite::catalog::channel_name
     #include <x/app/settings/Document.hpp>  // x::app::Document
     #include <filesystem>                   // std::filesystem::path
@@ -42,7 +43,7 @@ namespace xsuite::settings { // namespace start
 /*
  * [general] language, theme: "auto" by default
  * [refresh] hours: age of the catalog before it is fetched again, 0: only on demand
- * [apps.<name>] channel: "stable" or "pre"
+ * [apps.<name>] channel: "stable" or "pre"; policy: "manual" by default; at: time of the scheduled one
  * [sources.<name>] url, key: the sources added by the user, never one by default
 */
 class Settings {
@@ -57,6 +58,8 @@ class Settings {
         _nodiscard std::optional<std::string> load(void); // problem of an invalid file, then the defaults are used
         /* apps */
         _nodiscard std::optional<xsuite::catalog::Channel> channel(const std::string& app) const; // nullopt: none chosen
+        _nodiscard xsuite::policy::Policy policy(const std::string& app) const; // Manual for what can't be read
+        void setPolicy(const std::string& app, const xsuite::policy::Policy& policy);
         /* sources */
         _nodiscard std::vector<xsuite::catalog::Source> sources(void) const; // the added ones, the valid ones only
         void addSource(const xsuite::catalog::Source& source); // throws InvalidArgument

@@ -29,7 +29,7 @@ File Description:
 #include <array>
 
 // <key, en, fr>
-static const std::array<std::array<const char*, 3>, 17> PANEL_TEXTS = {{
+static const std::array<std::array<const char*, 3>, 24> PANEL_TEXTS = {{
     {"panel.refresh", "Refresh", "Actualiser"},
     {"panel.update-all", "Update all", "Tout mettre à jour"},
     {"panel.install", "Install", "Installer"},
@@ -46,6 +46,13 @@ static const std::array<std::array<const char*, 3>, 17> PANEL_TEXTS = {{
     {"panel.working", "Working...", "En cours..."},
     {"panel.done", "Done", "Terminé"},
     {"panel.failed", "Something failed, see the log", "Un échec, voir le journal"},
+    {"panel.policy", "Updates", "Mises à jour"},
+    {"panel.manual", "manual", "manuelles"},
+    {"panel.notify", "notify me", "me prévenir"},
+    {"panel.scheduled", "scheduled", "planifiées"},
+    {"panel.triggered", "on release", "à chaque version"},
+    {"panel.automatic", "automatic", "automatiques"},
+    {"panel.time", "Time: HH:MM, or mon HH:MM", "Heure : HH:MM, ou mon HH:MM"},
     {"panel.lost", "Session lost: run 'xsuite --web' again", "Session perdue : relancez 'xsuite --web'"},
 }};
 

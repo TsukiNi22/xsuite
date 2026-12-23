@@ -23,3 +23,26 @@ Run them on a test computer or a virtual machine.
 | 12 | `xsuite --web`: browser opens, then open the printed link a second time | page shown; second time refused |
 | 13 | `xsuite --web`, install an app from the page, then Ctrl+C in the terminal | rights asked on the computer; server waits for the change |
 | 14 | `xsuite status` with an app running, a failed service and an app not installed | running, failed, not installed told apart |
+
+## Update policies
+| # | Do | Expected |
+|---|---|---|
+| 15 | `xsuite policy <app> notify`, install an older version first, then `systemctl --user start xsuite-agent` | notification, nothing installed |
+| 16 | `policy <app> automatic` with the app running, then close it | updated after the close only |
+| 17 | `policy <app> scheduled --at HH:MM` a few minutes ahead, on a computer without `sudo -n` | notification only, no password asked |
+| 18 | Set every application back to `manual` | units and timer gone |
+
+## Windows
+| # | Do | Expected |
+|---|---|---|
+| 19 | `xsuite install <app>` then `launch`, `update`, `rollback`, `remove` as a standard user | no UAC, files only in the data folder |
+| 20 | `policy <app> automatic`, then Task Scheduler | one task of xsuite; gone when every policy is manual |
+| 21 | Application and user names with spaces and accents | install and launch work |
+
+## Android
+| # | Do | Expected |
+|---|---|---|
+| 22 | `bash android/check.sh` | `check: ok` |
+| 23 | Build the APK with the libx shell, start it | list of the catalog in light and dark theme |
+| 24 | Install an app, open it, update it, remove it | each confirmed by the system |
+| 25 | Start without network, and with an expired catalog | kept list shown; only removal when expired |

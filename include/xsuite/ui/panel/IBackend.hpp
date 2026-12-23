@@ -28,6 +28,7 @@ File Description:
     #include "../../core/install/InstallType.hpp" // xsuite::install::Plan, Outcome, Operation
     #include "../../core/status/StatusType.hpp"   // xsuite::status::AppView, Runtime
     #include <x/app/privilege/Privilege.hpp>      // x::app::Elevation, OutputLine
+    #include <x/design/Texts.hpp>                 // x::design::Texts
     #include <optional>                           // std::optional
     #include <string>                             // std::string
     #include <vector>                             // std::vector
@@ -59,6 +60,12 @@ class IBackend {
         // Both throw InvalidArgument
         virtual void follow(const xsuite::status::AppView& view, const xsuite::catalog::Channel channel) = 0;
         virtual void launch(const xsuite::status::AppView& view) = 0; // on its own, not waited for
+        /* policies: written like "notify" or "scheduled mon 04:00" */
+        _nodiscard virtual std::string policy(const std::string& name) const = 0;
+        // What the choice changes. Both throw InvalidArgument
+        _nodiscard virtual std::vector<std::string> previewPolicy(const std::string& name, const std::string& policy,
+            const x::design::Texts& texts) const = 0;
+        virtual void setPolicy(const std::string& name, const std::string& policy) = 0;
 
         // ----------- Destructor --------- //
         virtual ~IBackend() = default;

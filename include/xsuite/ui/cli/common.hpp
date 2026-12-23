@@ -37,6 +37,8 @@ namespace xsuite::cli { // namespace start
 //----------------------------------------------------------------//
 /* PROTOTYPE */
 void print_problems(const std::vector<std::string>& problems, std::ostream& err);
+// --yes, else asked on a terminal; anything but "y" refuses
+_nodiscard bool accepted(const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams, const std::string& question);
 // Fetches a catalog too old, then says what is wrong with the one shown. Throws Read without a catalog
 void prepare(xsuite::ui::Context& context, const xsuite::cli::Streams& streams);
 // The application of the first target. Throws InvalidArgument when it isn't listed

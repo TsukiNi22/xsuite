@@ -41,6 +41,7 @@ class MockPackageManager final: public xsuite::source::IPackageManager {
         std::map<std::string, std::string> packages; // <package, version>
         std::map<std::string, std::uint64_t> sizes; // <package, bytes>
         bool restorable = true; // false: no version can be found again
+        bool assets = false; // true: the applications are archives of their releases, like on Windows
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "dnf";};
@@ -60,6 +61,10 @@ class MockPackageManager final: public xsuite::source::IPackageManager {
             {return {{{"mock", "keep", package, version}, false, true}};};
         _nodiscard xsuite::source::Actions restore(const std::string&, const std::string& package, const std::string& version, const std::filesystem::path&) const override
             {return this->restorable ? xsuite::source::Actions{{{"mock", "restore", package, version}, true, false}} : xsuite::source::Actions{};};
+        _nodiscard bool fromAssets(void) const override {return this->assets;};
+        _nodiscard xsuite::source::Actions unpack(const x::suite::Asset& asset, const std::filesystem::path& archive,
+            const std::filesystem::path& folder) const override
+            {return {{{"mock", "unpack", asset.name, archive.string(), folder.string()}, false, false}};};
 };
 
 } // namespace end

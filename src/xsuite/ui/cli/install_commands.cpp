@@ -22,15 +22,19 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/ui/cli/install_commands.hpp"
-#include "xsuite/platform/linux/launch.hpp"
 #include "xsuite/core/install/launch.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
+#include "xsuite/platform/launch.hpp"
 #include "xsuite/ui/cli/common.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/changes.hpp"
 #include <x/app/privilege/Privilege.hpp>
+#include <x/suite/update/update.hpp>
 #include <x/design/Texts.hpp>
+#include <filesystem>
 #include <optional>
+#include <charconv>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -41,19 +45,6 @@ static x::design::Texts english(void)
 
     xsuite::ui::add_plan_texts(texts);
     return texts;
-}
-
-static bool accepted(const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams, const std::string& question)
-{
-    std::string answer;
-
-    if (arguments.flags.contains("yes")) return true;
-    if (!streams.interactive) {
-        streams.err << "xsuite: nothing done, pass --yes to accept" << std::endl;
-        return false;
-    }
-    streams.out << question << " [y/N] " << std::flush;
-    return std::getline(streams.in, answer) && (answer == "y" || answer == "Y");
 }
 
 static xsuite::install::Plan plan_of(const xsuite::install::Planner& planner, const xsuite::cli::Arguments& arguments,
@@ -105,7 +96,7 @@ int xsuite::cli::run_change(xsuite::ui::Context& context, const xsuite::cli::Arg
     if (xsuite::ui::needs_root(plans) && !elevation)
         throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument,
             "no way to ask for the root rights here: run it from a terminal");
-    if (!accepted(arguments, streams, "Proceed?")) return KO;
+    if (!xsuite::cli::accepted(arguments, streams, "Proceed?")) return KO;
     return xsuite::ui::apply_plans(context, plans, elevation, english(), streams.out, streams.err) ? OK : KO;
 }
 
@@ -135,5 +126,30 @@ int xsuite::cli::run_launch(xsuite::ui::Context& context, const xsuite::cli::Arg
 
     if (!arguments.flags.contains("detach")) return xsuite::platform::run_attached(command);
     xsuite::platform::run_detached(command);
+    return OK;
+}
+
+int xsuite::cli::run_asset_fetch(const xsuite::cli::Arguments& arguments, std::ostream& err)
+{
+    const std::string& size = arguments.targets.at(2);
+    x::suite::Asset asset;
+    const std::from_chars_result result = std::from_chars(size.data(), size.data() + size.size(), asset.size);
+
+    if (result.ec != std::errc() || result.ptr != size.data() + size.size()) {
+        err << "xsuite: not a size: " << size << std::endl;
+        return KO;
+    }
+
+    const std::filesystem::path file(arguments.targets.at(3));
+
+    asset.name = file.filename().string();
+    asset.url = arguments.targets.at(0);
+    asset.sha256 = arguments.targets.at(1);
+    try {
+        x::suite::download_asset(asset, file);
+    } catch (const utils::exception::IException& e) {
+        err << "xsuite: " << e.info() << std::endl;
+        return KO;
+    }
     return OK;
 }

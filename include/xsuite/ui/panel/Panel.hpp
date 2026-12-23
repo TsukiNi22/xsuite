@@ -32,6 +32,7 @@ File Description:
     #include <string_view>                        // std::string_view
     #include <functional>                         // std::function
     #include <optional>                           // std::optional
+    #include <utility>                            // std::pair
     #include <cstddef>                            // std::size_t
     #include <cstdint>                            // std::uint64_t
     #include <atomic>                             // std::atomic
@@ -57,6 +58,7 @@ class Panel {
         xsuite::panel::State _state; // guarded by _lock
         std::vector<xsuite::install::Plan> _plans; // of the proposal
         std::uint64_t _proposal = 0; // to accept, 0: none
+        std::optional<std::pair<std::string, std::string>> _policy; // of the proposal: application, policy
         std::uint64_t _next = 1;
         std::atomic<std::uint64_t> _version = 1; // changes with the state
         std::jthread _worker; // last: ends before what it uses
@@ -76,6 +78,7 @@ class Panel {
         _nodiscard xsuite::panel::State state(void) const; // a copy
         bool refresh(void); // false: busy
         _nodiscard xsuite::panel::Proposal propose(const xsuite::panel::Request request, const std::string& name = "");
+        _nodiscard xsuite::panel::Proposal proposePolicy(const std::string& name, const std::string& policy);
         _nodiscard bool accept(const std::uint64_t id); // false: not the last proposal, or busy
         void discard(void);
         _nodiscard std::string follow(const std::string& name, const xsuite::catalog::Channel channel); // why not, empty: done

@@ -149,3 +149,23 @@ TEST_F(TtyAppTest, ShowsWhatRunsOfAnInstalledApplication)
     EXPECT_NE(shown.find("Running: yes"), std::string::npos);
     EXPECT_NE(shown.find("Disk size: 2.0 KiB"), std::string::npos);
 }
+
+TEST_F(TtyAppTest, TakesTheTypedPolicyOfAnInstalledApplication)
+{
+    xsuite::status::AppView view = view_of("xnote", xsuite::catalog::Kind::App);
+
+    // Not installed: no policy to choose
+    (void)this->_app.handle(key("o"));
+    EXPECT_FALSE(this->_app.dialogOpen());
+    view.installed = xsuite::status::Installed{"1.2.0", "xnote", xsuite::catalog::Channel::Stable,
+        xsuite::status::Origin::Package};
+    this->_app.update({view}, {}, {}, {{"xnote", "notify"}});
+    EXPECT_NE(this->screen(120, 30).find("notify"), std::string::npos);
+    (void)this->_app.handle(key("o"));
+    EXPECT_TRUE(this->_app.dialogOpen());
+    EXPECT_EQ(this->_app.handle(key("enter")), xsuite::tty::Action::Policy);
+    EXPECT_EQ(this->_app.typed(), "notify");
+    (void)this->_app.handle(key("o"));
+    EXPECT_EQ(this->_app.handle(key("escape")), xsuite::tty::Action::None);
+    EXPECT_FALSE(this->_app.dialogOpen());
+}

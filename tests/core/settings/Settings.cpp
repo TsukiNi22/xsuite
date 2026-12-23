@@ -20,6 +20,7 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsuite/core/settings/Settings.hpp"
+#include "xsuite/core/policy/policy.hpp"
 #include <x/testkit/Sandbox.hpp>
 #include <x/app/paths/files.hpp>
 #include <gtest/gtest.h>
@@ -83,4 +84,27 @@ TEST_F(SettingsTest, ReportsAnInvalidFile)
     xsuite::settings::Settings settings = this->makeSettings();
     EXPECT_TRUE(settings.load().has_value());
     EXPECT_EQ(settings.theme(), "auto");
+}
+
+TEST_F(SettingsTest, KeepsThePolicyOfAnApplication)
+{
+    xsuite::settings::Settings settings = this->makeSettings();
+
+    EXPECT_TRUE(settings.policy("xnote").mode == xsuite::policy::Mode::Manual);
+    settings.setPolicy("xnote", {xsuite::policy::Mode::Scheduled, {1, 4, 30}});
+    settings.save();
+
+    xsuite::settings::Settings again = this->makeSettings();
+    EXPECT_FALSE(again.load().has_value());
+    EXPECT_EQ(xsuite::policy::policy_text(again.policy("xnote")), "scheduled mon 04:30");
+}
+
+TEST_F(SettingsTest, TakesAnUnknownPolicyAsManual)
+{
+    x::app::write_file(this->_sandbox.path("settings.toml"), "[apps.xnote]\npolicy = \"often\"\nat = \"99:00\"\n");
+
+    xsuite::settings::Settings settings = this->makeSettings();
+    EXPECT_FALSE(settings.load().has_value());
+    EXPECT_TRUE(settings.policy("xnote").mode == xsuite::policy::Mode::Manual);
+    EXPECT_EQ(settings.policy("xnote").at.hour, 4);
 }

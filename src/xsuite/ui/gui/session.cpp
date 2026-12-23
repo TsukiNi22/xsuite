@@ -61,7 +61,7 @@ int xsuite::gui::run_session(xsuite::ui::Context& context)
     QApplication app(argc, argv.data());
 
     QApplication::setDesktopFileName("xsuite");
-    x::ui::Theme::apply(app, x::design::parse_mode(context.settings().theme())); // xstyle: ignore CPP-UNCHECKED-RETURN (returns void)
+    x::ui::Theme::apply(app, x::design::parse_mode(context.settings().theme()));
     x::ui::install_keyboard(app);
 
     xsuite::panel::ContextBackend backend(context);

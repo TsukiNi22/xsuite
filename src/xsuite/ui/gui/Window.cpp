@@ -162,6 +162,7 @@ void xsuite::gui::Window::fillApps_(const xsuite::panel::State& state)
                 if (shown) this->_detailed.insert(name);
                 else this->_detailed.erase(name);
             },
+            [this, name](const std::string& policy) {this->choosePolicy(name, policy);},
         };
         this->_apps->addWidget(xsuite::gui::make_app_card(view, state, this->_panel.texts(), this->_detailed.contains(name), actions));
     }
@@ -176,6 +177,16 @@ void xsuite::gui::Window::change(const xsuite::panel::Request request, const std
 
     if (this->_ask(proposal, danger)) (void)this->_panel.accept(proposal.id);
     else this->_panel.discard();
+    this->reload();
+}
+
+void xsuite::gui::Window::choosePolicy(const std::string& name, const std::string& policy)
+{
+    const xsuite::panel::Proposal proposal = this->_panel.proposePolicy(name, policy);
+
+    if (this->_ask(proposal, false)) (void)this->_panel.accept(proposal.id);
+    else this->_panel.discard();
+    this->_shown = 0; // a refused choice leaves the screen
     this->reload();
 }
 

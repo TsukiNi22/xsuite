@@ -59,6 +59,7 @@ enum class Action {
     Rollback,
     Channel, // stable or pre-releases
     Launch,
+    Policy, // the typed one is asked for the selected one
     Apply, // what was asked is accepted
 };
 
@@ -78,6 +79,9 @@ class TtyApp {
         bool _themeChanged = false;
         bool _refreshing = false;
         bool _asking = false; // the dialog is a question on a change
+        bool _typing = false; // the dialog takes a policy
+        std::string _typed; // the last one
+        std::map<std::string, std::string> _policies; // by name, of the installed ones
         std::vector<xsuite::status::AppView> _views;
         std::map<std::string, xsuite::status::Runtime> _runtimes; // by name, of the installed ones
         std::vector<std::size_t> _shown; // views of the tab
@@ -91,6 +95,7 @@ class TtyApp {
         /* state */
         void selectTab_(const std::size_t tab);
         void openChangelog_(void);
+        void openPolicy_(void);
         _cold void openHelp_(void);
         _cold void toggleTheme_(void);
         /* draw */
@@ -106,7 +111,8 @@ class TtyApp {
         /* data */
         // Keeps the selection
         void update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems,
-            std::map<std::string, xsuite::status::Runtime> runtimes = {});
+            std::map<std::string, xsuite::status::Runtime> runtimes = {},
+            std::map<std::string, std::string> policies = {});
         _nodiscard const xsuite::status::AppView* selected(void) const; // nullptr: empty tab
         /* dialog */
         void ask(std::string title, std::vector<std::string> lines); // Action::Apply when accepted
@@ -123,6 +129,7 @@ class TtyApp {
         /* text */
         _nodiscard inline const x::design::Texts& texts(void) const {return this->_texts;};
         _nodiscard inline std::size_t tab(void) const               {return this->_tab;};
+        _nodiscard inline const std::string& typed(void) const      {return this->_typed;};
         /* setter */
         inline void setRefreshing(const bool refreshing) {this->_refreshing = refreshing;};
 

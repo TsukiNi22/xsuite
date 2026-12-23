@@ -21,18 +21,21 @@ File Description:
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xsuite/platform/linux/launch.hpp"
 #include "xsuite/core/install/launch.hpp"
+#include "xsuite/core/policy/policy.hpp"
+#include "xsuite/platform/launch.hpp"
 #include "xsuite/ui/tty/session.hpp"
 #include "xsuite/ui/tty/TtyApp.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/changes.hpp"
+#include "xsuite/ui/agent.hpp"
 #include <x/term/tui/terminal/ITerminal.hpp>
 #include <x/app/privilege/Privilege.hpp>
 #include <x/term/tui/Loop.hpp>
 #include <functional>
 #include <iostream>
 #include <optional>
+#include <utility>
 #include <thread>
 #include <atomic>
 #include <chrono>
@@ -47,6 +50,7 @@ static constexpr std::chrono::milliseconds TICK{200}; // how often a finished fe
 struct Pending {
     std::vector<xsuite::install::Plan> plans; // asked about
     std::vector<std::string> command;
+    std::optional<std::pair<std::string, xsuite::policy::Policy>> policy; // asked about: application, policy
     bool accepted = false; // the plans are to be run
 };
 
@@ -55,6 +59,7 @@ struct Fetched {
     std::vector<xsuite::status::AppView> views;
     std::vector<std::string> problems;
     std::map<std::string, xsuite::status::Runtime> runtimes;
+    std::map<std::string, std::string> policies;
 };
 
 // What runs of each installed application
@@ -67,6 +72,20 @@ static std::map<std::string, xsuite::status::Runtime> runtimes_of(const xsuite::
         if (view.installed) runtimes[view.entry.manifest.name] = context.runtime(view);
     }
     return runtimes;
+}
+
+// The policy of each installed application
+static std::map<std::string, std::string> policies_of(xsuite::ui::Context& context,
+    const std::vector<xsuite::status::AppView>& views)
+{
+    std::map<std::string, std::string> policies;
+
+    for (const xsuite::status::AppView& view: views) {
+        if (view.installed)
+            policies[view.entry.manifest.name] =
+                xsuite::policy::policy_text(context.settings().policy(view.entry.manifest.name));
+    }
+    return policies;
 }
 
 static std::vector<std::string> problems_of(xsuite::ui::Context& context, std::vector<std::string> fetch)
@@ -108,7 +127,33 @@ static void show(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, std::ve
     std::vector<xsuite::status::AppView> views = context.hub().views();
     std::map<std::string, xsuite::status::Runtime> runtimes = runtimes_of(context, views);
 
-    app.update(std::move(views), std::move(problems), std::move(runtimes));
+    std::map<std::string, std::string> policies = policies_of(context, views);
+
+    app.update(std::move(views), std::move(problems), std::move(runtimes), std::move(policies));
+}
+
+// Asks about the typed policy of the selected one
+static void propose_policy(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, Pending& pending)
+{
+    if (app.selected() == nullptr) return;
+
+    const std::string name = app.selected()->entry.manifest.name;
+    const xsuite::policy::Policy policy = xsuite::ui::asked_policy(context, name, app.typed());
+
+    pending.policy = {name, policy};
+    app.ask(app.texts().get("change.title"), xsuite::ui::policy_proposal(context, name, policy, app.texts()));
+}
+
+// The accepted policy: nothing to show outside of the interface
+static void keep_policy(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, Pending& pending)
+{
+    try {
+        xsuite::ui::set_policy(context, pending.policy->first, pending.policy->second);
+        show(context, app, problems_of(context, {}));
+    } catch (const utils::exception::IException& e) {
+        app.notice(app.texts().get("change.impossible"), {e.info()});
+    }
+    pending = {};
 }
 
 // Asks about a change, the commands shown
@@ -151,6 +196,7 @@ static void change(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, const
 
     try {
         if (action == xsuite::tty::Action::Channel) toggle_channel(context, app);
+        else if (action == xsuite::tty::Action::Policy) propose_policy(context, app, pending);
         else if (action == xsuite::tty::Action::Launch) {
             if (app.selected() != nullptr) pending.command = xsuite::install::launch_command(*app.selected(), context.paths().data());
         } else if (context.hub().catalog().expired && action != xsuite::tty::Action::Remove && action != xsuite::tty::Action::Rollback)
@@ -204,10 +250,11 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
                 result.views = context.hub().views();
                 result.problems = problems_of(context, std::move(problems));
                 result.runtimes = runtimes_of(context, result.views);
+                result.policies = policies_of(context, result.views);
             } catch (const utils::exception::IException& e) {
-                result = {{}, {e.info()}, {}};
+                result = {{}, {e.info()}, {}, {}};
             } catch (const std::exception& e) {
-                result = {{}, {e.what()}, {}};
+                result = {{}, {e.what()}, {}, {}};
             }
             const std::lock_guard<std::mutex> guard(lock);
             fetched = std::move(result);
@@ -220,7 +267,8 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
         if (!fetched) return;
         // A failed fetch keeps what is shown
         if (!fetched->views.empty())
-            app.update(std::move(fetched->views), std::move(fetched->problems), std::move(fetched->runtimes));
+            app.update(std::move(fetched->views), std::move(fetched->problems), std::move(fetched->runtimes),
+                std::move(fetched->policies));
         app.setRefreshing(false);
         fetched.reset();
         busy = false;
@@ -231,6 +279,7 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
 
         if (action == xsuite::tty::Action::Quit) loop.quit();
         else if (action == xsuite::tty::Action::Refresh) fetch();
+        else if (action == xsuite::tty::Action::Apply && pending.policy) keep_policy(context, app, pending);
         else if (action == xsuite::tty::Action::Apply) {
             pending.accepted = true;
             loop.quit();

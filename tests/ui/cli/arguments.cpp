@@ -116,3 +116,17 @@ TEST(Arguments, ReadsTheWindow)
 {
     EXPECT_EQ(read({"--gui"}).common.interface, x::app::Interface::Gui);
 }
+
+TEST(Arguments, ReadsThePoliciesAndTheAgent)
+{
+    const xsuite::cli::Arguments policy = read({"policy", "xnote", "scheduled", "--at", "mon 04:00"});
+
+    EXPECT_EQ(read({"policy"}).command, "policy");
+    EXPECT_EQ(policy.targets, (std::vector<std::string>{"xnote", "scheduled"}));
+    EXPECT_EQ(xsuite::cli::flag_value(policy, "at", ""), "mon 04:00");
+    EXPECT_EQ(read({"agent", "run", "--all"}).command, "agent-run");
+    EXPECT_TRUE(read({"agent", "run", "--all"}).flags.contains("all"));
+    EXPECT_EQ(read({"agent", "watch"}).command, "agent-watch");
+    EXPECT_EQ(read({"asset", "fetch", "https://releases.test/a.zip", std::string(64, 'a'), "10", "a.zip"}).command,
+        "asset-fetch");
+}

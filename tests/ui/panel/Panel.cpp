@@ -156,3 +156,32 @@ TEST_F(PanelTest, TellsAStaleCatalog)
 
     EXPECT_TRUE(panel.state().stale);
 }
+
+TEST_F(PanelTest, KeepsOnlyTheAcceptedPolicy)
+{
+    xsuite::panel::Panel panel(this->_backend, x::design::Language::En);
+    const xsuite::panel::Proposal proposal = panel.proposePolicy("xnote", "notify");
+
+    ASSERT_NE(proposal.id, 0u);
+    EXPECT_TRUE(contains(proposal.lines, "xnote notify"));
+    EXPECT_TRUE(this->_backend.journal.empty());
+    ASSERT_TRUE(panel.accept(proposal.id));
+    panel.wait();
+    EXPECT_EQ(this->_backend.journal, std::vector<std::string>{"policy xnote notify"});
+    EXPECT_EQ(panel.state().succeeded, true);
+    EXPECT_EQ(panel.state().policies.at("xnote"), "manual");
+}
+
+TEST_F(PanelTest, TellsARefusedPolicy)
+{
+    xsuite::panel::Panel panel(this->_backend, x::design::Language::En);
+
+    this->_backend.refuses = true;
+    EXPECT_EQ(panel.proposePolicy("xnote", "often").id, 0u);
+    this->_backend.refuses = false;
+    this->_backend.works = false;
+    ASSERT_TRUE(panel.accept(panel.proposePolicy("xnote", "notify").id));
+    panel.wait();
+    EXPECT_EQ(panel.state().succeeded, false);
+    EXPECT_TRUE(this->_backend.journal.empty());
+}

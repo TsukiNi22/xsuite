@@ -30,6 +30,8 @@ File Description:
 #include <QHBoxLayout>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include <QLineEdit>
+#include <cstddef>
 #include <utility>
 #include <QTimer>
 #include <QLabel>
@@ -78,6 +80,45 @@ static void add_changes(QHBoxLayout* row, const xsuite::status::AppView& view, c
     asked("remove", xsuite::panel::Request::Remove, x::ui::ButtonKind::Danger);
 }
 
+// How the updates happen; the time only matters for the scheduled ones
+static QHBoxLayout* make_policies(QFrame* card, const std::string& name, const std::string& policy,
+    const x::design::Texts& texts, const bool busy, const std::function<void(const std::string&)>& choose)
+{
+    const std::size_t space = policy.find(' ');
+    const std::string mode = policy.substr(0, space);
+    const std::string time = space == std::string::npos ? "" : policy.substr(space + 1);
+    QHBoxLayout* row = new QHBoxLayout();
+    QWidget* modes = x::ui::make_segmented({
+            {"manual", x::ui::translate(texts, "panel.manual")},
+            {"notify", x::ui::translate(texts, "panel.notify")},
+            {"scheduled", x::ui::translate(texts, "panel.scheduled")},
+            {"triggered", x::ui::translate(texts, "panel.triggered")},
+            {"automatic", x::ui::translate(texts, "panel.automatic")},
+        }, QString::fromStdString(mode), [card, choose](const QString& id) {
+            QTimer::singleShot(0, card->window(), [choose, chosen = id.toStdString()](void) {choose(chosen);});
+        });
+
+    modes->setEnabled(!busy);
+    row->addWidget(x::ui::make_label(x::ui::translate(texts, "panel.policy"), x::ui::Role::Muted));
+    row->addWidget(modes);
+    if (mode == "scheduled") {
+        QLineEdit* field = new QLineEdit(QString::fromStdString(time));
+
+        field->setObjectName("time:" + QString::fromStdString(name));
+        field->setToolTip(x::ui::translate(texts, "panel.time"));
+        field->setEnabled(!busy);
+        (void)QObject::connect(field, &QLineEdit::editingFinished, field, [card, field, time, choose](void) {
+            const std::string typed = field->text().trimmed().toStdString();
+
+            if (typed != time)
+                QTimer::singleShot(0, card->window(), [choose, typed](void) {choose("scheduled " + typed);});
+        });
+        row->addWidget(field);
+    }
+    row->addStretch();
+    return row;
+}
+
 QFrame* xsuite::gui::make_app_card(const xsuite::status::AppView& view, const xsuite::panel::State& state,
     const x::design::Texts& texts, const bool detailed, const xsuite::gui::CardActions& actions, QWidget* parent)
 {
@@ -124,6 +165,8 @@ QFrame* xsuite::gui::make_app_card(const xsuite::status::AppView& view, const xs
     row->addStretch();
     row->addWidget(channels);
     body->addLayout(row);
+    if (const std::map<std::string, std::string>::const_iterator policy = state.policies.find(name); policy != state.policies.end())
+        body->addLayout(make_policies(card, name, policy->second, texts, busy, actions.policy));
     body->addWidget(more);
     body->addWidget(details);
     return card;

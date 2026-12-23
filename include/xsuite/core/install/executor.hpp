@@ -44,6 +44,8 @@ using Executor = std::function<x::app::PrivilegedResult(const xsuite::source::Ac
 
 // Root actions through x::app, refused without a way to ask for the rights
 _nodiscard xsuite::install::Executor system_executor(const std::optional<x::app::Elevation> elevation);
+// Nobody to ask: a root action runs with 'sudo -n', it needs a rule of sudo set up by the user
+_nodiscard xsuite::install::Executor unattended_executor(void);
 // The exact line which will run, the elevation in front of a root one
 _nodiscard std::string shown_action(const xsuite::source::Action& action, const std::optional<x::app::Elevation> elevation);
 

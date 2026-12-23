@@ -76,6 +76,7 @@ class Window: public QWidget {
         /* requests */
         void change(const xsuite::panel::Request request, const std::string& name = ""); // asked before it runs
         void launch(const std::string& name);
+        void choosePolicy(const std::string& name, const std::string& policy); // asked before it is kept
 
         // ------------ Function ---------- //
         inline void follow(const std::string& name, const xsuite::catalog::Channel channel) {this->tell_(this->_panel.follow(name, channel));};

@@ -21,8 +21,9 @@ File Description:
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
-#include "xsuite/platform/linux/desktop.hpp"
-#include "xsuite/platform/linux/launch.hpp"
+#include "xsuite/platform/desktop.hpp"
+#include "xsuite/platform/launch.hpp"
+#include <x/app/process/Command.hpp>
 #include <unistd.h>
 #include <csignal>
 #include <cerrno>
@@ -42,6 +43,17 @@ static void interrupted(const int)
 void xsuite::platform::open_url(const std::string& url)
 {
     xsuite::platform::run_detached({"xdg-open", url});
+}
+
+bool xsuite::platform::notify(const std::string& title, const std::string& text)
+{
+    const x::app::CommandOptions options = {.errors = x::app::ErrorOutput::Dropped, .capture = false};
+
+    try {
+        return x::app::run_command("notify-send", {"--app-name=xsuite", "--", title, text}, options).code == 0;
+    } catch (const utils::exception::IException&) {
+        return false;
+    }
 }
 
 void xsuite::platform::wait_for_interrupt(void)

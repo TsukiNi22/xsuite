@@ -66,6 +66,9 @@ _cold static void add_tty_texts(x::design::Texts& texts)
     texts.add("help.update", "u: update, U: update everything", "u : mettre à jour, U : tout mettre à jour");
     texts.add("help.remove", "d: remove, b: back to the previous version", "d : supprimer, b : revenir à la version précédente");
     texts.add("help.channel", "p: stable releases or pre-releases", "p : versions stables ou pré-versions");
+    texts.add("help.policy", "o: how the updates of the selected one happen", "o : comment la sélection est mise à jour");
+    texts.add("policy.ask", "{name}: manual, notify, scheduled HH:MM, triggered, automatic",
+        "{name} : manual, notify, scheduled HH:MM, triggered, automatic");
     texts.add("help.launch", "l: launch the selected one", "l : lancer la sélection");
     texts.add("help.refresh", "r, F5: fetch the catalog", "r, F5 : récupérer le catalogue");
     texts.add("help.theme", "t: dark or light theme", "t : thème sombre ou clair");
@@ -81,13 +84,14 @@ _cold xsuite::tty::TtyApp::TtyApp(const x::design::Language language, const x::t
 }
 
 void xsuite::tty::TtyApp::update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems,
-    std::map<std::string, xsuite::status::Runtime> runtimes)
+    std::map<std::string, xsuite::status::Runtime> runtimes, std::map<std::string, std::string> policies)
 {
     const std::string kept = this->selected() == nullptr ? "" : this->selected()->entry.manifest.name;
 
     this->_views = std::move(views);
     this->_problems = std::move(problems);
     this->_runtimes = std::move(runtimes);
+    this->_policies = std::move(policies);
     this->selectTab_(this->_tab);
     for (std::size_t i = 0; i < this->_shown.size(); ++i) {
         if (this->_views[this->_shown[i]].entry.manifest.name == kept) this->_lists[this->_tab].select(i);
@@ -148,12 +152,26 @@ void xsuite::tty::TtyApp::openChangelog_(void)
         xsuite::ui::changelog_lines(*view, this->_texts));
 }
 
+void xsuite::tty::TtyApp::openPolicy_(void)
+{
+    const xsuite::status::AppView* view = this->selected();
+
+    if (view == nullptr) return;
+
+    const std::map<std::string, std::string>::const_iterator policy = this->_policies.find(view->entry.manifest.name);
+
+    if (policy == this->_policies.end()) return;
+    this->_dialog = x::term::Dialog::input(this->_texts.get("policy.ask", {{"name", view->entry.manifest.name}}), policy->second);
+    this->_asking = false;
+    this->_typing = true;
+}
+
 _cold void xsuite::tty::TtyApp::openHelp_(void)
 {
     std::vector<std::string> lines;
 
     for (const char* key: {"help.move", "help.tabs", "help.changelog", "help.install", "help.update", "help.remove",
-            "help.channel", "help.launch", "help.refresh", "help.theme", "help.quit"})
+            "help.channel", "help.policy", "help.launch", "help.refresh", "help.theme", "help.quit"})
         lines.push_back(this->_texts.get(key));
     this->_dialog = x::term::Dialog::text(this->_texts.get("help.title"), std::move(lines));
 }
@@ -174,9 +192,13 @@ xsuite::tty::Action xsuite::tty::TtyApp::handle(const x::term::Event& event)
         if (answer == x::term::Answer::Open) return xsuite::tty::Action::None;
 
         const bool accepted = this->_asking && answer == x::term::Answer::Accepted;
+        const bool typed = this->_typing && answer == x::term::Answer::Accepted;
 
+        if (typed) this->_typed = this->_dialog->value();
         this->_dialog.reset();
         this->_asking = false;
+        this->_typing = false;
+        if (typed) return xsuite::tty::Action::Policy;
         return accepted ? xsuite::tty::Action::Apply : xsuite::tty::Action::None;
     }
     if (this->_hits.handle(event)) return xsuite::tty::Action::None;
@@ -188,6 +210,7 @@ xsuite::tty::Action xsuite::tty::TtyApp::handle(const x::term::Event& event)
         || x::term::is_key(event, "right") || x::term::is_key(event, "ctrl+pageup") || x::term::is_key(event, "ctrl+pagedown"))
         this->selectTab_(1 - this->_tab); // two tabs: every direction is the other one
     else if (x::term::is_key(event, "enter") || x::term::is_key(event, "c")) this->openChangelog_();
+    else if (x::term::is_key(event, "o")) this->openPolicy_();
     else if (x::term::is_key(event, "?") || x::term::is_key(event, "f1")) this->openHelp_();
     else if (x::term::is_key(event, "t")) this->toggleTheme_();
     else (void)this->_lists[this->_tab].handle(event);

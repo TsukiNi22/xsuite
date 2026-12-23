@@ -24,13 +24,16 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/ui/cli/install_commands.hpp"
 #include "xsuite/ui/cli/catalog_commands.hpp"
+#include "xsuite/ui/cli/policy_commands.hpp"
 #include "xsuite/ui/cli/app_commands.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
 #include "xsuite/ui/web/session.hpp"
 #include "xsuite/ui/tty/session.hpp"
 #include "xsuite/ui/cli/Cli.hpp"
+#include "xsuite/ui/agent.hpp"
 #include <x/term/tui/terminal/ITerminal.hpp>
 #include <x/app/cli/completion.hpp>
+#include <x/app/paths/Paths.hpp>
 #include <iostream>
 #include <optional>
 #include <charconv>
@@ -92,6 +95,9 @@ void xsuite::cli::Cli::run(void)
     if (command == "manifest-check") this->_exit = xsuite::cli::run_manifest_check(this->_arguments, std::cout);
     else if (command == "catalog-build") this->_exit = xsuite::cli::run_catalog_build(this->_arguments, std::cout, std::cerr);
     else if (command == "catalog-verify") this->_exit = xsuite::cli::run_catalog_verify(this->_arguments, std::cout);
+    else if (command == "asset-fetch") this->_exit = xsuite::cli::run_asset_fetch(this->_arguments, std::cerr);
+    // It reads the computer again at each round
+    else if (command == "agent-watch") this->_exit = xsuite::ui::watch_agent(x::app::Paths{"xsuite"}.data(), std::cout, std::cerr);
     else this->runApp_();
 }
 
@@ -126,5 +132,7 @@ void xsuite::cli::Cli::runApp_(void)
         this->_exit = xsuite::cli::run_change(context, this->_arguments, streams);
     else if (command == "channel") this->_exit = xsuite::cli::run_channel(context, this->_arguments, streams);
     else if (command == "launch") this->_exit = xsuite::cli::run_launch(context, this->_arguments, streams);
+    else if (command == "policy") this->_exit = xsuite::cli::run_policy(context, this->_arguments, streams);
+    else if (command == "agent-run") this->_exit = xsuite::cli::run_agent_round(context, this->_arguments, streams);
     else this->_parser.help();
 }

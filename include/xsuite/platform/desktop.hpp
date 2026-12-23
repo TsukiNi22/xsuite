@@ -31,6 +31,7 @@ namespace xsuite::platform { // namespace start
 /* PROTOTYPE */
 
 void open_url(const std::string& url); // in the browser of the session, throws InvalidArgument without one
+bool notify(const std::string& title, const std::string& text); // desktop notification, false: no way to show it
 void wait_for_interrupt(void); // until Ctrl+C or a request to end (SIGINT, SIGTERM)
 
 } // namespace end
