@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- xsuite tokens, dark -->
+<resources>
+    <color name="xs_bg">#101315</color>
+    <color name="xs_surface">#161a1d</color>
+    <color name="xs_border">#2a3035</color>
+    <color name="xs_text">#e4e7e9</color>
+    <color name="xs_muted">#8d969d</color>
+    <color name="xs_accent">#3ddc97</color>
+    <color name="xs_on_accent">#07130d</color>
+    <color name="xs_warn">#f0a742</color>
+</resources>
