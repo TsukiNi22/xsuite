@@ -22,6 +22,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/core/install/executor.hpp"
 #include "xsuite/ui/plan_text.hpp"
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
@@ -32,6 +33,14 @@ _cold void xsuite::ui::add_plan_texts(x::design::Texts& texts)
     texts.add("plan.update", "Update {value}", "Mettre à jour {value}");
     texts.add("plan.remove", "Remove {value}", "Supprimer {value}");
     texts.add("plan.rollback", "Roll {value} back", "Revenir en arrière pour {value}");
+    texts.add("change.title", "Apply these changes?", "Appliquer ces changements ?");
+    texts.add("change.impossible", "Not possible", "Impossible");
+    texts.add("change.nothing", "Everything installed is up to date", "Tout ce qui est installé est à jour");
+    texts.add("change.expired", "The catalog is out of date: nothing is installed from it.",
+        "Le catalogue est périmé : rien n'est installé à partir de lui.");
+    texts.add("change.busy", "The catalog is being fetched, try again in a moment.",
+        "Le catalogue est en cours de récupération, réessayez dans un instant.");
+    texts.add("change.channel", "{name} follows the {channel} channel.", "{name} suit le canal {channel}.");
     texts.add("apply.installed", "{value} is installed.", "{value} est installé.");
     texts.add("apply.absent", "{value} is not installed.", "{value} n'est pas installé.");
     texts.add("apply.unchanged", "the repository has nothing newer yet", "le dépôt n'a encore rien de plus récent");
@@ -83,4 +92,38 @@ std::vector<std::string> xsuite::ui::plan_lines(const xsuite::install::Plan& pla
     for (const xsuite::install::Note& note: plan.notes)
         lines.push_back(texts.get(note.key, {{"value", note.value}}));
     return lines;
+}
+
+bool xsuite::ui::needs_root(const std::vector<xsuite::install::Plan>& plans)
+{
+    return std::any_of(plans.begin(), plans.end(), [](const xsuite::install::Plan& plan) {
+        return std::any_of(plan.actions.begin(), plan.actions.end(), [](const xsuite::source::Action& action) {return action.root;});
+    });
+}
+
+std::vector<std::string> xsuite::ui::proposal_lines(const std::vector<xsuite::install::Plan>& plans,
+    const std::optional<x::app::Elevation> elevation, const x::design::Texts& texts)
+{
+    std::vector<std::string> lines;
+
+    for (const xsuite::install::Plan& plan: plans) {
+        const std::vector<std::string> shown = xsuite::ui::plan_lines(plan, elevation, texts);
+
+        lines.push_back(xsuite::ui::plan_title(plan, texts));
+        lines.insert(lines.end(), shown.begin(), shown.end());
+    }
+    return lines;
+}
+
+std::string xsuite::ui::result_text(const xsuite::install::Plan& plan, const std::optional<xsuite::status::AppView>& view,
+    const x::design::Texts& texts)
+{
+    if (!view || !view->installed) return texts.get("apply.absent", {{"value", plan.app}});
+    return texts.get("apply.installed", {{"value", plan.app + " " + view->installed->version}});
+}
+
+bool xsuite::ui::is_unchanged(const xsuite::install::Plan& plan, const std::optional<xsuite::status::AppView>& view)
+{
+    return view && view->installed && plan.operation == xsuite::install::Operation::Update && !plan.package.empty()
+        && view->installed->version == plan.from;
 }

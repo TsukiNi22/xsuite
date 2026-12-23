@@ -40,7 +40,6 @@ namespace xsuite::ui { // namespace start
 /* PROTOTYPE */
 // One plan per installed application with something newer; the ones which can't be planned are told in problems
 _nodiscard std::vector<xsuite::install::Plan> update_plans(xsuite::ui::Context& context, std::vector<std::string>& problems);
-_nodiscard bool needs_root(const std::vector<xsuite::install::Plan>& plans);
 // One after the other, their output given as it comes. False: one of them failed
 _nodiscard bool apply_plans(xsuite::ui::Context& context, const std::vector<xsuite::install::Plan>& plans,
     const std::optional<x::app::Elevation> elevation, const x::design::Texts& texts, std::ostream& out, std::ostream& err);

@@ -39,6 +39,7 @@ File Description:
 #include <string>
 #include <vector>
 #include <mutex>
+#include <map>
 
 static constexpr std::chrono::milliseconds TICK{200}; // how often a finished fetch is looked at
 
@@ -53,7 +54,20 @@ struct Pending {
 struct Fetched {
     std::vector<xsuite::status::AppView> views;
     std::vector<std::string> problems;
+    std::map<std::string, xsuite::status::Runtime> runtimes;
 };
+
+// What runs of each installed application
+static std::map<std::string, xsuite::status::Runtime> runtimes_of(const xsuite::ui::Context& context,
+    const std::vector<xsuite::status::AppView>& views)
+{
+    std::map<std::string, xsuite::status::Runtime> runtimes;
+
+    for (const xsuite::status::AppView& view: views) {
+        if (view.installed) runtimes[view.entry.manifest.name] = context.runtime(view);
+    }
+    return runtimes;
+}
 
 static std::vector<std::string> problems_of(xsuite::ui::Context& context, std::vector<std::string> fetch)
 {
@@ -88,6 +102,15 @@ static std::vector<xsuite::install::Plan> plans_of(xsuite::ui::Context& context,
     return {context.planner().rollback(*view)};
 }
 
+// The applications as the computer has them now
+static void show(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, std::vector<std::string> problems)
+{
+    std::vector<xsuite::status::AppView> views = context.hub().views();
+    std::map<std::string, xsuite::status::Runtime> runtimes = runtimes_of(context, views);
+
+    app.update(std::move(views), std::move(problems), std::move(runtimes));
+}
+
 // Asks about a change, the commands shown
 static void propose(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, const xsuite::tty::Action action, Pending& pending)
 {
@@ -101,12 +124,7 @@ static void propose(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, cons
         if (action == xsuite::tty::Action::UpdateAll) app.notice(texts.get("change.nothing"), problems);
         return;
     }
-    for (const xsuite::install::Plan& plan: pending.plans) {
-        const std::vector<std::string> shown = xsuite::ui::plan_lines(plan, elevation, texts);
-
-        lines.push_back(xsuite::ui::plan_title(plan, texts));
-        lines.insert(lines.end(), shown.begin(), shown.end());
-    }
+    lines = xsuite::ui::proposal_lines(pending.plans, elevation, texts);
     lines.insert(lines.end(), problems.begin(), problems.end());
     if (xsuite::ui::needs_root(pending.plans) && !elevation) app.notice(texts.get("change.impossible"), lines);
     else app.ask(texts.get("change.title"), lines);
@@ -122,7 +140,7 @@ static void toggle_channel(xsuite::ui::Context& context, xsuite::tty::TtyApp& ap
     const std::string name = view->entry.manifest.name;
 
     xsuite::ui::follow_channel(context, *view, pre ? xsuite::catalog::Channel::Pre : xsuite::catalog::Channel::Stable);
-    app.update(context.hub().views(), problems_of(context, {}));
+    show(context, app, problems_of(context, {}));
     app.notice(name, {app.texts().get("change.channel", {{"name", name}, {"channel", pre ? "pre" : "stable"}})});
 }
 
@@ -173,7 +191,7 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
     std::atomic<bool> busy = false; // the hub is used by the fetch
     std::jthread worker;
 
-    app.update(context.hub().views(), problems_of(context, {}));
+    show(context, app, problems_of(context, {}));
 
     // The hub is not thread safe: the loop only shows copies while the fetch runs
     const std::function<void(void)> fetch = [&context, &app, &lock, &fetched, &busy, &worker](void) {
@@ -183,11 +201,13 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
             Fetched result;
             try {
                 std::vector<std::string> problems = context.hub().refresh();
-                result = {context.hub().views(), problems_of(context, std::move(problems))};
+                result.views = context.hub().views();
+                result.problems = problems_of(context, std::move(problems));
+                result.runtimes = runtimes_of(context, result.views);
             } catch (const utils::exception::IException& e) {
-                result = {{}, {e.info()}};
+                result = {{}, {e.info()}, {}};
             } catch (const std::exception& e) {
-                result = {{}, {e.what()}};
+                result = {{}, {e.what()}, {}};
             }
             const std::lock_guard<std::mutex> guard(lock);
             fetched = std::move(result);
@@ -199,7 +219,8 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
         const std::lock_guard<std::mutex> guard(lock);
         if (!fetched) return;
         // A failed fetch keeps what is shown
-        if (!fetched->views.empty()) app.update(std::move(fetched->views), std::move(fetched->problems));
+        if (!fetched->views.empty())
+            app.update(std::move(fetched->views), std::move(fetched->problems), std::move(fetched->runtimes));
         app.setRefreshing(false);
         fetched.reset();
         busy = false;
@@ -229,7 +250,7 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
         if (!pending.accepted && pending.command.empty()) break;
         run_pending(context, app.texts(), pending);
         pending = {};
-        app.update(context.hub().views(), problems_of(context, {}));
+        show(context, app, problems_of(context, {}));
     }
 
     if (worker.joinable()) {

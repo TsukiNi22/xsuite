@@ -28,6 +28,7 @@ File Description:
     #include "xsuite/core/source/IPackageManager.hpp" // xsuite::source::IPackageManager
     #include <filesystem>                             // std::filesystem::path
     #include <optional>                               // std::optional
+    #include <cstdint>                                // std::uint64_t
     #include <string>                                 // std::string
     #include <map>                                    // std::map
 
@@ -38,12 +39,15 @@ namespace tests::tools { // namespace start
 class MockPackageManager final: public xsuite::source::IPackageManager {
     public:
         std::map<std::string, std::string> packages; // <package, version>
+        std::map<std::string, std::uint64_t> sizes; // <package, bytes>
         bool restorable = true; // false: no version can be found again
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "dnf";};
         _nodiscard std::optional<std::string> installed(const std::string& package) const override
             {return this->packages.contains(package) ? std::optional<std::string>{this->packages.at(package)} : std::nullopt;};
+        _nodiscard std::optional<std::uint64_t> size(const std::string& package) const override
+            {return this->sizes.contains(package) ? std::optional<std::uint64_t>{this->sizes.at(package)} : std::nullopt;};
         _nodiscard xsuite::source::Actions install(const std::string& package) const override
             {return {{{"mock", "install", package}, true, false}};};
         _nodiscard xsuite::source::Actions upgrade(const std::string& package) const override

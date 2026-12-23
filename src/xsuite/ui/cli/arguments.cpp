@@ -43,10 +43,13 @@ struct Command {
 static const std::vector<Command>& commands(void)
 {
     static const std::vector<Command> list = {
-        {"open", "[--tty]", {}, {}, {"tty", "doctor", "json", "version", "completion"}, "Open the terminal interface"},
+        {"open", "[--tty|--gui|--web]", {}, {}, {"tty", "gui", "web", "port", "no-open", "doctor", "json", "version", "completion"},
+            "Open the terminal interface, the window or the local web page"},
         {"list", "list", {"list"}, {}, {"json"}, "Applications of the catalog and what is installed"},
         {"outdated", "outdated", {"outdated"}, {}, {"json"}, "Installed applications with a newer release"},
         {"info", "info <app>", {"info"}, {{"app", true}}, {"json"}, "Versions and links of an application"},
+        {"status", "status [app]", {"status"}, {{"app", false}}, {"json"},
+            "Running, service, errors and disk size of the installed applications"},
         {"changelog", "changelog <app>", {"changelog"}, {{"app", true}}, {}, "What changed since the installed version"},
         {"refresh", "refresh", {"refresh"}, {}, {}, "Fetch the catalog now"},
         {"install", "install <app>", {"install"}, {{"app", true}}, {"source", "yes", "dry-run"},
@@ -86,13 +89,15 @@ static void add_value_flag(utils::arguments::ArgParser& parser, const std::strin
 
 void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
 {
-    x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion
+    x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Gui | x::app::CommonFlag::Web | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion
         | x::app::CommonFlag::Version);
     parser.setFlag("yes", {"y", "", "yes", ""}, {}, "Accept without being asked");
     parser.setFlag("dry-run", {"n", "", "dry-run", ""}, {}, "Show what would run, change nothing");
     parser.setFlag("all", {"a", "", "all", ""}, {}, "Every installed application with an update");
     parser.setFlag("source", {"", "", "source", ""}, {}, "Build from the sources instead of installing a package");
     parser.setFlag("detach", {"d", "", "detach", ""}, {}, "Leave the application running on its own");
+    add_value_flag(parser, "port", "number", "Port of the web page on the loopback address (default: a free one)");
+    parser.setFlag("no-open", {"", "", "no-open", ""}, {}, "Only print the address of the web page");
     add_value_flag(parser, "sources", "file", "Repositories of the catalog (default: catalog/sources.toml)");
     add_value_flag(parser, "fallback", "folder", "Manifests of the repositories which have none yet");
     add_value_flag(parser, "output", "folder", "Folder of the built catalog (default: dist/catalog)");

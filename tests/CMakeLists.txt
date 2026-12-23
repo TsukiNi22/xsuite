@@ -31,21 +31,36 @@ set(SRC
 
     # Core (sub-part: status)
     core/status/installed.cpp
+    core/status/runtime.cpp
 
     # Platform (sub-part: linux)
     platform/linux/PackageManager.cpp
+    platform/linux/runtime.cpp
 
     # Ui
     ui/present.cpp
+    ui/runtime_text.cpp
     ui/plan_text.cpp
-    ui/changes.cpp
 
     # Ui (sub-part: cli)
     ui/cli/arguments.cpp
 
+    # Ui (sub-part: panel)
+    ui/panel/Panel.cpp
+
+    # Ui (sub-part: web)
+    ui/web/Api.cpp
+
     # Ui (sub-part: tty)
     ui/tty/TtyApp.cpp
 )
+
+if(XSUITE_GUI)
+    list(APPEND SRC
+        # Ui (sub-part: gui)
+        ui/gui/Window.cpp
+    )
+endif()
 
 add_executable(${TARGET} ${SRC})
 target_include_directories(${TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

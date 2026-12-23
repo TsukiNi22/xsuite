@@ -39,6 +39,7 @@ File Description:
     #include <string>                                // std::string
     #include <vector>                                // std::vector
     #include <array>                                 // std::array
+    #include <map>                                   // std::map
 
 namespace xsuite::tty { // namespace start
 
@@ -78,6 +79,7 @@ class TtyApp {
         bool _refreshing = false;
         bool _asking = false; // the dialog is a question on a change
         std::vector<xsuite::status::AppView> _views;
+        std::map<std::string, xsuite::status::Runtime> _runtimes; // by name, of the installed ones
         std::vector<std::size_t> _shown; // views of the tab
         std::vector<std::string> _problems;
         std::array<x::term::List, 2> _lists; // one per tab
@@ -102,7 +104,9 @@ class TtyApp {
 
         // ---------- Pre-Function -------- //
         /* data */
-        void update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems); // keeps the selection
+        // Keeps the selection
+        void update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems,
+            std::map<std::string, xsuite::status::Runtime> runtimes = {});
         _nodiscard const xsuite::status::AppView* selected(void) const; // nullptr: empty tab
         /* dialog */
         void ask(std::string title, std::vector<std::string> lines); // Action::Apply when accepted

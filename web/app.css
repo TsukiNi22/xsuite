@@ -1,0 +1,7 @@
+/* xsuite web page: what the components of libx don't give */
+.filter { width: min(280px, 40vw); }
+.card-head h2 { font-size: inherit; margin: 0; }
+.card-body p { margin: 0; }
+.lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-body details > pre { margin-top: var(--gap-s); white-space: pre-wrap; overflow-wrap: anywhere; }
+#log { max-height: 320px; white-space: pre-wrap; }

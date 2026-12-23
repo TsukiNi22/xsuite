@@ -134,3 +134,18 @@ TEST_F(TtyAppTest, AppliesOnlyWhatIsAccepted)
     EXPECT_EQ(this->_app.handle(key("enter")), xsuite::tty::Action::None);
     EXPECT_FALSE(this->_app.dialogOpen());
 }
+
+TEST_F(TtyAppTest, ShowsWhatRunsOfAnInstalledApplication)
+{
+    xsuite::status::AppView view = view_of("xnote", xsuite::catalog::Kind::App);
+    view.installed = xsuite::status::Installed{"1.2.0", "xnote", xsuite::catalog::Channel::Stable, xsuite::status::Origin::Package};
+    xsuite::status::Runtime runtime;
+    runtime.running = true;
+    runtime.size = 2048;
+
+    this->_app.update({view}, {}, {{"xnote", runtime}});
+
+    const std::string shown = this->screen(120, 40);
+    EXPECT_NE(shown.find("Running: yes"), std::string::npos);
+    EXPECT_NE(shown.find("Disk size: 2.0 KiB"), std::string::npos);
+}

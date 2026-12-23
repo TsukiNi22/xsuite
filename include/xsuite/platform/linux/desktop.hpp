@@ -11,27 +11,28 @@ Edition:
 ##  @date 23/12/2026 by @author TsukiNi
 
 File Name:
-##  @file changes.cpp
+##  @file desktop.hpp
 
 File Description:
-##  Unit tests of what needs the rights
+##  What the desktop session does for a front-end: browser and interruption
 \**************************************************************/
 
-#define _Attribute
-#include <utils/utils.hpp>
-#include "xsuite/ui/changes.hpp"
-#include <gtest/gtest.h>
+#ifndef XSUITE_PLATFORM_DESKTOP_H
+    #define XSUITE_PLATFORM_DESKTOP_H
 
-/* ------------------------------- needs_root ------------------------------- */
+    //----------------------------------------------------------------//
+    /* INCLUDE */
 
-TEST(Changes, NeedRootWithOneRootAction)
-{
-    xsuite::install::Plan user;
-    xsuite::install::Plan root;
+    #include <string>  // std::string
 
-    user.actions = {{{"git"}, false, false}};
-    root.actions = {{{"git"}, false, false}, {{"dnf"}, true, false}};
-    EXPECT_FALSE(xsuite::ui::needs_root({}));
-    EXPECT_FALSE(xsuite::ui::needs_root({user}));
-    EXPECT_TRUE(xsuite::ui::needs_root({user, root}));
-}
+namespace xsuite::platform { // namespace start
+
+//----------------------------------------------------------------//
+/* PROTOTYPE */
+
+void open_url(const std::string& url); // in the browser of the session, throws InvalidArgument without one
+void wait_for_interrupt(void); // until Ctrl+C or a request to end (SIGINT, SIGTERM)
+
+} // namespace end
+
+#endif /* XSUITE_PLATFORM_DESKTOP_H */

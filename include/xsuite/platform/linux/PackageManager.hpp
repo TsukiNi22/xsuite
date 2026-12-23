@@ -28,6 +28,7 @@ File Description:
     #include "../../core/source/IPackageManager.hpp" // xsuite::source::IPackageManager, Runner
     #include <filesystem>                            // std::filesystem::path
     #include <optional>                              // std::optional
+    #include <cstdint>                               // std::uint64_t
     #include <string>                                // std::string
 
 namespace xsuite::platform { // namespace start
@@ -58,6 +59,7 @@ class PackageManager final: public xsuite::source::IPackageManager {
         // ---------- Pre-Function -------- //
         _nodiscard std::string name(void) const override;
         _nodiscard std::optional<std::string> installed(const std::string& package) const override;
+        _nodiscard std::optional<std::uint64_t> size(const std::string& package) const override;
         _nodiscard xsuite::source::Actions install(const std::string& package) const override;
         _nodiscard xsuite::source::Actions upgrade(const std::string& package) const override;
         _nodiscard xsuite::source::Actions remove(const std::string& package) const override;

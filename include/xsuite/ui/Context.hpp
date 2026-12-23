@@ -26,6 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                       // _cold, _nodiscard
     #include "../platform/linux/PackageManager.hpp"  // xsuite::platform::PackageManager
+    #include "../platform/linux/runtime.hpp"         // xsuite::platform::system_probes
     #include "../core/settings/Settings.hpp"         // xsuite::settings::Settings
     #include "../core/install/Installer.hpp"         // xsuite::install::Installer, Records
     #include "../core/install/Planner.hpp"           // xsuite::install::Planner
@@ -47,6 +48,7 @@ class Context {
         x::app::Paths _paths{"xsuite"};
         xsuite::settings::Settings _settings{_paths.config() / "settings.toml"};
         xsuite::platform::PackageManager _packages;
+        xsuite::status::Probes _probes = xsuite::platform::system_probes(this->_packages, this->_paths.data());
         xsuite::install::Records _records{_paths.data() / "installs.json"};
         xsuite::install::Planner _planner{_packages, _records, _paths.data()};
         x::app::AuditLog _log{_paths.logs()};
@@ -56,6 +58,10 @@ class Context {
 
     public:
         // ------------ Function ---------- //
+        /* state */
+        // What runs of an installed application, asked each time
+        _nodiscard inline xsuite::status::Runtime runtime(const xsuite::status::AppView& view) const
+            {return xsuite::status::read_runtime(view, this->_probes);};
         /* getter */
         _nodiscard inline xsuite::Hub& hub(void)                                       {return *this->_hub;};
         _nodiscard inline const x::app::Paths& paths(void) const                       {return this->_paths;};

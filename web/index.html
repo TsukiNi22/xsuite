@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="">
+    <title>xsuite</title>
+    <link rel="stylesheet" href="x/x.css">
+    <link rel="stylesheet" href="app.css">
+</head>
+<body>
+    <div class="app no-sidebar">
+        <header class="topbar">
+            <span class="brand">xsuite</span>
+            <span class="filter"><input id="filter" class="input" type="search" data-search></span>
+            <span class="spacer"></span>
+            <span id="working" class="badge" role="status" hidden></span>
+            <span id="actions" class="row"></span>
+        </header>
+        <main class="main">
+            <div class="page">
+                <div id="notices" class="stack"></div>
+                <div id="apps" class="grid"></div>
+                <pre id="log" aria-live="polite" hidden></pre>
+            </div>
+        </main>
+    </div>
+    <script src="x/x.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -37,6 +37,7 @@ namespace xsuite::cli { // namespace start
 _nodiscard int run_list(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams);
 _nodiscard int run_outdated(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams);
 _nodiscard int run_info(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams);
+_nodiscard int run_status(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams);
 _nodiscard int run_changelog(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams);
 _nodiscard int run_refresh(xsuite::ui::Context& context, const xsuite::cli::Streams& streams);
 _cold _nodiscard int run_source(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams);

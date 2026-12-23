@@ -101,3 +101,18 @@ TEST(Arguments, ReadsTheCommandsWhichChangeTheComputer)
     EXPECT_EQ(read({"channel", "xnote", "pre"}).targets, (std::vector<std::string>{"xnote", "pre"}));
     EXPECT_TRUE(read({"launch", "xnote", "--detach"}).flags.contains("detach"));
 }
+
+TEST(Arguments, ReadsTheWebPage)
+{
+    const xsuite::cli::Arguments arguments = read({"--web", "--port", "8080", "--no-open"});
+
+    EXPECT_EQ(arguments.command, "open");
+    EXPECT_EQ(arguments.common.interface, x::app::Interface::Web);
+    EXPECT_EQ(xsuite::cli::flag_value(arguments, "port", "0"), "8080");
+    EXPECT_TRUE(arguments.flags.contains("no-open"));
+}
+
+TEST(Arguments, ReadsTheWindow)
+{
+    EXPECT_EQ(read({"--gui"}).common.interface, x::app::Interface::Gui);
+}

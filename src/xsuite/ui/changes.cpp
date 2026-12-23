@@ -35,14 +35,8 @@ static void report(xsuite::ui::Context& context, const xsuite::install::Plan& pl
 {
     const std::optional<xsuite::status::AppView> view = context.hub().view(plan.app);
 
-    if (!view || !view->installed) {
-        out << texts.get("apply.absent", {{"value", plan.app}}) << std::endl;
-        return;
-    }
-    out << texts.get("apply.installed", {{"value", plan.app + " " + view->installed->version}}) << std::endl;
-    // A package manager with nothing newer succeeds without a change
-    if (plan.operation == xsuite::install::Operation::Update && view->installed->version == plan.from && !plan.package.empty())
-        err << "xsuite: " << texts.get("apply.unchanged") << std::endl;
+    out << xsuite::ui::result_text(plan, view, texts) << std::endl;
+    if (xsuite::ui::is_unchanged(plan, view)) err << "xsuite: " << texts.get("apply.unchanged") << std::endl;
 }
 
 std::vector<xsuite::install::Plan> xsuite::ui::update_plans(xsuite::ui::Context& context, std::vector<std::string>& problems)
@@ -58,13 +52,6 @@ std::vector<xsuite::install::Plan> xsuite::ui::update_plans(xsuite::ui::Context&
         }
     }
     return plans;
-}
-
-bool xsuite::ui::needs_root(const std::vector<xsuite::install::Plan>& plans)
-{
-    return std::any_of(plans.begin(), plans.end(), [](const xsuite::install::Plan& plan) {
-        return std::any_of(plan.actions.begin(), plan.actions.end(), [](const xsuite::source::Action& action) {return action.root;});
-    });
 }
 
 bool xsuite::ui::apply_plans(xsuite::ui::Context& context, const std::vector<xsuite::install::Plan>& plans,

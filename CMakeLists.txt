@@ -1,13 +1,14 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xsuite)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 0.2.0 LANGUAGES CXX)
+project(${TARGET} VERSION 1.0.0 LANGUAGES CXX)
 
 # =========================
 # Options
 # =========================
 option(XSUITE_STABLE_RELEASE "Channel as stable release" OFF)
 option(BUILD_TESTS "Build unit tests" OFF)
+option(XSUITE_GUI "Build the Qt window" ON)
 
 # =========================
 # Compilateur & Standard
@@ -23,7 +24,10 @@ add_compile_definitions(XSUITE_VERSION="${PROJECT_VERSION}")
 # Requirement
 # =========================
 find_package(utils 5.0.0 CONFIG REQUIRED) # Check utils dependencies existance
-set(X_COMPONENTS app suite security design term)
+set(X_COMPONENTS app suite security design term net web)
+if(XSUITE_GUI)
+    list(APPEND X_COMPONENTS ui) # Qt 6 window
+endif()
 if(BUILD_TESTS)
     list(APPEND X_COMPONENTS testkit testkit_suite) # fakes of the tests
 endif()
@@ -84,16 +88,29 @@ set(SRC_SHARED
 
     ## Core (sub-part: status)
     src/xsuite/core/status/installed.cpp
+    src/xsuite/core/status/runtime.cpp
 
     ## Platform (sub-part: linux)
     src/xsuite/platform/linux/PackageManager.cpp
     src/xsuite/platform/linux/launch.cpp
+    src/xsuite/platform/linux/desktop.cpp
+    src/xsuite/platform/linux/runtime.cpp
 
     ## Ui
     src/xsuite/ui/Context.cpp
     src/xsuite/ui/present.cpp
+    src/xsuite/ui/runtime_text.cpp
     src/xsuite/ui/plan_text.cpp
     src/xsuite/ui/changes.cpp
+
+    ## Ui (sub-part: panel)
+    src/xsuite/ui/panel/ContextBackend.cpp
+    src/xsuite/ui/panel/Panel.cpp
+    src/xsuite/ui/panel/panel_text.cpp
+
+    ## Ui (sub-part: web)
+    src/xsuite/ui/web/session.cpp
+    src/xsuite/ui/web/Api.cpp
 
     ## Ui (sub-part: cli)
     src/xsuite/ui/cli/common.cpp
@@ -109,7 +126,17 @@ set(SRC_SHARED
     src/xsuite/ui/tty/draw.cpp
 )
 
+if(XSUITE_GUI)
+    list(APPEND SRC_SHARED
+        ## Ui (sub-part: gui)
+        src/xsuite/ui/gui/session.cpp
+        src/xsuite/ui/gui/Window.cpp
+        src/xsuite/ui/gui/card.cpp
+    )
+endif()
+
 add_library(${TARGET}_core STATIC ${SRC_SHARED})
+x_web_pack(${TARGET}_core FOLDER ${CMAKE_SOURCE_DIR}/web NAME xsuite_web) # the local web page, in the binary
 add_executable(${TARGET} ${SRC})
 
 # =========================
@@ -140,7 +167,13 @@ target_link_libraries(${TARGET}_core PUBLIC
     x::security
     x::design
     x::term
+    x::net
+    x::web
 )
+if(XSUITE_GUI)
+    target_compile_definitions(${TARGET}_core PUBLIC XSUITE_GUI)
+    target_link_libraries(${TARGET}_core PUBLIC x::ui)
+endif()
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_core)
 
 # =========================

@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### In Progress
 - Roadmap of `docs/dev/ROADMAP.md`, milestone by milestone
 
+## [1.0.0] - 2026-12-23
+
+### Added
+- Qt window (`xsuite --gui`): cards of the applications, filter, channel, details and changelog, log of the changes
+- Local web page (`xsuite --web`, `--port`, `--no-open`): same actions, loopback only, one-time link then session cookie
+- Status of the installed applications: running, service state, errors of the day, size on disk (`xsuite status`)
+- CMake option `XSUITE_GUI` to build without Qt
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

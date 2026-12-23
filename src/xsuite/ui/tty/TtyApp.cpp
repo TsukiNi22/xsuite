@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/core/catalog/CatalogType.hpp"
+#include "xsuite/ui/runtime_text.hpp"
 #include "xsuite/ui/tty/TtyApp.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/present.hpp"
@@ -29,6 +30,7 @@ File Description:
 #include <string>
 #include <vector>
 #include <array>
+#include <map>
 
 static x::term::Theme make_theme(const bool light, const x::term::Capabilities& capabilities)
 {
@@ -38,6 +40,7 @@ static x::term::Theme make_theme(const bool light, const x::term::Capabilities& 
 _cold static void add_tty_texts(x::design::Texts& texts)
 {
     xsuite::ui::add_texts(texts);
+    xsuite::ui::add_runtime_texts(texts);
     xsuite::ui::add_plan_texts(texts);
     texts.add("tab.apps", "Applications", "Applications");
     texts.add("tab.libraries", "Libraries", "Bibliothèques");
@@ -68,14 +71,6 @@ _cold static void add_tty_texts(x::design::Texts& texts)
     texts.add("help.theme", "t: dark or light theme", "t : thème sombre ou clair");
     texts.add("help.quit", "q, escape: quit", "q, échap : quitter");
     texts.add("changelog.title", "Changelog of {name}", "Changelog de {name}");
-    texts.add("change.title", "Apply these changes?", "Appliquer ces changements ?");
-    texts.add("change.impossible", "Not possible", "Impossible");
-    texts.add("change.nothing", "Everything installed is up to date", "Tout ce qui est installé est à jour");
-    texts.add("change.expired", "The catalog is out of date: nothing is installed from it.",
-        "Le catalogue est périmé : rien n'est installé à partir de lui.");
-    texts.add("change.busy", "The catalog is being fetched, try again in a moment.",
-        "Le catalogue est en cours de récupération, réessayez dans un instant.");
-    texts.add("change.channel", "{name} follows the {channel} channel.", "{name} suit le canal {channel}.");
     texts.add("change.done", "Press enter to go back.", "Entrée pour revenir.");
 }
 
@@ -85,12 +80,14 @@ _cold xsuite::tty::TtyApp::TtyApp(const x::design::Language language, const x::t
     add_tty_texts(this->_texts);
 }
 
-void xsuite::tty::TtyApp::update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems)
+void xsuite::tty::TtyApp::update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems,
+    std::map<std::string, xsuite::status::Runtime> runtimes)
 {
     const std::string kept = this->selected() == nullptr ? "" : this->selected()->entry.manifest.name;
 
     this->_views = std::move(views);
     this->_problems = std::move(problems);
+    this->_runtimes = std::move(runtimes);
     this->selectTab_(this->_tab);
     for (std::size_t i = 0; i < this->_shown.size(); ++i) {
         if (this->_views[this->_shown[i]].entry.manifest.name == kept) this->_lists[this->_tab].select(i);

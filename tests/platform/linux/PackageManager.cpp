@@ -126,3 +126,31 @@ TEST(PackageManager, RestoresFromTheCacheOfPacmanOnly)
     EXPECT_EQ(pacman.restore("xnote", "xnote", "1.0.0-1", "kept")[0].command.back(),
         sandbox.path("xnote-1.0.0-1-x86_64.pkg.tar.zst").string());
 }
+
+TEST(PackageManager, ReadsTheSizeOfEachTool)
+{
+    std::vector<std::string> programs;
+
+    EXPECT_EQ(fake(xsuite::platform::PackageTool::Dnf, 0, "2048\n", programs).size("xnote"), 2048u);
+    EXPECT_EQ(fake(xsuite::platform::PackageTool::Apt, 0, "2\n", programs).size("xnote"), 2048u);
+}
+
+TEST(PackageManager, MeasuresTheFilesOfPacman)
+{
+    const x::testkit::Sandbox sandbox;
+    std::vector<std::string> programs;
+    std::ofstream(sandbox.path("file")) << "1234";
+    const std::string list = sandbox.path().string() + "/\n" + sandbox.path("file").string() + "\n";
+
+    EXPECT_EQ(fake(xsuite::platform::PackageTool::Pacman, 0, list, programs).size("xnote"), 4u);
+}
+
+TEST(PackageManager, KnowsNoSizeWithoutAnAnswer)
+{
+    std::vector<std::string> programs;
+
+    EXPECT_FALSE(fake(xsuite::platform::PackageTool::Dnf, 1, "not installed", programs).size("xnote").has_value());
+    EXPECT_FALSE(fake(xsuite::platform::PackageTool::Dnf, 0, "many", programs).size("xnote").has_value());
+    EXPECT_FALSE(fake(xsuite::platform::PackageTool::Dnf, 0, "1", programs).size("--all").has_value());
+    EXPECT_FALSE(fake(xsuite::platform::PackageTool::None, 0, "1", programs).size("xnote").has_value());
+}

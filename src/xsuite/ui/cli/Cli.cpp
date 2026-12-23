@@ -18,6 +18,7 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
+#define _Exception
 #define _Attribute
 #define _Arguments
 #include <utils/utils.hpp>
@@ -25,12 +26,49 @@ File Description:
 #include "xsuite/ui/cli/catalog_commands.hpp"
 #include "xsuite/ui/cli/app_commands.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
+#include "xsuite/ui/web/session.hpp"
 #include "xsuite/ui/tty/session.hpp"
 #include "xsuite/ui/cli/Cli.hpp"
 #include <x/term/tui/terminal/ITerminal.hpp>
 #include <x/app/cli/completion.hpp>
 #include <iostream>
 #include <optional>
+#include <charconv>
+#include <cstdint>
+#include <string>
+#ifdef XSUITE_GUI
+    #include "xsuite/ui/gui/session.hpp"
+#endif
+
+// xsuite --gui
+static int run_window(_unused xsuite::ui::Context& context)
+{
+    #ifdef XSUITE_GUI
+        return xsuite::gui::run_session(context);
+    #else
+        std::cerr << "xsuite: built without the window; use 'xsuite --web' or the terminal" << std::endl;
+        return KO;
+    #endif
+}
+
+// xsuite --web [--port <number>] [--no-open]
+static int run_page(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments)
+{
+    const std::string text = xsuite::cli::flag_value(arguments, "port", "0");
+    std::uint16_t port = 0;
+    const std::from_chars_result result = std::from_chars(text.data(), text.data() + text.size(), port);
+
+    if (result.ec != std::errc() || result.ptr != text.data() + text.size()) {
+        std::cerr << "xsuite: --port takes a number from 0 to 65535, not '" << text << "'" << std::endl;
+        return KO;
+    }
+    try {
+        return xsuite::web::run_session(context, port, !arguments.flags.contains("no-open"), std::cout);
+    } catch (const utils::exception::IException& e) {
+        std::cerr << "xsuite: the web page can't be served: " << e.info() << std::endl;
+        return KO;
+    }
+}
 
 _cold void xsuite::cli::Cli::init(const int argc, const char* const argv[])
 {
@@ -65,7 +103,7 @@ void xsuite::cli::Cli::runApp_(void)
     const bool doctor = this->_arguments.common.doctor;
 
     // Without a command nor a terminal there is nothing to open
-    if (command == "open" && !doctor && !terminal && this->_arguments.common.interface != x::app::Interface::Tty) {
+    if (command == "open" && !doctor && !terminal && this->_arguments.common.interface == x::app::Interface::Auto) {
         this->_parser.help();
         return;
     }
@@ -74,10 +112,13 @@ void xsuite::cli::Cli::runApp_(void)
     const xsuite::cli::Streams streams = {std::cin, std::cout, std::cerr, terminal};
 
     if (doctor) this->_exit = xsuite::cli::run_doctor(context, this->_arguments, streams);
+    else if (command == "open" && this->_arguments.common.interface == x::app::Interface::Web) this->_exit = run_page(context, this->_arguments);
+    else if (command == "open" && this->_arguments.common.interface == x::app::Interface::Gui) this->_exit = run_window(context);
     else if (command == "open") this->_exit = xsuite::tty::run_session(context);
     else if (command == "list") this->_exit = xsuite::cli::run_list(context, this->_arguments, streams);
     else if (command == "outdated") this->_exit = xsuite::cli::run_outdated(context, this->_arguments, streams);
     else if (command == "info") this->_exit = xsuite::cli::run_info(context, this->_arguments, streams);
+    else if (command == "status") this->_exit = xsuite::cli::run_status(context, this->_arguments, streams);
     else if (command == "changelog") this->_exit = xsuite::cli::run_changelog(context, this->_arguments, streams);
     else if (command == "refresh") this->_exit = xsuite::cli::run_refresh(context, streams);
     else if (command.starts_with("source-")) this->_exit = xsuite::cli::run_source(context, this->_arguments, streams);

@@ -30,6 +30,7 @@ File Description:
     #include <filesystem>                 // std::filesystem::path
     #include <functional>                 // std::function
     #include <optional>                   // std::optional
+    #include <cstdint>                    // std::uint64_t
     #include <string>                     // std::string
     #include <vector>                     // std::vector
 
@@ -48,6 +49,7 @@ class IPackageManager {
         // ---------- Pre-Function -------- //
         _nodiscard virtual std::string name(void) const = 0; // "dnf", "apt", "pacman", empty: none
         _nodiscard virtual std::optional<std::string> installed(const std::string& package) const = 0; // version and build
+        _nodiscard virtual std::optional<std::uint64_t> size(const std::string& package) const = 0; // bytes installed
         /* actions: none without a package manager. The names and versions are checked by the caller */
         _nodiscard virtual xsuite::source::Actions install(const std::string& package) const = 0;
         _nodiscard virtual xsuite::source::Actions upgrade(const std::string& package) const = 0;

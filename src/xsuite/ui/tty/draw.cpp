@@ -20,6 +20,7 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xsuite/ui/runtime_text.hpp"
 #include "xsuite/ui/tty/TtyApp.hpp"
 #include "xsuite/ui/present.hpp"
 #include <x/term/tui/widget/frame.hpp>
@@ -86,8 +87,15 @@ void xsuite::tty::TtyApp::drawDetails_(x::term::Grid& grid, const x::term::Rect&
 
     if (view == nullptr || inside.empty()) return;
 
+    std::vector<std::string> lines = xsuite::ui::detail_lines(*view, this->_texts);
+    if (const auto it = this->_runtimes.find(view->entry.manifest.name); it != this->_runtimes.end()) {
+        const std::vector<std::string> running = xsuite::ui::runtime_lines(*view, it->second, this->_texts);
+        // After the summary and its empty line: the end may not fit
+        lines.insert(lines.begin() + 2, running.begin(), running.end());
+    }
+
     int row = inside.y;
-    for (const std::string& line: xsuite::ui::detail_lines(*view, this->_texts)) {
+    for (const std::string& line: lines) {
         for (const std::string& part: x::term::wrap_text(line, inside.w)) {
             if (row >= inside.y + inside.h) return;
             (void)grid.text(inside.x, row++, part, this->_theme.style(), inside.w);

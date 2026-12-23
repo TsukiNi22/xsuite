@@ -26,6 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                 // _cold, _nodiscard
     #include "../core/install/InstallType.hpp" // xsuite::install::Plan
+    #include "../core/status/StatusType.hpp"   // xsuite::status::AppView
     #include <x/app/privilege/Privilege.hpp>   // x::app::Elevation
     #include <x/design/Texts.hpp>              // x::design::Texts
     #include <optional>                        // std::optional
@@ -41,6 +42,15 @@ _nodiscard std::string plan_title(const xsuite::install::Plan& plan, const x::de
 // The exact commands, the folders removed and the notes
 _nodiscard std::vector<std::string> plan_lines(const xsuite::install::Plan& plan,
     const std::optional<x::app::Elevation> elevation, const x::design::Texts& texts);
+// Title and lines of each plan, one after the other
+_nodiscard std::vector<std::string> proposal_lines(const std::vector<xsuite::install::Plan>& plans,
+    const std::optional<x::app::Elevation> elevation, const x::design::Texts& texts);
+_nodiscard bool needs_root(const std::vector<xsuite::install::Plan>& plans);
+// What the computer has once a plan succeeded
+_nodiscard std::string result_text(const xsuite::install::Plan& plan, const std::optional<xsuite::status::AppView>& view,
+    const x::design::Texts& texts);
+// A package manager with nothing newer succeeds without a change
+_nodiscard bool is_unchanged(const xsuite::install::Plan& plan, const std::optional<xsuite::status::AppView>& view);
 
 } // namespace end
 

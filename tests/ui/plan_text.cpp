@@ -19,7 +19,9 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xsuite/core/status/installed.hpp"
 #include "xsuite/ui/plan_text.hpp"
+#include "tools/samples.hpp"
 #include <gtest/gtest.h>
 #include <optional>
 #include <string>
@@ -70,4 +72,35 @@ TEST(PlanText, TellsWhenNothingRuns)
     const xsuite::install::Plan plan;
 
     EXPECT_EQ(xsuite::ui::plan_lines(plan, std::nullopt, texts_of(x::design::Language::En)).size(), 1u);
+}
+
+TEST(PlanText, TellsWhatTheComputerHasAfterAPlan)
+{
+    x::design::Texts texts(x::design::Language::En);
+    xsuite::install::Plan plan;
+    xsuite::status::AppView view = xsuite::status::make_view(tests::tools::make_entry("xnote"), std::nullopt, std::nullopt);
+
+    xsuite::ui::add_plan_texts(texts);
+    plan.app = "xnote";
+    EXPECT_EQ(xsuite::ui::result_text(plan, std::nullopt, texts), "xnote is not installed.");
+    plan.operation = xsuite::install::Operation::Update;
+    plan.from = "1.1.0";
+    plan.package = "xnote";
+    view.installed = xsuite::status::Installed{"1.1.0", "xnote", xsuite::catalog::Channel::Stable, xsuite::status::Origin::Package};
+    EXPECT_EQ(xsuite::ui::result_text(plan, view, texts), "xnote 1.1.0 is installed.");
+    EXPECT_TRUE(xsuite::ui::is_unchanged(plan, view));
+    view.installed->version = "1.2.0";
+    EXPECT_FALSE(xsuite::ui::is_unchanged(plan, view));
+}
+
+TEST(PlanText, NeedsRootWithOneRootAction)
+{
+    xsuite::install::Plan user;
+    xsuite::install::Plan root;
+
+    user.actions = {{{"git"}, false, false}};
+    root.actions = {{{"git"}, false, false}, {{"dnf"}, true, false}};
+    EXPECT_FALSE(xsuite::ui::needs_root({}));
+    EXPECT_FALSE(xsuite::ui::needs_root({user}));
+    EXPECT_TRUE(xsuite::ui::needs_root({user, root}));
 }

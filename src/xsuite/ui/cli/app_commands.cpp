@@ -23,6 +23,7 @@ File Description:
 #include "xsuite/core/catalog/catalog.hpp"
 #include "xsuite/ui/cli/app_commands.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
+#include "xsuite/ui/runtime_text.hpp"
 #include "xsuite/ui/cli/common.hpp"
 #include "xsuite/ui/present.hpp"
 #include <x/app/settings/access.hpp>
@@ -44,6 +45,7 @@ static x::design::Texts english(void)
     x::design::Texts texts(x::design::Language::En);
 
     xsuite::ui::add_texts(texts);
+    xsuite::ui::add_runtime_texts(texts);
     return texts;
 }
 
@@ -104,6 +106,63 @@ int xsuite::cli::run_outdated(xsuite::ui::Context& context, const xsuite::cli::A
     return print_views(outdated, arguments.common.json, "Everything installed is up to date.", streams.out);
 }
 
+static std::vector<std::string> status_row(const xsuite::status::AppView& view, const xsuite::status::Runtime& runtime,
+    const x::design::Texts& texts)
+{
+    const std::string service = xsuite::ui::service_text(runtime, texts);
+
+    return {view.entry.manifest.name, view.installed->version, texts.get(runtime.running ? "value.yes" : "value.no"),
+        service.empty() ? "-" : service, runtime.size ? xsuite::ui::size_text(*runtime.size) : "-",
+        std::to_string(runtime.issues.size())};
+}
+
+// Every installed application, or the named one even when it isn't
+static std::vector<xsuite::status::AppView> asked_views(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments)
+{
+    if (!arguments.targets.empty()) return {xsuite::cli::require_view(context, arguments)};
+
+    std::vector<xsuite::status::AppView> installed;
+
+    for (const xsuite::status::AppView& view: context.hub().views()) {
+        if (view.installed) installed.push_back(view);
+    }
+    return installed;
+}
+
+int xsuite::cli::run_status(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
+{
+    xsuite::cli::prepare(context, streams);
+
+    const x::design::Texts texts = english();
+    std::vector<std::vector<std::string>> rows = {{"NAME", "VERSION", "RUNNING", "SERVICE", "SIZE", "ERRORS"}};
+    std::vector<std::string> issues;
+    x::app::Value apps = x::app::Value::array();
+
+    for (const xsuite::status::AppView& view: asked_views(context, arguments)) {
+        const xsuite::status::Runtime runtime = context.runtime(view);
+        x::app::Value value = xsuite::ui::view_json(view);
+
+        value["status"] = xsuite::ui::runtime_json(runtime);
+        apps.push_back(value);
+        if (!view.installed) continue;
+        rows.push_back(status_row(view, runtime, texts));
+        for (const xsuite::status::Issue& issue: runtime.issues)
+            issues.push_back(view.entry.manifest.name + ": " + xsuite::ui::issue_text(issue, texts));
+    }
+    if (arguments.common.json) {
+        streams.out << x::app::Value({{"apps", apps}}).dump(2) << std::endl;
+        return OK;
+    }
+    if (rows.size() == 1) {
+        streams.out << "Nothing installed." << std::endl;
+        return OK;
+    }
+    print_table(rows, streams.out);
+    for (const std::string& line: issues)
+        streams.out << line << std::endl;
+    return OK;
+}
+
 int xsuite::cli::run_info(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
 {
     xsuite::cli::prepare(context, streams);
@@ -114,7 +173,10 @@ int xsuite::cli::run_info(xsuite::ui::Context& context, const xsuite::cli::Argum
         return OK;
     }
     streams.out << view.entry.manifest.name << std::endl;
-    for (const std::string& line: xsuite::ui::detail_lines(view, english()))
+    const x::design::Texts texts = english();
+    for (const std::string& line: xsuite::ui::detail_lines(view, texts))
+        streams.out << line << std::endl;
+    for (const std::string& line: xsuite::ui::runtime_lines(view, context.runtime(view), texts))
         streams.out << line << std::endl;
     return OK;
 }

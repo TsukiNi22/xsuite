@@ -24,8 +24,11 @@ File Description:
     /* INCLUDE */
 
     #include "../catalog/CatalogType.hpp"  // xsuite::catalog::Entry, Channel
+    #include <x/suite/status/Status.hpp>   // x::suite::ServiceState
     #include <optional>                    // std::optional
+    #include <cstdint>                     // std::uint64_t
     #include <string>                      // std::string
+    #include <vector>                      // std::vector
 
 namespace xsuite::status { // namespace start
 
@@ -44,6 +47,12 @@ enum class Origin {
     Program, // what "<program> --version" answers: installed by hand
 };
 
+enum class IssueKind {
+    ServiceFailed, // the unit of the service
+    Silent, // the package is there, its program answers no version
+    Journal, // an error line of the service
+};
+
 //----------------------------------------------------------------//
 /* STRUCT */
 struct Installed {
@@ -51,6 +60,20 @@ struct Installed {
     std::string package; // empty with Origin::Program
     xsuite::catalog::Channel channel = xsuite::catalog::Channel::Stable;
     xsuite::status::Origin origin = xsuite::status::Origin::Package;
+};
+
+struct Issue {
+    xsuite::status::IssueKind kind = xsuite::status::IssueKind::Journal;
+    std::string detail; // the unit, the program or the line
+};
+
+// What runs of an installed application and what it takes
+struct Runtime {
+    bool running = false;
+    x::suite::ServiceState service = x::suite::ServiceState::None;
+    bool failed = false; // the unit of the service
+    std::vector<xsuite::status::Issue> issues;
+    std::optional<std::uint64_t> size; // bytes on the disk, nullopt: unknown
 };
 
 struct AppView {
