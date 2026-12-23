@@ -1,0 +1,28 @@
+# Architecture
+
+Rules: [common architecture of xsuite](https://github.com/TsukiNi22/libx/blob/main/docs/dev/ARCHITECTURE.md).
+
+```text
+xsuite/
+├── include/xsuite/ · src/xsuite/ · tests/
+│   ├── core/                 no interface
+│   │   ├── catalog/          manifests, fetch, cache
+│   │   ├── source/           universe, release, APK, source build
+│   │   ├── install/          plan, apply, rollback
+│   │   ├── status/           installed version, process, service, size
+│   │   └── policy/           manual, notify, scheduled, triggered, automatic
+│   ├── platform/             linux/, windows/: package manager, scheduler
+│   └── ui/
+│       ├── tty/
+│       └── gui/              Qt window
+├── web/                      local page
+├── android/                  catalog and APK installs
+└── catalog/                  signed catalog and its build script
+```
+
+| Replaced by libx | In xsuite |
+| ---------------- | --------- |
+| `suite` (manifest, status, update) | parsing and checks of `catalog/`, `status/` |
+| `security` | signature verification |
+| `app/privilege` | installs as root |
+| `net`, `web`, `ui`, `apk` shell, `term` | front-ends |

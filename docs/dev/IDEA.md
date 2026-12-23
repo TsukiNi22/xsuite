@@ -95,17 +95,7 @@ xmouse has installers on its latest release; xstyle and xdesk have none; no xnot
 The hub needs one convention: `xsuite.toml`, asset names, checksums. libx `ci` can produce them.
 
 ## Architecture
-```text
-include/xsuite/ and src/xsuite/
-  catalog/     manifest/, fetch/, verify/, cache/
-  source/      universe/, release/, apk/, source_build/
-  install/     plan/, apply/, rollback/, helper/
-  status/      version/, process/, service/, size/
-  update/      policy/, schedule/
-  ui/{gui,tty}/
-web/  android/  tests/
-```
-Reused: libx (suite, app, security signatures, ui, web, apk).
+See [ARCHITECTURE](ARCHITECTURE.md).
 
 ## Overlap
 
