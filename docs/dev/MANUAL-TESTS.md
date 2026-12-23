@@ -54,3 +54,12 @@ Run them on a test computer or a virtual machine.
 | 27 | There: `xsuite bundle use <usb>`, `xsuite install <app>` for an app inside, then one greyed | first installed, second refused for lack of network |
 | 28 | Change one byte of a file of the bundle, then install its app | refused before anything runs as root |
 | 29 | APK built with `android/assets/bundle/`, phone in flight mode | apps of the bundle installable, the others greyed |
+
+## Packaging and release
+| # | Do | Expected |
+|---|---|---|
+| 30 | Install the package, open a new shell, type `xsuite ` then Tab (bash, zsh, fish) | commands completed |
+| 31 | Application menu of the desktop | xsuite with its icon, opens the window |
+| 32 | Windows: unzip, run `install.ps1` as in the README, then `-Uninstall` | window from the Start menu, then gone |
+| 33 | `setup.sh --install` on a Fedora, a Debian and an Arch machine | repository added, key accepted, installed |
+| 34 | Release tag with the Android keystore secrets, install the APK over the previous one | update accepted |

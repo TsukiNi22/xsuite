@@ -14,11 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
-
-### In Progress
-- Roadmap of `docs/dev/ROADMAP.md`, milestone by milestone
-
 ## [1.2.0] - 2026-12-23
 
 ### Added
@@ -28,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Install and update from the files of the bundle, each checked against the signed catalog, even once it expired;
   applications out of the bundle are greyed and need the network
 - Android application: catalog and APKs taken from its `bundle/` assets
+- Packages with shell completions (bash, zsh, fish), desktop entry and icon; `setup.sh` adds the package repository
+- CI: tests on Linux and Windows, Windows `.zip` with its installer, signed Android APK in the releases
+- HTML documentation (`docs/index.html`, project graph)
 
 ## [1.1.0] - 2026-12-23
 
