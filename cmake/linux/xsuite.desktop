@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=xsuite
+GenericName=Application hub
+Comment=Install, update and launch the xsuite applications
+Comment[fr]=Installer, mettre à jour et lancer les applications xsuite
+Exec=xsuite --gui
+Icon=xsuite
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

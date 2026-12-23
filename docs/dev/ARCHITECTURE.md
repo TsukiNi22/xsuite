@@ -17,7 +17,8 @@ xsuite/
 │       └── gui/              Qt window
 ├── web/                      local page
 ├── android/                  catalog and APK installs
-└── catalog/                  signed catalog and its build script
+├── catalog/                  signed catalog and its build script
+└── cmake/                    toolchain/ (MinGW), linux/ (desktop entry, icon), windows/ (manifest), scripts/
 ```
 
 | Replaced by libx | In xsuite |

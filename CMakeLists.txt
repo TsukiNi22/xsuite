@@ -224,6 +224,31 @@ include(GNUInstallDirs)
 install(TARGETS ${TARGET} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/${TARGET})
 
+if(NOT WIN32)
+    if(XSUITE_GUI)
+        install(FILES cmake/linux/xsuite.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+        install(FILES cmake/linux/xsuite.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    endif()
+endif()
+
+# Completions of the shells, printed by the program itself (not cross compiling: it can't run here)
+if(NOT CMAKE_CROSSCOMPILING)
+    set(COMPLETIONS ${CMAKE_BINARY_DIR}/completions)
+    set(COMPLETION_FILES ${COMPLETIONS}/xsuite.bash ${COMPLETIONS}/xsuite.zsh ${COMPLETIONS}/xsuite.fish)
+    file(MAKE_DIRECTORY ${COMPLETIONS})
+    add_custom_command(
+        OUTPUT ${COMPLETION_FILES}
+        COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${TARGET}> -DOUTPUT=${COMPLETIONS} -P ${CMAKE_SOURCE_DIR}/cmake/scripts/completions.cmake
+        DEPENDS ${TARGET} ${CMAKE_SOURCE_DIR}/cmake/scripts/completions.cmake
+        COMMENT "Shell completions of ${TARGET}"
+        VERBATIM
+    )
+    add_custom_target(completions ALL DEPENDS ${COMPLETION_FILES})
+    install(FILES ${COMPLETIONS}/xsuite.bash DESTINATION ${CMAKE_INSTALL_DATADIR}/bash-completion/completions RENAME ${TARGET})
+    install(FILES ${COMPLETIONS}/xsuite.zsh DESTINATION ${CMAKE_INSTALL_DATADIR}/zsh/site-functions RENAME _${TARGET})
+    install(FILES ${COMPLETIONS}/xsuite.fish DESTINATION ${CMAKE_INSTALL_DATADIR}/fish/vendor_completions.d)
+endif()
+
 # =========================
 # Utils
 # =========================
@@ -243,9 +268,23 @@ x_packaging_begin(
     STABLE ${XSUITE_STABLE_RELEASE}
     RELEASE "${PACKAGE_RELEASE}"
 )
+set(XSUITE_RPM curl openssl-libs) # Qt: found by the automatic requirements of RPM
+set(XSUITE_DEB curl "libssl3 | libssl3t64")
+set(XSUITE_ARCH curl openssl)
+if(XSUITE_GUI)
+    list(APPEND XSUITE_DEB "libqt6widgets6 | libqt6widgets6t64")
+    list(APPEND XSUITE_ARCH qt6-base)
+endif()
+if(WIN32) # dlls of the MinGW sysroot, without automatic requirements; Debian has no such packages
+    set(XSUITE_RPM mingw64-openssl)
+    set(XSUITE_DEB "")
+    if(XSUITE_GUI)
+        list(APPEND XSUITE_RPM mingw64-qt6-qtbase)
+    endif()
+endif()
 x_package(NAME ${TARGET} SUMMARY "Installs, updates and launches the xsuite applications from one place"
-    RPM curl openssl-libs
-    DEB curl "libssl3 | libssl3t64"
-    ARCH curl openssl
+    RPM ${XSUITE_RPM}
+    DEB ${XSUITE_DEB}
+    ARCH ${XSUITE_ARCH}
 )
 x_packaging_end()

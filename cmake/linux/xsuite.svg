@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The hub: four applications, the green one active (same drawing as the Android icon) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+    <rect width="108" height="108" rx="18" fill="#101315"/>
+    <path fill="#3ddc97" d="M28,28h23v23h-23z"/>
+    <path fill="#2a3035" d="M57,28h23v23h-23zM28,57h23v23h-23zM57,57h23v23h-23z"/>
+</svg>
