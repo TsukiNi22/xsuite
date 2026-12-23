@@ -9,17 +9,15 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.TypedValue;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import io.github.tsukini22.x.shell.Ui;
 import io.github.tsukini22.x.shell.Versions;
 import java.text.DateFormat;
 import java.util.Date;
-import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -32,6 +30,7 @@ public final class HubActivity extends Activity {
     private Catalog _catalog; // null: none yet
     private String _message = "";
     private boolean _busy = false;
+    private Ui.Colors _colors; // of the theme of the system, read by render
 
     private interface Work {
         void run() throws Exception;
@@ -74,10 +73,6 @@ public final class HubActivity extends Activity {
         return e.getMessage() == null ? e.toString() : e.getMessage();
     }
 
-    private static String tr(String en, String fr) {
-        return Locale.getDefault().getLanguage().equals("fr") ? fr : en;
-    }
-
     private void start(String message, Work work) {
         if (this._busy) return;
         this._busy = true;
@@ -100,90 +95,80 @@ public final class HubActivity extends Activity {
     }
 
     private void refresh() {
-        this.start(tr("Refreshing the catalog...", "Actualisation du catalogue..."), () -> {
+        this.start(Ui.tr("Refreshing the catalog...", "Actualisation du catalogue..."), () -> {
             Catalog catalog = this._feed.refresh();
             this._ui.post(() -> this._catalog = catalog);
         });
     }
 
     private void install(Catalog.Entry entry, Catalog.Release release) {
-        this.start(tr("Downloading ", "Téléchargement de ") + entry.name + " " + release.version + "...",
+        this.start(Ui.tr("Downloading ", "Téléchargement de ") + entry.name + " " + release.version + "...",
             () -> this._installs.install(entry.name, release));
     }
 
     // ---------------------------------------------------------------- //
     // Screen
 
-    private int dp(int value) {
-        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, this.getResources().getDisplayMetrics());
-    }
-
     private TextView label(String value, int color, int size) {
-        TextView view = new TextView(this);
-
-        view.setText(value);
-        view.setTextColor(this.getColor(color));
-        view.setTextSize(size);
-        return view;
+        return Ui.text(this, value, color, size);
     }
 
     private GradientDrawable box(int fill, int border) {
         GradientDrawable box = new GradientDrawable();
 
-        box.setColor(this.getColor(fill));
-        box.setStroke(this.dp(1), this.getColor(border));
-        box.setCornerRadius(this.dp(4));
+        box.setColor(fill);
+        box.setStroke(Ui.dp(this, 1), border);
+        box.setCornerRadius(Ui.dp(this, 4));
         return box;
     }
 
+    // The button of the shell, flat with a border as the xsuite look wants
     private Button button(String value, boolean main, Runnable action) {
-        Button button = new Button(this);
+        int fill = main ? this._colors.accent : this._colors.surface;
+        Button button = Ui.button(this, value, main ? this._colors.onAccent : this._colors.text, fill);
 
-        button.setText(value);
-        button.setAllCaps(false);
-        button.setTextColor(this.getColor(main ? R.color.xs_on_accent : R.color.xs_text));
-        button.setBackground(this.box(main ? R.color.xs_accent : R.color.xs_surface, main ? R.color.xs_accent : R.color.xs_border));
+        button.setBackground(this.box(fill, main ? this._colors.accent : this._colors.border));
         button.setEnabled(!this._busy);
         button.setOnClickListener(view -> action.run());
         return button;
     }
 
-    private static LinearLayout.LayoutParams row(int above) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-
-        params.topMargin = above;
-        return params;
+    // Full width, the height it needs, `above` dp under the previous one
+    private LinearLayout.LayoutParams row(int above) {
+        return Ui.row(this, 0, above);
     }
 
     private void render() {
+        this._colors = Ui.colors(this);
+
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(this.dp(16), this.dp(16), this.dp(16), this.dp(16));
+        list.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
 
-        TextView title = this.label("xsuite", R.color.xs_accent, 24);
+        TextView title = this.label("xsuite", this._colors.accent, 24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        list.addView(title, row(0));
-        if (!this._message.isEmpty()) list.addView(this.label(this._message, this._busy ? R.color.xs_muted : R.color.xs_warn, 14), row(this.dp(8)));
-        list.addView(this.button(tr("Refresh", "Actualiser"), false, this::refresh), row(this.dp(8)));
+        list.addView(title, this.row(0));
+        if (!this._message.isEmpty()) list.addView(this.label(this._message, this._busy ? this._colors.muted : this._colors.warn, 14), this.row(8));
+        list.addView(this.button(Ui.tr("Refresh", "Actualiser"), false, this::refresh), this.row(8));
 
         if (this._catalog != null) {
             boolean expired = this._catalog.expires <= Feed.now();
             if (expired) {
                 String date = DateFormat.getDateInstance().format(new Date(this._catalog.expires * 1000));
                 String left = this._feed.bundled()
-                    ? tr("only removal and the files of the bundle are possible", "seuls la suppression et les fichiers du lot sont possibles")
-                    : tr("only removal is possible", "seule la suppression est possible");
-                list.addView(this.label(tr("Catalog expired on ", "Catalogue expiré le ") + date + tr(": ", " : ") + left,
-                    R.color.xs_warn, 14), row(this.dp(8)));
+                    ? Ui.tr("only removal and the files of the bundle are possible", "seuls la suppression et les fichiers du lot sont possibles")
+                    : Ui.tr("only removal is possible", "seule la suppression est possible");
+                list.addView(this.label(Ui.tr("Catalog expired on ", "Catalogue expiré le ") + date + Ui.tr(": ", " : ") + left,
+                    this._colors.warn, 14), this.row(8));
             }
             for (Catalog.Entry entry: this._catalog.entries)
-                list.addView(this.card(entry, expired), row(this.dp(12)));
+                list.addView(this.card(entry, expired), this.row(12));
             if (this._catalog.entries.isEmpty())
-                list.addView(this.label(tr("No application for Android yet", "Aucune application pour Android pour le moment"), R.color.xs_muted, 14), row(this.dp(12)));
+                list.addView(this.label(Ui.tr("No application for Android yet", "Aucune application pour Android pour le moment"), this._colors.muted, 14), this.row(12));
         }
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(this.getColor(R.color.xs_bg));
+        scroll.setBackgroundColor(this._colors.bg);
         scroll.setFitsSystemWindows(true);
         scroll.addView(list);
         this.setContentView(scroll);
@@ -200,44 +185,44 @@ public final class HubActivity extends Activity {
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(this.dp(12), this.dp(12), this.dp(12), this.dp(12));
-        card.setBackground(this.box(R.color.xs_surface, R.color.xs_border));
+        card.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+        card.setBackground(this.box(this._colors.surface, this._colors.border));
 
-        TextView name = this.label(entry.name, greyed ? R.color.xs_muted : R.color.xs_text, 18);
+        TextView name = this.label(entry.name, greyed ? this._colors.muted : this._colors.text, 18);
         name.setTypeface(Typeface.DEFAULT_BOLD);
-        card.addView(name, row(0));
-        card.addView(this.label(entry.summary, R.color.xs_muted, 14), row(this.dp(2)));
+        card.addView(name, this.row(0));
+        card.addView(this.label(entry.summary, this._colors.muted, 14), this.row(2));
 
-        String here = installed != null ? tr("installed ", "installé ") + installed
-            : released ? tr("not installed", "non installé") : tr("not released yet", "pas encore publié");
-        if (greyed) here = tr("needs the network", "réseau requis");
-        String there = latest != null ? " · " + tr("latest ", "dernière ") + latest.version + (latest.pre ? " (pre)" : "")
-            : released ? " · " + tr("no stable release", "aucune version stable") : "";
+        String here = installed != null ? Ui.tr("installed ", "installé ") + installed
+            : released ? Ui.tr("not installed", "non installé") : Ui.tr("not released yet", "pas encore publié");
+        if (greyed) here = Ui.tr("needs the network", "réseau requis");
+        String there = latest != null ? " · " + Ui.tr("latest ", "dernière ") + latest.version + (latest.pre ? " (pre)" : "")
+            : released ? " · " + Ui.tr("no stable release", "aucune version stable") : "";
         // The version of an APK ends with its build number: more than the tag, never an update
         boolean outdated = installed != null && latest != null && Versions.compare(latest.version, installed) > 0;
-        int tone = outdated ? R.color.xs_warn : greyed ? R.color.xs_muted : R.color.xs_text;
-        card.addView(this.label(here + there, tone, 14), row(this.dp(6)));
+        int tone = outdated ? this._colors.warn : greyed ? this._colors.muted : this._colors.text;
+        card.addView(this.label(here + there, tone, 14), this.row(6));
 
         LinearLayout actions = new LinearLayout(this);
         // Nothing is installed from a catalog past its date, the files of the bundle apart
         if (latest != null && (!expired || held) && (installed == null || outdated))
-            actions.addView(this.button(installed == null ? tr("Install", "Installer") : tr("Update", "Mettre à jour"), true, () -> this.install(entry, latest)));
+            actions.addView(this.button(installed == null ? Ui.tr("Install", "Installer") : Ui.tr("Update", "Mettre à jour"), true, () -> this.install(entry, latest)));
         if (installed != null) {
-            actions.addView(this.button(tr("Open", "Ouvrir"), false, () -> {
-                if (!this._installs.open(entry.name)) this._message = tr("Nothing to open in ", "Rien à ouvrir dans ") + entry.name;
+            actions.addView(this.button(Ui.tr("Open", "Ouvrir"), false, () -> {
+                if (!this._installs.open(entry.name)) this._message = Ui.tr("Nothing to open in ", "Rien à ouvrir dans ") + entry.name;
                 this.render();
             }));
-            actions.addView(this.button(tr("Remove", "Supprimer"), false, () -> this._installs.remove(entry.name)));
+            actions.addView(this.button(Ui.tr("Remove", "Supprimer"), false, () -> this._installs.remove(entry.name)));
         }
-        card.addView(actions, row(this.dp(8)));
+        card.addView(actions, this.row(8));
 
         LinearLayout more = new LinearLayout(this);
-        if (latest != null) more.addView(this.button(tr("Notes", "Notes"), false, () -> this.notes(entry.name, latest)));
-        more.addView(this.button(pre ? tr("Channel: pre", "Canal : pre") : tr("Channel: stable", "Canal : stable"), false, () -> {
+        if (latest != null) more.addView(this.button(Ui.tr("Notes", "Notes"), false, () -> this.notes(entry.name, latest)));
+        more.addView(this.button(pre ? Ui.tr("Channel: pre", "Canal : pre") : Ui.tr("Channel: stable", "Canal : stable"), false, () -> {
             this._channels.edit().putBoolean(entry.name, !pre).apply();
             this.render();
         }));
-        card.addView(more, row(this.dp(4)));
+        card.addView(more, this.row(4));
         return card;
     }
 
