@@ -49,6 +49,15 @@ static const std::vector<Command>& commands(void)
         {"info", "info <app>", {"info"}, {{"app", true}}, {"json"}, "Versions and links of an application"},
         {"changelog", "changelog <app>", {"changelog"}, {{"app", true}}, {}, "What changed since the installed version"},
         {"refresh", "refresh", {"refresh"}, {}, {}, "Fetch the catalog now"},
+        {"install", "install <app>", {"install"}, {{"app", true}}, {"source", "yes", "dry-run"},
+            "Install an application, the commands shown first"},
+        {"update", "update [app]", {"update"}, {{"app", false}}, {"all", "yes", "dry-run"},
+            "Update one application, or all with --all"},
+        {"remove", "remove <app>", {"remove"}, {{"app", true}}, {"yes", "dry-run"}, "Remove an application"},
+        {"rollback", "rollback <app>", {"rollback"}, {{"app", true}}, {"yes", "dry-run"}, "Go back to the previous version"},
+        {"channel", "channel <app> <stable|pre>", {"channel"}, {{"app", true}, {"channel", true}}, {},
+            "Follow the stable releases or the pre-releases"},
+        {"launch", "launch <app>", {"launch"}, {{"app", true}}, {"detach"}, "Start an installed application"},
         {"source-list", "source list", {"source", "list"}, {}, {}, "Catalog sources"},
         {"source-add", "source add <name> <url> <key-file>", {"source", "add"},
             {{"source-name", true}, {"url", true}, {"key-file", true}}, {"yes"}, "Add a catalog source, signed with this key"},
@@ -80,6 +89,10 @@ void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
     x::app::add_common_flags(parser, x::app::CommonFlag::Tty | x::app::CommonFlag::Json | x::app::CommonFlag::Doctor | x::app::CommonFlag::Completion
         | x::app::CommonFlag::Version);
     parser.setFlag("yes", {"y", "", "yes", ""}, {}, "Accept without being asked");
+    parser.setFlag("dry-run", {"n", "", "dry-run", ""}, {}, "Show what would run, change nothing");
+    parser.setFlag("all", {"a", "", "all", ""}, {}, "Every installed application with an update");
+    parser.setFlag("source", {"", "", "source", ""}, {}, "Build from the sources instead of installing a package");
+    parser.setFlag("detach", {"d", "", "detach", ""}, {}, "Leave the application running on its own");
     add_value_flag(parser, "sources", "file", "Repositories of the catalog (default: catalog/sources.toml)");
     add_value_flag(parser, "fallback", "folder", "Manifests of the repositories which have none yet");
     add_value_flag(parser, "output", "folder", "Folder of the built catalog (default: dist/catalog)");
@@ -88,6 +101,7 @@ void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
     parser.setOption("file", "file", any_value, "A file");
     parser.setOption("app", "app", any_value, "Name of an application, see 'list'");
     parser.setOption("source-name", "name", any_value, "Name of a source");
+    parser.setOption("channel", "channel", any_value, "'stable' or 'pre'");
     parser.setOption("url", "url", any_value, "Address of the catalog, https");
     parser.setOption("key-file", "key-file", any_value, "Public key of the source, PEM");
 

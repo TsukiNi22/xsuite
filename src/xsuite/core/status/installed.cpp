@@ -24,6 +24,7 @@ File Description:
 #include "xsuite/core/catalog/catalog.hpp"
 #include <x/suite/status/version.hpp>
 #include <x/suite/status/Status.hpp>
+#include <algorithm>
 #include <charconv>
 #include <optional>
 #include <compare>
@@ -64,7 +65,8 @@ bool xsuite::status::is_newer(const std::string_view latest, const std::string_v
 }
 
 std::optional<xsuite::status::Installed> xsuite::status::read_installed(const xsuite::catalog::Entry& entry,
-    const xsuite::source::IPackageManager& packages, const xsuite::status::ProgramVersion& version)
+    const xsuite::source::IPackageManager& packages, const xsuite::status::ProgramVersion& version,
+    const std::optional<std::string>& built)
 {
     const std::string& name = entry.manifest.universe;
 
@@ -75,6 +77,14 @@ std::optional<xsuite::status::Installed> xsuite::status::read_installed(const xs
             return xsuite::status::Installed{*found, pre, xsuite::catalog::Channel::Pre, xsuite::status::Origin::Package};
         if (const std::optional<std::string> found = packages.installed(name))
             return xsuite::status::Installed{*found, name, xsuite::catalog::Channel::Stable, xsuite::status::Origin::Package};
+    }
+    if (built) {
+        // A version which isn't listed any more counts as stable
+        const bool pre = std::any_of(entry.releases.begin(), entry.releases.end(),
+            [&built](const xsuite::catalog::Release& release) {return release.pre && release.version == *built;});
+        const xsuite::catalog::Channel channel = pre ? xsuite::catalog::Channel::Pre : xsuite::catalog::Channel::Stable;
+
+        return xsuite::status::Installed{*built, "", channel, xsuite::status::Origin::Source};
     }
     if (entry.manifest.program.empty()) return std::nullopt;
     if (const std::optional<std::string> found = version(entry.manifest))

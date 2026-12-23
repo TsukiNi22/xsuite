@@ -20,8 +20,11 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/platform/linux/PackageManager.hpp"
+#include <x/testkit/Sandbox.hpp>
 #include <gtest/gtest.h>
+#include <filesystem>
 #include <optional>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -67,4 +70,59 @@ TEST(PackageManager, AsksNothingForAnUnsafeNameOrWithoutATool)
     EXPECT_EQ(fake(xsuite::platform::PackageTool::Dnf, 0, "1.0", programs).installed(""), std::nullopt);
     EXPECT_EQ(fake(xsuite::platform::PackageTool::None, 0, "1.0", programs).installed("xnote"), std::nullopt);
     EXPECT_TRUE(programs.empty());
+}
+
+static xsuite::platform::PackageManager quiet(const xsuite::platform::PackageTool tool, const std::filesystem::path& cache)
+{
+    return xsuite::platform::PackageManager(tool,
+        [](const std::string&, const std::vector<std::string>&) {return x::app::CommandResult{};}, cache);
+}
+
+TEST(PackageManager, ChangesPackagesAsRoot)
+{
+    const xsuite::platform::PackageManager dnf = quiet(xsuite::platform::PackageTool::Dnf, "cache");
+    const xsuite::source::Actions install = dnf.install("xnote");
+
+    ASSERT_EQ(install.size(), 1u);
+    EXPECT_TRUE(install[0].root);
+    EXPECT_EQ(install[0].command, (std::vector<std::string>{"dnf", "install", "-y", "xnote"}));
+    EXPECT_EQ(dnf.replace("xnote", "xnote-pre")[0].command,
+        (std::vector<std::string>{"dnf", "swap", "-y", "xnote", "xnote-pre"}));
+    EXPECT_EQ(quiet(xsuite::platform::PackageTool::Apt, "cache").remove("xnote")[0].command,
+        (std::vector<std::string>{"apt-get", "remove", "-y", "xnote"}));
+    EXPECT_TRUE(quiet(xsuite::platform::PackageTool::None, "cache").install("xnote").empty());
+}
+
+TEST(PackageManager, KeepsTheCurrentVersionWithoutRoot)
+{
+    const xsuite::source::Actions keep = quiet(xsuite::platform::PackageTool::Dnf, "cache").keep("xnote", "1.0.0-1", "kept");
+
+    ASSERT_EQ(keep.size(), 1u);
+    EXPECT_FALSE(keep[0].root);
+    EXPECT_TRUE(keep[0].optional);
+    EXPECT_TRUE(quiet(xsuite::platform::PackageTool::Apt, "cache").keep("xnote", "1.0.0-1", "kept").empty());
+}
+
+TEST(PackageManager, ChecksTheSignatureOfAKeptFile)
+{
+    const x::testkit::Sandbox sandbox;
+
+    std::ofstream(sandbox.path("xnote-1.0.0-1.x86_64.rpm")) << "rpm";
+    const xsuite::source::Actions restore = quiet(xsuite::platform::PackageTool::Dnf, "cache")
+        .restore("xnote", "xnote", "1.0.0-1", sandbox.path());
+
+    ASSERT_EQ(restore.size(), 1u);
+    EXPECT_EQ(restore[0].command, (std::vector<std::string>{"dnf", "downgrade", "-y", "--setopt=localpkg_gpgcheck=1",
+        sandbox.path("xnote-1.0.0-1.x86_64.rpm").string()}));
+}
+
+TEST(PackageManager, RestoresFromTheCacheOfPacmanOnly)
+{
+    const x::testkit::Sandbox sandbox;
+    const xsuite::platform::PackageManager pacman = quiet(xsuite::platform::PackageTool::Pacman, sandbox.path());
+
+    EXPECT_TRUE(pacman.restore("xnote", "xnote", "1.0.0-1", "kept").empty());
+    std::ofstream(sandbox.path("xnote-1.0.0-1-x86_64.pkg.tar.zst")) << "pkg";
+    EXPECT_EQ(pacman.restore("xnote", "xnote", "1.0.0-1", "kept")[0].command.back(),
+        sandbox.path("xnote-1.0.0-1-x86_64.pkg.tar.zst").string());
 }

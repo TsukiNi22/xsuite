@@ -119,6 +119,10 @@ void xsuite::tty::TtyApp::drawHints_(x::term::Grid& grid, const x::term::Rect& r
     const std::vector<x::term::Hint> hints = {
         {"tab", this->_texts.get("hint.tabs"), [this](void) {this->selectTab_(1 - this->_tab);}},
         {"enter", this->_texts.get("hint.changelog"), [this](void) {this->openChangelog_();}},
+        {"i", this->_texts.get("hint.install"), {}},
+        {"u", this->_texts.get("hint.update"), {}},
+        {"d", this->_texts.get("hint.remove"), {}},
+        {"l", this->_texts.get("hint.launch"), {}},
         {"r", this->_texts.get("hint.refresh"), {}},
         {"t", this->_texts.get("hint.theme"), [this](void) {this->toggleTheme_();}},
         {"?", this->_texts.get("hint.help"), [this](void) {this->openHelp_();}},

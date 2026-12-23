@@ -26,20 +26,9 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>    // _cold, _nodiscard
     #include "../Context.hpp"     // xsuite::ui::Context
-    #include "CliType.hpp"        // xsuite::cli::Arguments
-    #include <istream>            // std::istream
-    #include <ostream>            // std::ostream
+    #include "CliType.hpp"        // xsuite::cli::Arguments, Streams
 
 namespace xsuite::cli { // namespace start
-
-//----------------------------------------------------------------//
-/* STRUCT */
-struct Streams {
-    std::istream& in;
-    std::ostream& out;
-    std::ostream& err;
-    bool interactive = false; // a question can be asked on in
-};
 
 //----------------------------------------------------------------//
 /* PROTOTYPE */

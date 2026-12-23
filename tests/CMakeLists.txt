@@ -15,6 +15,17 @@ set(SRC
     core/catalog/build.cpp
     core/catalog/links.cpp
 
+    # Core (sub-part: install)
+    core/install/Records.cpp
+    core/install/Planner.cpp
+    core/install/Installer.cpp
+    core/install/launch.cpp
+    core/install/executor.cpp
+
+    # Core (sub-part: source)
+    core/source/names.cpp
+    core/source/build.cpp
+
     # Core (sub-part: settings)
     core/settings/Settings.cpp
 
@@ -26,6 +37,8 @@ set(SRC
 
     # Ui
     ui/present.cpp
+    ui/plan_text.cpp
+    ui/changes.cpp
 
     # Ui (sub-part: cli)
     ui/cli/arguments.cpp

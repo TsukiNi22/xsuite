@@ -25,7 +25,9 @@ File Description:
 
     #define _Attribute
     #include <utils/utils.hpp>            // _nodiscard
+    #include "SourceType.hpp"             // xsuite::source::Actions
     #include <x/app/process/Command.hpp>  // x::app::CommandResult
+    #include <filesystem>                 // std::filesystem::path
     #include <functional>                 // std::function
     #include <optional>                   // std::optional
     #include <string>                     // std::string
@@ -46,6 +48,17 @@ class IPackageManager {
         // ---------- Pre-Function -------- //
         _nodiscard virtual std::string name(void) const = 0; // "dnf", "apt", "pacman", empty: none
         _nodiscard virtual std::optional<std::string> installed(const std::string& package) const = 0; // version and build
+        /* actions: none without a package manager. The names and versions are checked by the caller */
+        _nodiscard virtual xsuite::source::Actions install(const std::string& package) const = 0;
+        _nodiscard virtual xsuite::source::Actions upgrade(const std::string& package) const = 0;
+        _nodiscard virtual xsuite::source::Actions remove(const std::string& package) const = 0;
+        _nodiscard virtual xsuite::source::Actions replace(const std::string& from, const std::string& to) const = 0; // change of channel
+        // The file of a version fetched in the folder, to go back to it later
+        _nodiscard virtual xsuite::source::Actions keep(const std::string& package, const std::string& version,
+            const std::filesystem::path& folder) const = 0;
+        // From the current package back to a version of one, none: this version can't be found again
+        _nodiscard virtual xsuite::source::Actions restore(const std::string& current, const std::string& package,
+            const std::string& version, const std::filesystem::path& folder) const = 0;
 
         // ----------- Destructor --------- //
         virtual ~IPackageManager() = default;

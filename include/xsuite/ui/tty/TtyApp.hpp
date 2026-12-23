@@ -50,6 +50,15 @@ enum class Action {
     None,
     Quit,
     Refresh,
+    Install, // the selected one, from a package
+    Build, // the selected one, from its sources
+    Update,
+    UpdateAll,
+    Remove,
+    Rollback,
+    Channel, // stable or pre-releases
+    Launch,
+    Apply, // what was asked is accepted
 };
 
 //----------------------------------------------------------------//
@@ -67,6 +76,7 @@ class TtyApp {
         bool _light = false;
         bool _themeChanged = false;
         bool _refreshing = false;
+        bool _asking = false; // the dialog is a question on a change
         std::vector<xsuite::status::AppView> _views;
         std::vector<std::size_t> _shown; // views of the tab
         std::vector<std::string> _problems;
@@ -94,6 +104,9 @@ class TtyApp {
         /* data */
         void update(std::vector<xsuite::status::AppView> views, std::vector<std::string> problems); // keeps the selection
         _nodiscard const xsuite::status::AppView* selected(void) const; // nullptr: empty tab
+        /* dialog */
+        void ask(std::string title, std::vector<std::string> lines); // Action::Apply when accepted
+        void notice(std::string title, std::vector<std::string> lines);
         /* loop */
         _nodiscard xsuite::tty::Action handle(const x::term::Event& event);
         std::optional<x::term::Point> draw(x::term::Grid& grid);
@@ -103,7 +116,9 @@ class TtyApp {
         _nodiscard inline bool light(void) const        {return this->_light;};
         _nodiscard inline bool themeChanged(void) const {return this->_themeChanged;};
         _nodiscard inline bool dialogOpen(void) const   {return this->_dialog.has_value();};
-        _nodiscard inline std::size_t tab(void) const   {return this->_tab;};
+        /* text */
+        _nodiscard inline const x::design::Texts& texts(void) const {return this->_texts;};
+        _nodiscard inline std::size_t tab(void) const               {return this->_tab;};
         /* setter */
         inline void setRefreshing(const bool refreshing) {this->_refreshing = refreshing;};
 

@@ -26,6 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                       // _cold, _nodiscard
     #include "../../core/source/IPackageManager.hpp" // xsuite::source::IPackageManager, Runner
+    #include <filesystem>                            // std::filesystem::path
     #include <optional>                              // std::optional
     #include <string>                                // std::string
 
@@ -51,15 +52,25 @@ class PackageManager final: public xsuite::source::IPackageManager {
     private:
         xsuite::platform::PackageTool _tool;
         xsuite::source::Runner _runner;
+        std::filesystem::path _cache; // files pacman keeps of what it installed
 
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::string name(void) const override;
         _nodiscard std::optional<std::string> installed(const std::string& package) const override;
+        _nodiscard xsuite::source::Actions install(const std::string& package) const override;
+        _nodiscard xsuite::source::Actions upgrade(const std::string& package) const override;
+        _nodiscard xsuite::source::Actions remove(const std::string& package) const override;
+        _nodiscard xsuite::source::Actions replace(const std::string& from, const std::string& to) const override;
+        _nodiscard xsuite::source::Actions keep(const std::string& package, const std::string& version,
+            const std::filesystem::path& folder) const override;
+        _nodiscard xsuite::source::Actions restore(const std::string& current, const std::string& package,
+            const std::string& version, const std::filesystem::path& folder) const override;
 
         // ---------- Constructor --------- //
         explicit PackageManager(const xsuite::platform::PackageTool tool = xsuite::platform::detect_package_tool(),
-            xsuite::source::Runner runner = xsuite::platform::system_runner());
+            xsuite::source::Runner runner = xsuite::platform::system_runner(),
+            std::filesystem::path cache = "/var/cache/pacman/pkg");
 };
 
 } // namespace end

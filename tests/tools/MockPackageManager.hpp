@@ -26,6 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                        // _nodiscard
     #include "xsuite/core/source/IPackageManager.hpp" // xsuite::source::IPackageManager
+    #include <filesystem>                             // std::filesystem::path
     #include <optional>                               // std::optional
     #include <string>                                 // std::string
     #include <map>                                    // std::map
@@ -37,11 +38,24 @@ namespace tests::tools { // namespace start
 class MockPackageManager final: public xsuite::source::IPackageManager {
     public:
         std::map<std::string, std::string> packages; // <package, version>
+        bool restorable = true; // false: no version can be found again
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "dnf";};
         _nodiscard std::optional<std::string> installed(const std::string& package) const override
             {return this->packages.contains(package) ? std::optional<std::string>{this->packages.at(package)} : std::nullopt;};
+        _nodiscard xsuite::source::Actions install(const std::string& package) const override
+            {return {{{"mock", "install", package}, true, false}};};
+        _nodiscard xsuite::source::Actions upgrade(const std::string& package) const override
+            {return {{{"mock", "upgrade", package}, true, false}};};
+        _nodiscard xsuite::source::Actions remove(const std::string& package) const override
+            {return {{{"mock", "remove", package}, true, false}};};
+        _nodiscard xsuite::source::Actions replace(const std::string& from, const std::string& to) const override
+            {return {{{"mock", "replace", from, to}, true, false}};};
+        _nodiscard xsuite::source::Actions keep(const std::string& package, const std::string& version, const std::filesystem::path&) const override
+            {return {{{"mock", "keep", package, version}, false, true}};};
+        _nodiscard xsuite::source::Actions restore(const std::string&, const std::string& package, const std::string& version, const std::filesystem::path&) const override
+            {return this->restorable ? xsuite::source::Actions{{{"mock", "restore", package, version}, true, false}} : xsuite::source::Actions{};};
 };
 
 } // namespace end

@@ -21,6 +21,7 @@ File Description:
 #define _Attribute
 #define _Arguments
 #include <utils/utils.hpp>
+#include "xsuite/ui/cli/install_commands.hpp"
 #include "xsuite/ui/cli/catalog_commands.hpp"
 #include "xsuite/ui/cli/app_commands.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
@@ -80,5 +81,9 @@ void xsuite::cli::Cli::runApp_(void)
     else if (command == "changelog") this->_exit = xsuite::cli::run_changelog(context, this->_arguments, streams);
     else if (command == "refresh") this->_exit = xsuite::cli::run_refresh(context, streams);
     else if (command.starts_with("source-")) this->_exit = xsuite::cli::run_source(context, this->_arguments, streams);
+    else if (command == "install" || command == "update" || command == "remove" || command == "rollback")
+        this->_exit = xsuite::cli::run_change(context, this->_arguments, streams);
+    else if (command == "channel") this->_exit = xsuite::cli::run_channel(context, this->_arguments, streams);
+    else if (command == "launch") this->_exit = xsuite::cli::run_launch(context, this->_arguments, streams);
     else this->_parser.help();
 }

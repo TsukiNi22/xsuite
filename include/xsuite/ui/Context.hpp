@@ -27,7 +27,10 @@ File Description:
     #include <utils/utils.hpp>                       // _cold, _nodiscard
     #include "../platform/linux/PackageManager.hpp"  // xsuite::platform::PackageManager
     #include "../core/settings/Settings.hpp"         // xsuite::settings::Settings
+    #include "../core/install/Installer.hpp"         // xsuite::install::Installer, Records
+    #include "../core/install/Planner.hpp"           // xsuite::install::Planner
     #include "../core/Hub.hpp"                       // xsuite::Hub
+    #include <x/app/log/AuditLog.hpp>                // x::app::AuditLog
     #include <x/app/paths/Paths.hpp>                 // x::app::Paths
     #include <memory>                                // std::unique_ptr
     #include <string>                                // std::string
@@ -44,6 +47,10 @@ class Context {
         x::app::Paths _paths{"xsuite"};
         xsuite::settings::Settings _settings{_paths.config() / "settings.toml"};
         xsuite::platform::PackageManager _packages;
+        xsuite::install::Records _records{_paths.data() / "installs.json"};
+        xsuite::install::Planner _planner{_packages, _records, _paths.data()};
+        x::app::AuditLog _log{_paths.logs()};
+        xsuite::install::Installer _installer{_paths.data(), _records, &_log};
         std::vector<std::string> _problems; // found while starting
         std::unique_ptr<xsuite::Hub> _hub;
 
@@ -55,6 +62,8 @@ class Context {
         _nodiscard inline xsuite::settings::Settings& settings(void)                   {return this->_settings;};
         _nodiscard inline const xsuite::platform::PackageManager& packages(void) const {return this->_packages;};
         _nodiscard inline const std::vector<std::string>& problems(void) const         {return this->_problems;};
+        _nodiscard inline const xsuite::install::Planner& planner(void) const          {return this->_planner;};
+        _nodiscard inline xsuite::install::Installer& installer(void)                  {return this->_installer;};
 
         // ---------- Constructor --------- //
         _cold Context();

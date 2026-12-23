@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xsuite)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 0.1.0 LANGUAGES CXX)
+project(${TARGET} VERSION 0.2.0 LANGUAGES CXX)
 
 # =========================
 # Options
@@ -68,6 +68,17 @@ set(SRC_SHARED
     src/xsuite/core/catalog/build.cpp
     src/xsuite/core/catalog/links.cpp
 
+    ## Core (sub-part: install)
+    src/xsuite/core/install/Records.cpp
+    src/xsuite/core/install/Planner.cpp
+    src/xsuite/core/install/executor.cpp
+    src/xsuite/core/install/Installer.cpp
+    src/xsuite/core/install/launch.cpp
+
+    ## Core (sub-part: source)
+    src/xsuite/core/source/names.cpp
+    src/xsuite/core/source/build.cpp
+
     ## Core (sub-part: settings)
     src/xsuite/core/settings/Settings.cpp
 
@@ -76,13 +87,18 @@ set(SRC_SHARED
 
     ## Platform (sub-part: linux)
     src/xsuite/platform/linux/PackageManager.cpp
+    src/xsuite/platform/linux/launch.cpp
 
     ## Ui
     src/xsuite/ui/Context.cpp
     src/xsuite/ui/present.cpp
+    src/xsuite/ui/plan_text.cpp
+    src/xsuite/ui/changes.cpp
 
     ## Ui (sub-part: cli)
+    src/xsuite/ui/cli/common.cpp
     src/xsuite/ui/cli/catalog_commands.cpp
+    src/xsuite/ui/cli/install_commands.cpp
     src/xsuite/ui/cli/app_commands.cpp
     src/xsuite/ui/cli/arguments.cpp
     src/xsuite/ui/cli/Cli.cpp

@@ -104,3 +104,19 @@ TEST(Installed, NamesEveryState)
     EXPECT_EQ(xsuite::status::state_name(xsuite::status::State::Outdated), "outdated");
     EXPECT_EQ(xsuite::status::state_name(xsuite::status::State::Unknown), "unknown");
 }
+
+TEST(Installed, CountsABuildOfTheHubBeforeAProgram)
+{
+    xsuite::catalog::Entry entry = tests::tools::make_entry("xnote");
+    const tests::tools::MockPackageManager packages;
+
+    entry.manifest.program = "xnote";
+    entry.releases.front().pre = true;
+    const std::optional<xsuite::status::Installed> found =
+        xsuite::status::read_installed(entry, packages, old_program, "1.2.0");
+
+    ASSERT_TRUE(found.has_value());
+    EXPECT_EQ(found->origin, xsuite::status::Origin::Source);
+    EXPECT_EQ(found->version, "1.2.0");
+    EXPECT_EQ(found->channel, xsuite::catalog::Channel::Pre);
+}

@@ -49,8 +49,10 @@ _nodiscard xsuite::status::ProgramVersion program_version(void); // runs "<progr
 _nodiscard bool is_newer(std::string_view latest, std::string_view installed);
 
 /* state */
+// Package first, then the build from the sources (its version), then what the program answers
 _nodiscard std::optional<xsuite::status::Installed> read_installed(const xsuite::catalog::Entry& entry,
-    const xsuite::source::IPackageManager& packages, const xsuite::status::ProgramVersion& version);
+    const xsuite::source::IPackageManager& packages, const xsuite::status::ProgramVersion& version,
+    const std::optional<std::string>& built = std::nullopt);
 _nodiscard xsuite::status::AppView make_view(const xsuite::catalog::Entry& entry,
     const std::optional<xsuite::catalog::Channel> chosen, std::optional<xsuite::status::Installed> installed);
 _nodiscard std::string state_name(const xsuite::status::State state); // "not-installed", "up-to-date"...

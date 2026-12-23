@@ -21,9 +21,14 @@ File Description:
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xsuite/platform/linux/launch.hpp"
+#include "xsuite/core/install/launch.hpp"
 #include "xsuite/ui/tty/session.hpp"
 #include "xsuite/ui/tty/TtyApp.hpp"
+#include "xsuite/ui/plan_text.hpp"
+#include "xsuite/ui/changes.hpp"
 #include <x/term/tui/terminal/ITerminal.hpp>
+#include <x/app/privilege/Privilege.hpp>
 #include <x/term/tui/Loop.hpp>
 #include <functional>
 #include <iostream>
@@ -36,6 +41,13 @@ File Description:
 #include <mutex>
 
 static constexpr std::chrono::milliseconds TICK{200}; // how often a finished fetch is looked at
+
+// What leaves the interface: the accepted plans, or a program to run in the terminal
+struct Pending {
+    std::vector<xsuite::install::Plan> plans; // asked about
+    std::vector<std::string> command;
+    bool accepted = false; // the plans are to be run
+};
 
 // What a fetch in the background gives back to the loop
 struct Fetched {
@@ -62,6 +74,90 @@ _cold static void save_theme(xsuite::ui::Context& context, const bool light)
     } catch (const utils::exception::IException& e) {
         std::cerr << "xsuite: theme not saved: " << e.info() << std::endl;
     }
+}
+
+static std::vector<xsuite::install::Plan> plans_of(xsuite::ui::Context& context, const xsuite::tty::Action action,
+    const xsuite::status::AppView* view, std::vector<std::string>& problems)
+{
+    if (action == xsuite::tty::Action::UpdateAll) return xsuite::ui::update_plans(context, problems);
+    if (view == nullptr) return {};
+    if (action == xsuite::tty::Action::Install) return {context.planner().install(*view, false)};
+    if (action == xsuite::tty::Action::Build) return {context.planner().install(*view, true)};
+    if (action == xsuite::tty::Action::Update) return {context.planner().update(*view)};
+    if (action == xsuite::tty::Action::Remove) return {context.planner().remove(*view)};
+    return {context.planner().rollback(*view)};
+}
+
+// Asks about a change, the commands shown
+static void propose(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, const xsuite::tty::Action action, Pending& pending)
+{
+    const x::design::Texts& texts = app.texts();
+    const std::optional<x::app::Elevation> elevation = x::app::find_elevation();
+    std::vector<std::string> problems;
+    std::vector<std::string> lines;
+
+    pending.plans = plans_of(context, action, app.selected(), problems);
+    if (pending.plans.empty()) {
+        if (action == xsuite::tty::Action::UpdateAll) app.notice(texts.get("change.nothing"), problems);
+        return;
+    }
+    for (const xsuite::install::Plan& plan: pending.plans) {
+        const std::vector<std::string> shown = xsuite::ui::plan_lines(plan, elevation, texts);
+
+        lines.push_back(xsuite::ui::plan_title(plan, texts));
+        lines.insert(lines.end(), shown.begin(), shown.end());
+    }
+    lines.insert(lines.end(), problems.begin(), problems.end());
+    if (xsuite::ui::needs_root(pending.plans) && !elevation) app.notice(texts.get("change.impossible"), lines);
+    else app.ask(texts.get("change.title"), lines);
+}
+
+static void toggle_channel(xsuite::ui::Context& context, xsuite::tty::TtyApp& app)
+{
+    const xsuite::status::AppView* view = app.selected();
+
+    if (view == nullptr) return;
+
+    const bool pre = view->channel != xsuite::catalog::Channel::Pre;
+    const std::string name = view->entry.manifest.name;
+
+    xsuite::ui::follow_channel(context, *view, pre ? xsuite::catalog::Channel::Pre : xsuite::catalog::Channel::Stable);
+    app.update(context.hub().views(), problems_of(context, {}));
+    app.notice(name, {app.texts().get("change.channel", {{"name", name}, {"channel", pre ? "pre" : "stable"}})});
+}
+
+// Everything a key asks on the applications; a refusal is shown with its reason
+static void change(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, const xsuite::tty::Action action, Pending& pending)
+{
+    const x::design::Texts& texts = app.texts();
+
+    try {
+        if (action == xsuite::tty::Action::Channel) toggle_channel(context, app);
+        else if (action == xsuite::tty::Action::Launch) {
+            if (app.selected() != nullptr) pending.command = xsuite::install::launch_command(*app.selected(), context.paths().data());
+        } else if (context.hub().catalog().expired && action != xsuite::tty::Action::Remove && action != xsuite::tty::Action::Rollback)
+            app.notice(texts.get("change.impossible"), {texts.get("change.expired")});
+        else propose(context, app, action, pending);
+    } catch (const utils::exception::IException& e) {
+        app.notice(texts.get("change.impossible"), {e.info()});
+    }
+}
+
+// In the normal terminal, the interface left
+static void run_pending(xsuite::ui::Context& context, const x::design::Texts& texts, const Pending& pending)
+{
+    std::string line;
+
+    try {
+        if (!pending.command.empty()) {
+            if (xsuite::platform::run_attached(pending.command) == OK) return;
+        } else
+            (void)xsuite::ui::apply_plans(context, pending.plans, x::app::find_elevation(), texts, std::cout, std::cerr);
+    } catch (const utils::exception::IException& e) {
+        std::cerr << "xsuite: " << e.info() << std::endl;
+    }
+    std::cout << texts.get("change.done") << std::endl;
+    (void)std::getline(std::cin, line);
 }
 
 int xsuite::tty::run_session(xsuite::ui::Context& context)
@@ -108,13 +204,33 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
         fetched.reset();
         busy = false;
     });
-    loop.run([&app, &loop, &fetch](const x::term::Event& event) {
-        switch (app.handle(event)) {
-            case xsuite::tty::Action::Quit:    loop.quit(); break;
-            case xsuite::tty::Action::Refresh: fetch(); break;
-            case xsuite::tty::Action::None:    break;
+    Pending pending;
+    const x::term::Loop::Handle handle = [&context, &app, &loop, &fetch, &busy, &pending](const x::term::Event& event) {
+        const xsuite::tty::Action action = app.handle(event);
+
+        if (action == xsuite::tty::Action::Quit) loop.quit();
+        else if (action == xsuite::tty::Action::Refresh) fetch();
+        else if (action == xsuite::tty::Action::Apply) {
+            pending.accepted = true;
+            loop.quit();
+        } else if (action != xsuite::tty::Action::None && busy)
+            app.notice(app.texts().get("change.impossible"), {app.texts().get("change.busy")});
+        else if (action != xsuite::tty::Action::None) {
+            pending = {};
+            change(context, app, action, pending);
+            if (!pending.command.empty()) loop.quit();
         }
-    }, [&app](x::term::Grid& grid) {return app.draw(grid);});
+    };
+
+    // Left to apply a change or to run a program, then shown again
+    while (true) {
+        loop.run(handle, [&app](x::term::Grid& grid) {return app.draw(grid);});
+        // Quit, or the input closed
+        if (!pending.accepted && pending.command.empty()) break;
+        run_pending(context, app.texts(), pending);
+        pending = {};
+        app.update(context.hub().views(), problems_of(context, {}));
+    }
 
     if (worker.joinable()) {
         if (busy) std::cerr << "xsuite: waiting for the end of the catalog fetch..." << std::endl;

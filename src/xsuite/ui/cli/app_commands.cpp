@@ -23,6 +23,7 @@ File Description:
 #include "xsuite/core/catalog/catalog.hpp"
 #include "xsuite/ui/cli/app_commands.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
+#include "xsuite/ui/cli/common.hpp"
 #include "xsuite/ui/present.hpp"
 #include <x/app/settings/access.hpp>
 #include <x/app/doctor/Doctor.hpp>
@@ -44,33 +45,6 @@ static x::design::Texts english(void)
 
     xsuite::ui::add_texts(texts);
     return texts;
-}
-
-static void print_problems(const std::vector<std::string>& problems, std::ostream& err)
-{
-    for (const std::string& problem: problems)
-        err << "xsuite: " << problem << std::endl;
-}
-
-// Fetches a catalog too old, then says what is wrong with the one shown
-static void prepare(xsuite::ui::Context& context, const xsuite::cli::Streams& streams)
-{
-    print_problems(context.problems(), streams.err);
-    if (context.hub().stale()) print_problems(context.hub().refresh(), streams.err);
-    print_problems(context.hub().catalog().problems, streams.err);
-    if (context.hub().catalog().expired) streams.err << "xsuite: the catalog is out of date, run 'xsuite refresh'" << std::endl;
-    if (context.hub().catalog().empty)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no catalog to show");
-}
-
-static xsuite::status::AppView require_view(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments)
-{
-    const std::string name = arguments.targets.empty() ? "" : arguments.targets.front();
-    const std::optional<xsuite::status::AppView> view = context.hub().view(name);
-
-    if (!view)
-        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "no application named '" + name + "', see 'xsuite list'");
-    return *view;
 }
 
 static void print_table(const std::vector<std::vector<std::string>>& rows, std::ostream& out)
@@ -115,13 +89,13 @@ static int print_views(const std::vector<xsuite::status::AppView>& views, const 
 
 int xsuite::cli::run_list(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
 {
-    prepare(context, streams);
+    xsuite::cli::prepare(context, streams);
     return print_views(context.hub().views(), arguments.common.json, "No application in the catalog.", streams.out);
 }
 
 int xsuite::cli::run_outdated(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
 {
-    prepare(context, streams);
+    xsuite::cli::prepare(context, streams);
 
     std::vector<xsuite::status::AppView> outdated;
     for (const xsuite::status::AppView& view: context.hub().views()) {
@@ -132,8 +106,8 @@ int xsuite::cli::run_outdated(xsuite::ui::Context& context, const xsuite::cli::A
 
 int xsuite::cli::run_info(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
 {
-    prepare(context, streams);
-    const xsuite::status::AppView view = require_view(context, arguments);
+    xsuite::cli::prepare(context, streams);
+    const xsuite::status::AppView view = xsuite::cli::require_view(context, arguments);
 
     if (arguments.common.json) {
         streams.out << xsuite::ui::view_json(view).dump(2) << std::endl;
@@ -147,18 +121,18 @@ int xsuite::cli::run_info(xsuite::ui::Context& context, const xsuite::cli::Argum
 
 int xsuite::cli::run_changelog(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
 {
-    prepare(context, streams);
-    for (const std::string& line: xsuite::ui::changelog_lines(require_view(context, arguments), english()))
+    xsuite::cli::prepare(context, streams);
+    for (const std::string& line: xsuite::ui::changelog_lines(xsuite::cli::require_view(context, arguments), english()))
         streams.out << line << std::endl;
     return OK;
 }
 
 int xsuite::cli::run_refresh(xsuite::ui::Context& context, const xsuite::cli::Streams& streams)
 {
-    print_problems(context.problems(), streams.err);
+    xsuite::cli::print_problems(context.problems(), streams.err);
     const std::vector<std::string> problems = context.hub().refresh();
 
-    print_problems(problems, streams.err);
+    xsuite::cli::print_problems(problems, streams.err);
     if (!problems.empty()) return KO;
     streams.out << "Catalog fetched: " << context.hub().catalog().catalog.entries.size() << " applications and libraries." << std::endl;
     return OK;
@@ -196,7 +170,7 @@ static int add_source(xsuite::ui::Context& context, const xsuite::cli::Arguments
 
 int xsuite::cli::run_source(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
 {
-    print_problems(context.problems(), streams.err);
+    xsuite::cli::print_problems(context.problems(), streams.err);
     // The settings of an invalid file are not written over
     if (!context.problems().empty() && arguments.command != "source-list") return KO;
     if (arguments.command == "source-add") return add_source(context, arguments, streams);

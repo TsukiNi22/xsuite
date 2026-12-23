@@ -40,7 +40,8 @@ enum class State {
 
 enum class Origin {
     Package, // of the package manager
-    Program, // what "<program> --version" answers: built from the sources, or installed by hand
+    Source, // built from the sources by the hub
+    Program, // what "<program> --version" answers: installed by hand
 };
 
 //----------------------------------------------------------------//

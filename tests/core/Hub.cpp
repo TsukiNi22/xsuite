@@ -95,3 +95,20 @@ TEST_F(HubTest, ReadsTheKeptCatalogWithoutNetwork)
     EXPECT_EQ(again.views().size(), 1u);
     EXPECT_EQ(this->_server.requests().size(), requests);
 }
+
+TEST_F(HubTest, ShowsWhatWasBuiltFromTheSources)
+{
+    const xsuite::catalog::Clock clock = [this](void) {return this->_now;};
+    xsuite::Hub hub(this->_settings,
+        xsuite::catalog::CatalogStore(this->_sandbox.path("catalog"), {{"", URL, this->_server.publicKey()}},
+            this->_server.fetch(), clock),
+        this->_packages, [](const x::suite::Manifest&) {return std::optional<std::string>{};}, clock,
+        [](const std::string&) {return std::optional<std::string>{"1.0.0"};});
+
+    EXPECT_TRUE(hub.refresh().empty());
+    const std::optional<xsuite::status::AppView> view = hub.view("xnote");
+
+    ASSERT_TRUE(view.has_value() && view->installed.has_value());
+    EXPECT_EQ(view->installed->origin, xsuite::status::Origin::Source);
+    EXPECT_EQ(view->state, xsuite::status::State::Outdated);
+}

@@ -30,11 +30,18 @@ File Description:
     #include "settings/Settings.hpp"         // xsuite::settings::Settings
     #include "status/installed.hpp"          // xsuite::status::AppView, ProgramVersion
     #include <string_view>                   // std::string_view
+    #include <functional>                    // std::function
     #include <optional>                      // std::optional
     #include <string>                        // std::string
     #include <vector>                        // std::vector
 
 namespace xsuite { // namespace start
+
+//----------------------------------------------------------------//
+/* TYPEDEF */
+
+// Version of the build from the sources in use, by application name; nullopt: none
+using BuiltVersion = std::function<std::optional<std::string>(const std::string&)>;
 
 //----------------------------------------------------------------//
 /* CLASS */
@@ -48,6 +55,7 @@ class Hub {
         xsuite::status::ProgramVersion _version;
         xsuite::catalog::Clock _clock;
         xsuite::catalog::Loaded _loaded;
+        xsuite::BuiltVersion _built;
         // ---------- Pre-Function -------- //
         _nodiscard xsuite::status::AppView view_(const xsuite::catalog::Entry& entry) const;
 
@@ -66,7 +74,7 @@ class Hub {
         Hub(xsuite::settings::Settings& settings, xsuite::catalog::CatalogStore store,
             const xsuite::source::IPackageManager& packages,
             xsuite::status::ProgramVersion version = xsuite::status::program_version(),
-            xsuite::catalog::Clock clock = xsuite::catalog::system_clock());
+            xsuite::catalog::Clock clock = xsuite::catalog::system_clock(), xsuite::BuiltVersion built = {});
 };
 
 } // namespace end

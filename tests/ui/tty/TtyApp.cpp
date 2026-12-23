@@ -109,3 +109,28 @@ TEST_F(TtyAppTest, SurvivesATinyOrEmptyScreen)
     EXPECT_EQ(this->_app.selected(), nullptr);
     EXPECT_NE(this->screen(80, 24).find("no network"), std::string::npos);
 }
+
+TEST_F(TtyAppTest, GivesTheChangeOfAKey)
+{
+    EXPECT_EQ(this->_app.handle(key("i")), xsuite::tty::Action::Install);
+    EXPECT_EQ(this->_app.handle(key("I")), xsuite::tty::Action::Build);
+    EXPECT_EQ(this->_app.handle(key("u")), xsuite::tty::Action::Update);
+    EXPECT_EQ(this->_app.handle(key("U")), xsuite::tty::Action::UpdateAll);
+    EXPECT_EQ(this->_app.handle(key("d")), xsuite::tty::Action::Remove);
+    EXPECT_EQ(this->_app.handle(key("b")), xsuite::tty::Action::Rollback);
+    EXPECT_EQ(this->_app.handle(key("p")), xsuite::tty::Action::Channel);
+    EXPECT_EQ(this->_app.handle(key("l")), xsuite::tty::Action::Launch);
+}
+
+TEST_F(TtyAppTest, AppliesOnlyWhatIsAccepted)
+{
+    this->_app.ask("Apply?", {"mock install xnote"});
+    EXPECT_NE(this->screen(120, 30).find("mock install xnote"), std::string::npos);
+    EXPECT_EQ(this->_app.handle(key("n")), xsuite::tty::Action::None);
+    EXPECT_FALSE(this->_app.dialogOpen());
+    this->_app.ask("Apply?", {});
+    EXPECT_EQ(this->_app.handle(key("y")), xsuite::tty::Action::Apply);
+    this->_app.notice("Not possible", {"a reason"});
+    EXPECT_EQ(this->_app.handle(key("enter")), xsuite::tty::Action::None);
+    EXPECT_FALSE(this->_app.dialogOpen());
+}

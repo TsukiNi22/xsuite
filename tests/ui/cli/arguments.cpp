@@ -85,3 +85,19 @@ TEST(Arguments, ReadsTheValuesOfASourceInOrder)
     EXPECT_EQ(arguments.targets, (std::vector<std::string>{"mine", "https://releases.test/catalog.json", "key.pem"}));
     EXPECT_TRUE(arguments.flags.contains("yes"));
 }
+
+TEST(Arguments, ReadsTheCommandsWhichChangeTheComputer)
+{
+    const xsuite::cli::Arguments install = read({"install", "xnote", "--source", "--dry-run"});
+
+    EXPECT_EQ(install.command, "install");
+    EXPECT_EQ(install.targets, std::vector<std::string>{"xnote"});
+    EXPECT_TRUE(install.flags.contains("source"));
+    EXPECT_TRUE(install.flags.contains("dry-run"));
+    EXPECT_TRUE(read({"update", "--all", "-y"}).flags.contains("yes"));
+    EXPECT_EQ(read({"remove", "xnote"}).command, "remove");
+    EXPECT_EQ(read({"source", "remove", "mine"}).command, "source-remove");
+    EXPECT_EQ(read({"rollback", "xnote"}).command, "rollback");
+    EXPECT_EQ(read({"channel", "xnote", "pre"}).targets, (std::vector<std::string>{"xnote", "pre"}));
+    EXPECT_TRUE(read({"launch", "xnote", "--detach"}).flags.contains("detach"));
+}

@@ -19,6 +19,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### In Progress
 - Roadmap of `docs/dev/ROADMAP.md`, milestone by milestone
 
+## [0.2.0] - 2026-12-23
+
+### Added
+- Commands: `install` (package, or `--source` to build the tag), `update` (`--all`), `remove`, `rollback`, `channel`, `launch` (`--detach`)
+- Every change is shown with its exact commands before it runs; `--dry-run` only shows them
+- Root rights asked per command (sudo askpass, pkexec or sudo), nothing stored
+- Terminal interface: install, build, update, remove, roll back, change channel and launch from the keys
+- One installation at a time, written in the audit log
+- Versions built from the sources are kept side by side in the data folder
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

@@ -22,11 +22,13 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/core/catalog/CatalogType.hpp"
 #include "xsuite/ui/tty/TtyApp.hpp"
+#include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/present.hpp"
 #include <algorithm>
 #include <utility>
 #include <string>
 #include <vector>
+#include <array>
 
 static x::term::Theme make_theme(const bool light, const x::term::Capabilities& capabilities)
 {
@@ -36,6 +38,7 @@ static x::term::Theme make_theme(const bool light, const x::term::Capabilities& 
 _cold static void add_tty_texts(x::design::Texts& texts)
 {
     xsuite::ui::add_texts(texts);
+    xsuite::ui::add_plan_texts(texts);
     texts.add("tab.apps", "Applications", "Applications");
     texts.add("tab.libraries", "Libraries", "Bibliothèques");
     texts.add("list.empty", "Nothing to show: press r to fetch the catalog.", "Rien à afficher : r pour récupérer le catalogue.");
@@ -44,6 +47,10 @@ _cold static void add_tty_texts(x::design::Texts& texts)
     texts.add("message.up-to-date", "Everything installed is up to date", "Tout ce qui est installé est à jour");
     texts.add("hint.tabs", "tabs", "onglets");
     texts.add("hint.changelog", "changelog", "changelog");
+    texts.add("hint.install", "install", "installer");
+    texts.add("hint.update", "update", "mettre à jour");
+    texts.add("hint.remove", "remove", "supprimer");
+    texts.add("hint.launch", "launch", "lancer");
     texts.add("hint.refresh", "refresh", "actualiser");
     texts.add("hint.theme", "theme", "thème");
     texts.add("hint.help", "help", "aide");
@@ -52,10 +59,24 @@ _cold static void add_tty_texts(x::design::Texts& texts)
     texts.add("help.move", "up, down, page, home, end: choose", "haut, bas, page, début, fin : choisir");
     texts.add("help.tabs", "tab, left, right: change of tab", "tab, gauche, droite : changer d'onglet");
     texts.add("help.changelog", "enter, c: changelog of the selected one", "entrée, c : changelog de la sélection");
+    texts.add("help.install", "i: install, I: build from the sources", "i : installer, I : compiler depuis les sources");
+    texts.add("help.update", "u: update, U: update everything", "u : mettre à jour, U : tout mettre à jour");
+    texts.add("help.remove", "d: remove, b: back to the previous version", "d : supprimer, b : revenir à la version précédente");
+    texts.add("help.channel", "p: stable releases or pre-releases", "p : versions stables ou pré-versions");
+    texts.add("help.launch", "l: launch the selected one", "l : lancer la sélection");
     texts.add("help.refresh", "r, F5: fetch the catalog", "r, F5 : récupérer le catalogue");
     texts.add("help.theme", "t: dark or light theme", "t : thème sombre ou clair");
     texts.add("help.quit", "q, escape: quit", "q, échap : quitter");
     texts.add("changelog.title", "Changelog of {name}", "Changelog de {name}");
+    texts.add("change.title", "Apply these changes?", "Appliquer ces changements ?");
+    texts.add("change.impossible", "Not possible", "Impossible");
+    texts.add("change.nothing", "Everything installed is up to date", "Tout ce qui est installé est à jour");
+    texts.add("change.expired", "The catalog is out of date: nothing is installed from it.",
+        "Le catalogue est périmé : rien n'est installé à partir de lui.");
+    texts.add("change.busy", "The catalog is being fetched, try again in a moment.",
+        "Le catalogue est en cours de récupération, réessayez dans un instant.");
+    texts.add("change.channel", "{name} follows the {channel} channel.", "{name} suit le canal {channel}.");
+    texts.add("change.done", "Press enter to go back.", "Entrée pour revenir.");
 }
 
 _cold xsuite::tty::TtyApp::TtyApp(const x::design::Language language, const x::term::Capabilities& capabilities, const bool light)
@@ -94,6 +115,33 @@ void xsuite::tty::TtyApp::selectTab_(const std::size_t tab)
     this->_lists[tab].resize(this->_shown.size());
 }
 
+static xsuite::tty::Action change_of(const x::term::Event& event)
+{
+    static const std::array<std::pair<const char*, xsuite::tty::Action>, 8> keys = {{
+        {"i", xsuite::tty::Action::Install}, {"I", xsuite::tty::Action::Build},
+        {"u", xsuite::tty::Action::Update}, {"U", xsuite::tty::Action::UpdateAll},
+        {"d", xsuite::tty::Action::Remove}, {"b", xsuite::tty::Action::Rollback},
+        {"p", xsuite::tty::Action::Channel}, {"l", xsuite::tty::Action::Launch},
+    }};
+
+    for (const auto &[key, action]: keys) {
+        if (x::term::is_key(event, key)) return action;
+    }
+    return xsuite::tty::Action::None;
+}
+
+void xsuite::tty::TtyApp::ask(std::string title, std::vector<std::string> lines)
+{
+    this->_dialog = x::term::Dialog::confirm(std::move(title), std::move(lines));
+    this->_asking = true;
+}
+
+void xsuite::tty::TtyApp::notice(std::string title, std::vector<std::string> lines)
+{
+    this->_dialog = x::term::Dialog::text(std::move(title), std::move(lines));
+    this->_asking = false;
+}
+
 void xsuite::tty::TtyApp::openChangelog_(void)
 {
     const xsuite::status::AppView* view = this->selected();
@@ -107,7 +155,8 @@ _cold void xsuite::tty::TtyApp::openHelp_(void)
 {
     std::vector<std::string> lines;
 
-    for (const char* key: {"help.move", "help.tabs", "help.changelog", "help.refresh", "help.theme", "help.quit"})
+    for (const char* key: {"help.move", "help.tabs", "help.changelog", "help.install", "help.update", "help.remove",
+            "help.channel", "help.launch", "help.refresh", "help.theme", "help.quit"})
         lines.push_back(this->_texts.get(key));
     this->_dialog = x::term::Dialog::text(this->_texts.get("help.title"), std::move(lines));
 }
@@ -123,12 +172,20 @@ xsuite::tty::Action xsuite::tty::TtyApp::handle(const x::term::Event& event)
 {
     if (x::term::is_key(event, "ctrl+c") || x::term::is_key(event, "ctrl+q")) return xsuite::tty::Action::Quit;
     if (this->_dialog) {
-        if (this->_dialog->handle(event) != x::term::Answer::Open) this->_dialog.reset();
-        return xsuite::tty::Action::None;
+        const x::term::Answer answer = this->_dialog->handle(event);
+
+        if (answer == x::term::Answer::Open) return xsuite::tty::Action::None;
+
+        const bool accepted = this->_asking && answer == x::term::Answer::Accepted;
+
+        this->_dialog.reset();
+        this->_asking = false;
+        return accepted ? xsuite::tty::Action::Apply : xsuite::tty::Action::None;
     }
     if (this->_hits.handle(event)) return xsuite::tty::Action::None;
     if (x::term::is_key(event, "q") || x::term::is_key(event, "escape")) return xsuite::tty::Action::Quit;
     if (x::term::is_key(event, "r") || x::term::is_key(event, "f5")) return xsuite::tty::Action::Refresh;
+    if (const xsuite::tty::Action action = change_of(event); action != xsuite::tty::Action::None) return action;
 
     if (x::term::is_key(event, "tab") || x::term::is_key(event, "shift+tab") || x::term::is_key(event, "left")
         || x::term::is_key(event, "right") || x::term::is_key(event, "ctrl+pageup") || x::term::is_key(event, "ctrl+pagedown"))

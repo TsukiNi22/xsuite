@@ -27,8 +27,10 @@ File Description:
 #include <vector>
 
 xsuite::Hub::Hub(xsuite::settings::Settings& settings, xsuite::catalog::CatalogStore store,
-    const xsuite::source::IPackageManager& packages, xsuite::status::ProgramVersion version, xsuite::catalog::Clock clock)
-: _settings{settings}, _store{std::move(store)}, _packages{packages}, _version{std::move(version)}, _clock{std::move(clock)}
+    const xsuite::source::IPackageManager& packages, xsuite::status::ProgramVersion version, xsuite::catalog::Clock clock,
+    xsuite::BuiltVersion built)
+: _settings{settings}, _store{std::move(store)}, _packages{packages}, _version{std::move(version)}, _clock{std::move(clock)},
+    _built{std::move(built)}
 {
     this->_loaded = this->_store.load();
 }
@@ -36,7 +38,8 @@ xsuite::Hub::Hub(xsuite::settings::Settings& settings, xsuite::catalog::CatalogS
 xsuite::status::AppView xsuite::Hub::view_(const xsuite::catalog::Entry& entry) const
 {
     return xsuite::status::make_view(entry, this->_settings.channel(entry.manifest.name),
-        xsuite::status::read_installed(entry, this->_packages, this->_version));
+        xsuite::status::read_installed(entry, this->_packages, this->_version,
+            this->_built ? this->_built(entry.manifest.name) : std::nullopt));
 }
 
 std::vector<std::string> xsuite::Hub::refresh(void)
