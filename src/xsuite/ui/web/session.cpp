@@ -22,12 +22,14 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/ui/panel/ContextBackend.hpp"
-#include "xsuite/platform/desktop.hpp"
 #include "xsuite/ui/web/session.hpp"
 #include "xsuite/ui/web/Api.hpp"
 #include <web_pack/xsuite_web.hpp>
 #include <x/net/http/Server.hpp>
+#include <x/net/http/serve.hpp>
 #include <x/net/loop/Loop.hpp>
+#include <x/app/open.hpp>
+#include <functional>
 #include <iostream>
 #include <chrono>
 #include <string>
@@ -49,25 +51,25 @@ int xsuite::web::run_session(xsuite::ui::Context& context, const std::uint16_t p
 
     options.port = port;
     server.fallback([&api](const x::net::Request& request) {return api.handle(request);});
-    server.listen(options);
-    access.bind(server.port());
+    if (panel.state().stale) (void)panel.refresh(); // before the loop: then the panel is the one of the server
 
-    const std::string url = "http://127.0.0.1:" + std::to_string(server.port()) + "/?ticket=" + access.issueTicket();
+    // Once listening: the port is known
+    const std::function<void(void)> started = [&access, &server, &out, open](void) {
+        access.bind(server.port());
 
-    if (panel.state().stale) (void)panel.refresh();
-    loop.start(); // the panel is now the one of the server
-    out << "xsuite web page: " << url << std::endl;
-    out << "The link works once, within a minute. Ctrl+C ends the server." << std::endl;
-    if (open) {
+        const std::string url = "http://127.0.0.1:" + std::to_string(server.port()) + "/?ticket=" + access.issueTicket();
+
+        out << "xsuite web page: " << url << std::endl;
+        out << "The link works once, within a minute. Ctrl+C ends the server." << std::endl;
+        if (!open) return;
         try {
-            xsuite::platform::open_url(url);
+            if (!x::app::open_url(url)) std::cerr << "xsuite: no browser opened, open the link by hand" << std::endl;
         } catch (const utils::exception::IException& e) {
             std::cerr << "xsuite: no browser opened: " << e.info() << std::endl;
         }
-    }
-    xsuite::platform::wait_for_interrupt();
-    loop.invoke([&server](void) {server.stop();});
-    loop.stop();
+    };
+
+    x::net::serve_until_signal(loop, server, options, started);
     if (!panel.state().task.empty()) out << "Waiting for the change under way..." << std::endl;
     panel.wait();
     return OK;

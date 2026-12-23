@@ -44,17 +44,20 @@ TEST(Launch, TakesTheProgramOfTheManifest)
     xsuite::catalog::Entry entry = tests::tools::make_entry("xnote");
 
     entry.manifest.program = "xnote-bin --version";
-    EXPECT_EQ(xsuite::install::launch_command(view_of(entry, xsuite::status::Origin::Package), "data", {"--tty"}),
-        (std::vector<std::string>{"xnote-bin", "--tty"}));
+    const xsuite::install::LaunchCommand command =
+        xsuite::install::launch_command(view_of(entry, xsuite::status::Origin::Package), "data", {"--tty"});
+
+    EXPECT_EQ(command.program, "xnote-bin");
+    EXPECT_EQ(command.arguments, std::vector<std::string>{"--tty"});
 }
 
 TEST(Launch, StartsTheBuildFromItsFolder)
 {
-    const std::vector<std::string> command =
+    const xsuite::install::LaunchCommand command =
         xsuite::install::launch_command(view_of(tests::tools::make_entry("xnote"), xsuite::status::Origin::Source), "data");
 
-    ASSERT_EQ(command.size(), 1u);
-    EXPECT_EQ(std::filesystem::path(command[0]), std::filesystem::path("data/apps/xnote/1.2.0/bin/xnote"));
+    EXPECT_EQ(std::filesystem::path(command.program), std::filesystem::path("data/apps/xnote/1.2.0/bin/xnote"));
+    EXPECT_TRUE(command.arguments.empty());
 }
 
 TEST(Launch, StartsTheProgramAtTheRootOfAnUnpackedArchive)
@@ -65,11 +68,10 @@ TEST(Launch, StartsTheProgramAtTheRootOfAnUnpackedArchive)
     (void)std::filesystem::create_directories(folder);
     std::ofstream(folder / "xnote.exe") << "program";
 
-    const std::vector<std::string> command = xsuite::install::launch_command(
+    const xsuite::install::LaunchCommand command = xsuite::install::launch_command(
         view_of(tests::tools::make_entry("xnote"), xsuite::status::Origin::Source), sandbox.path("data"));
 
-    ASSERT_EQ(command.size(), 1u);
-    EXPECT_EQ(std::filesystem::path(command[0]), folder / "xnote.exe");
+    EXPECT_EQ(std::filesystem::path(command.program), folder / "xnote.exe");
 }
 
 TEST(Launch, RefusesALibraryAnAbsentOneAndAPath)

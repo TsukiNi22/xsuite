@@ -43,16 +43,6 @@ static xsuite::source::Runner fake(const int code, const std::string& output, st
 
 /* ------------------------------- system_probes ------------------------------- */
 
-TEST(SystemProbes, KnowsAFailedUnit)
-{
-    const tests::tools::MockPackageManager packages;
-    std::vector<std::string> lines;
-
-    EXPECT_TRUE(xsuite::platform::system_probes(packages, "", fake(0, "failed\n", lines)).failed("xnote"));
-    EXPECT_FALSE(xsuite::platform::system_probes(packages, "", fake(1, "active\n", lines)).failed("xnote"));
-    EXPECT_EQ(lines.front(), "systemctl --user is-failed xnote.service");
-}
-
 TEST(SystemProbes, ReadsTheErrorLinesOfTheJournal)
 {
     const tests::tools::MockPackageManager packages;

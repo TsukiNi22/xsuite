@@ -43,7 +43,6 @@ namespace xsuite::status { // namespace start
 // What is asked to the computer, read only. One left empty is not asked
 struct Probes {
     std::function<x::suite::Status(const x::suite::Manifest&)> state; // running and service
-    std::function<bool(const std::string&)> failed; // <service>
     std::function<std::vector<std::string>(const std::string&)> errors; // <service>: its last error lines
     std::function<std::optional<std::uint64_t>(const xsuite::status::AppView&)> size;
     xsuite::status::ProgramVersion version;

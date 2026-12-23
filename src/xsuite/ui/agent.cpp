@@ -24,11 +24,11 @@ File Description:
 #include "xsuite/core/install/executor.hpp"
 #include "xsuite/core/policy/policy.hpp"
 #include "xsuite/platform/platform.hpp"
-#include "xsuite/platform/desktop.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/agent.hpp"
 #include <x/app/service/InstanceLock.hpp>
 #include <x/app/paths/Paths.hpp>
+#include <x/app/open.hpp>
 #include <system_error>
 #include <filesystem>
 #include <optional>
@@ -180,7 +180,7 @@ bool xsuite::ui::run_agent(xsuite::ui::Context& context, const xsuite::ui::Round
 
             out << text << std::endl;
             // Without a session the line of the journal is all there is
-            if (!xsuite::platform::notify("xsuite", text)) out << "(no notification could be shown)" << std::endl;
+            if (!x::app::notify("xsuite", text, "xsuite")) out << "(no notification could be shown)" << std::endl;
             ok = ok && report.news != xsuite::policy::News::Failed;
         }
     }

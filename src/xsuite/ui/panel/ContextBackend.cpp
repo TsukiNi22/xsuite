@@ -21,6 +21,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/ui/panel/ContextBackend.hpp"
+#include "xsuite/core/install/launch.hpp"
+#include <x/app/process/Command.hpp>
 #include <optional>
 #include <string>
 #include <vector>
@@ -50,4 +52,11 @@ std::optional<x::app::Elevation> xsuite::panel::ContextBackend::elevation(void) 
     // Nobody sees the question of sudo in a terminal from a window or a page
     if (elevation == x::app::Elevation::Sudo) return std::nullopt;
     return elevation;
+}
+
+void xsuite::panel::ContextBackend::launch(const xsuite::status::AppView& view)
+{
+    const xsuite::install::LaunchCommand command = xsuite::install::launch_command(view, this->_context.paths().data());
+
+    (void)x::app::start_detached(command.program, command.arguments);
 }

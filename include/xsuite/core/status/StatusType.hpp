@@ -72,7 +72,6 @@ struct Issue {
 struct Runtime {
     bool running = false;
     x::suite::ServiceState service = x::suite::ServiceState::None;
-    bool failed = false; // the unit of the service
     std::vector<xsuite::status::Issue> issues;
     std::optional<std::uint64_t> size; // bytes on the disk, nullopt: unknown
 };

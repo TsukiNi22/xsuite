@@ -58,8 +58,7 @@ TEST(RuntimeText, ListsWhatRunsAndItsProblems)
 {
     xsuite::status::Runtime runtime;
     runtime.running = true;
-    runtime.service = x::suite::ServiceState::Active;
-    runtime.failed = true;
+    runtime.service = x::suite::ServiceState::Failed;
     runtime.size = 2048;
     runtime.issues = {{xsuite::status::IssueKind::ServiceFailed, "xnote"}};
 

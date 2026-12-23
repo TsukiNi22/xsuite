@@ -33,7 +33,5 @@ File Description:
         #include "linux/Scheduler.hpp"        // xsuite::platform::Scheduler
         #include "linux/runtime.hpp"          // xsuite::platform::system_probes
     #endif
-    #include "desktop.hpp"                    // xsuite::platform::open_url, notify, wait_for_interrupt
-    #include "launch.hpp"                     // xsuite::platform::run_attached, run_detached
 
 #endif /* XSUITE_PLATFORM_H */

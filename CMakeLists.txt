@@ -141,8 +141,6 @@ if(WIN32)
         src/xsuite/platform/windows/PackageManager.cpp
         src/xsuite/platform/windows/Scheduler.cpp
         src/xsuite/platform/windows/runtime.cpp
-        src/xsuite/platform/windows/desktop.cpp
-        src/xsuite/platform/windows/launch.cpp
         src/xsuite/platform/windows/root.cpp
     )
     list(APPEND SRC cmake/windows/xsuite.rc) # application manifest: UTF-8
@@ -152,8 +150,6 @@ else()
         src/xsuite/platform/linux/PackageManager.cpp
         src/xsuite/platform/linux/Scheduler.cpp
         src/xsuite/platform/linux/runtime.cpp
-        src/xsuite/platform/linux/desktop.cpp
-        src/xsuite/platform/linux/launch.cpp
         src/xsuite/platform/linux/root.cpp
     )
 endif()
@@ -208,7 +204,6 @@ if(XSUITE_GUI)
 endif()
 if(WIN32)
     enable_language(RC)
-    target_link_libraries(${TARGET}_core PUBLIC shell32 user32)
     target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++)
     target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/cmake/windows) # the manifest of the .rc
 endif()

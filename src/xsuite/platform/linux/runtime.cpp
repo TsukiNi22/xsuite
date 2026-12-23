@@ -44,9 +44,6 @@ xsuite::status::Probes xsuite::platform::system_probes(const xsuite::source::IPa
         return x::suite::read_status(asked);
     };
     // A manifest gives no unit starting with "-", kept here all the same: it would be read as an option
-    probes.failed = [runner](const std::string& service) {
-        return runner("systemctl", {"--user", "is-failed", service + ".service"}).output.starts_with("failed");
-    };
     probes.errors = [runner](const std::string& service) {
         const x::app::CommandResult result = runner("journalctl", {"--user", "--unit=" + service + ".service",
             "--priority=err", "--boot", "--lines=" + ERROR_LINES, "--output=cat", "--quiet", "--no-pager"});

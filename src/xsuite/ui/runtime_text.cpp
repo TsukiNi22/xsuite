@@ -62,11 +62,22 @@ std::string xsuite::ui::size_text(const std::uint64_t bytes)
     return std::format("{:.1f} {}", value, units[unit]);
 }
 
+// Name of a state, the same in the texts ("service.<name>") and in the JSON
+static std::string state_name(const x::suite::ServiceState state)
+{
+    switch (state) {
+        case x::suite::ServiceState::Active:  return "active";
+        case x::suite::ServiceState::Stopped: return "stopped";
+        case x::suite::ServiceState::Failed:  return "failed";
+        case x::suite::ServiceState::None:    return "none";
+    }
+    return "none";
+}
+
 std::string xsuite::ui::service_text(const xsuite::status::Runtime& runtime, const x::design::Texts& texts)
 {
-    if (runtime.failed) return texts.get("service.failed");
     if (runtime.service == x::suite::ServiceState::None) return "";
-    return texts.get(runtime.service == x::suite::ServiceState::Active ? "service.active" : "service.stopped");
+    return texts.get("service." + state_name(runtime.service));
 }
 
 std::string xsuite::ui::issue_text(const xsuite::status::Issue& issue, const x::design::Texts& texts)
@@ -100,9 +111,7 @@ x::app::Value xsuite::ui::runtime_json(const xsuite::status::Runtime& runtime)
 
     x::app::Value value = {
         {"running", runtime.running},
-        {"service", runtime.failed ? "failed"
-            : runtime.service == x::suite::ServiceState::Active ? "active"
-            : runtime.service == x::suite::ServiceState::Stopped ? "stopped" : "none"},
+        {"service", state_name(runtime.service)},
         {"issues", issues},
     };
 

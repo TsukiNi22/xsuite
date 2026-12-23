@@ -28,7 +28,7 @@ File Description:
 #include <string>
 #include <vector>
 
-std::vector<std::string> xsuite::install::launch_command(const xsuite::status::AppView& view, const std::filesystem::path& data,
+xsuite::install::LaunchCommand xsuite::install::launch_command(const xsuite::status::AppView& view, const std::filesystem::path& data,
     const std::vector<std::string>& arguments)
 {
     const x::suite::Manifest& manifest = view.entry.manifest;
@@ -52,9 +52,5 @@ std::vector<std::string> xsuite::install::launch_command(const xsuite::status::A
         program = std::filesystem::is_regular_file(folder / (program + ".exe"), error)
             ? (folder / (program + ".exe")).string() : (folder / "bin" / program).string();
     }
-
-    std::vector<std::string> command = {program};
-
-    command.insert(command.end(), arguments.begin(), arguments.end());
-    return command;
+    return {program, arguments};
 }

@@ -47,9 +47,7 @@ class Scheduler {
         x::app::Service _agent;
         x::app::Service _watch;
         // ---------- Pre-Function -------- //
-        _nodiscard std::filesystem::path timer_(void) const;
         void systemctl_(const std::vector<std::string>& arguments) const; // throws InvalidArgument when refused
-        void removeAgent_(void) const;
 
     public:
         // ---------- Pre-Function -------- //

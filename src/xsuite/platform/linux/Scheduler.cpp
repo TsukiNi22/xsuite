@@ -24,7 +24,6 @@ File Description:
 #include "xsuite/platform/linux/Scheduler.hpp"
 #include <x/app/process/Command.hpp>
 #include <x/app/paths/files.hpp>
-#include <system_error>
 #include <filesystem>
 #include <chrono>
 #include <string>
@@ -53,11 +52,6 @@ _cold xsuite::platform::Scheduler::Scheduler(std::filesystem::path program, std:
 : _program{std::move(program)}, _systemctl{std::move(systemctl)}, _agent{AGENT, _systemctl}, _watch{WATCH, _systemctl}
 { /* Nothing */ }
 
-std::filesystem::path xsuite::platform::Scheduler::timer_(void) const // xstyle: ignore CPP-SINGLE-STATEMENT (the name of the unit stays private to this file)
-{
-    return this->_agent.file().parent_path() / (AGENT + ".timer");
-}
-
 void xsuite::platform::Scheduler::systemctl_(const std::vector<std::string>& arguments) const
 {
     std::vector<std::string> all = {"--user"};
@@ -76,7 +70,7 @@ std::vector<std::string> xsuite::platform::Scheduler::preview(const xsuite::poli
 {
     std::vector<std::string> lines;
 
-    if (is_periodic(timing)) lines = {this->_agent.file().string(), this->timer_().string()};
+    if (is_periodic(timing)) lines = {this->_agent.file().string(), this->_agent.timerFile().string()};
     if (timing.watch) lines.push_back(this->_watch.file().string());
     return lines;
 }
@@ -94,19 +88,6 @@ std::string xsuite::platform::Scheduler::timerText(const xsuite::policy::Timing&
     return text + "\n[Install]\nWantedBy=timers.target\n";
 }
 
-void xsuite::platform::Scheduler::removeAgent_(void) const
-{
-    std::error_code error;
-
-    if (std::filesystem::exists(this->timer_(), error)) {
-        this->systemctl_({"disable", "--now", AGENT + ".timer"});
-        if (!std::filesystem::remove(this->timer_(), error) || error)
-            throw utils::exception::ErrorException(utils::exception::InternalCode::Write,
-                this->timer_().string() + ": " + error.message());
-    }
-    this->_agent.remove();
-}
-
 void xsuite::platform::Scheduler::apply(const xsuite::policy::Timing& timing) const
 {
     if (!this->_program.is_absolute())
@@ -117,12 +98,14 @@ void xsuite::platform::Scheduler::apply(const xsuite::policy::Timing& timing) co
         x::app::Unit agent = unit(this->_program, "run", "xsuite: check of the applications");
 
         agent.restart = "no";
-        x::app::write_file(this->timer_(), this->timerText(timing), x::app::Access::Shared);
+        x::app::write_file(this->_agent.timerFile(), this->timerText(timing), x::app::Access::Shared);
         this->_agent.install(agent); // reloads the units, the timer too
         this->systemctl_({"enable", AGENT + ".timer"});
         this->systemctl_({"restart", AGENT + ".timer"});
-    } else
-        this->removeAgent_();
+    } else {
+        this->_agent.removeTimer(); // the timer and its unit
+        this->_agent.remove(); // a unit left without its timer
+    }
 
     if (!timing.watch) {
         this->_watch.remove();

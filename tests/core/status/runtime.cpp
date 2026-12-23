@@ -53,7 +53,6 @@ static xsuite::status::Probes quiet_probes(void)
         status.service = x::suite::ServiceState::Active;
         return status;
     };
-    probes.failed = [](const std::string&) {return false;};
     probes.errors = [](const std::string&) {return std::vector<std::string>{};};
     probes.size = [](const xsuite::status::AppView&) {return std::optional<std::uint64_t>{42};};
     probes.version = [](const x::suite::Manifest&) {return std::optional<std::string>{"1.2.0"};};
@@ -86,7 +85,6 @@ TEST(Runtime, GivesWhatRuns)
 
     EXPECT_TRUE(runtime.running);
     EXPECT_EQ(runtime.service, x::suite::ServiceState::Active);
-    EXPECT_FALSE(runtime.failed);
     EXPECT_EQ(runtime.size, 42u);
     EXPECT_TRUE(runtime.issues.empty());
 }
@@ -94,12 +92,16 @@ TEST(Runtime, GivesWhatRuns)
 TEST(Runtime, ReportsAFailedServiceAndItsErrors)
 {
     xsuite::status::Probes probes = quiet_probes();
-    probes.failed = [](const std::string&) {return true;};
+    probes.state = [](const x::suite::Manifest&) {
+        x::suite::Status status;
+        status.service = x::suite::ServiceState::Failed;
+        return status;
+    };
     probes.errors = [](const std::string&) {return std::vector<std::string>{"no display"};};
 
     const xsuite::status::Runtime runtime = xsuite::status::read_runtime(installed_view(), probes);
 
-    EXPECT_TRUE(runtime.failed);
+    EXPECT_EQ(runtime.service, x::suite::ServiceState::Failed);
     ASSERT_EQ(runtime.issues.size(), 2u);
     EXPECT_EQ(runtime.issues[0].kind, xsuite::status::IssueKind::ServiceFailed);
     EXPECT_EQ(runtime.issues[1].detail, "no display");

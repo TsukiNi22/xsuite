@@ -26,9 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                    // _cold, _nodiscard
     #include "../../core/install/executor.hpp"    // xsuite::install::system_executor
-    #include "../../core/install/launch.hpp"      // xsuite::install::launch_command
     #include "../../core/policy/policy.hpp"       // xsuite::policy::policy_text
-    #include "../../platform/launch.hpp"          // xsuite::platform::run_detached
     #include "../changes.hpp"                     // xsuite::ui::update_plans, follow_channel
     #include "../Context.hpp"                     // xsuite::ui::Context
     #include "../agent.hpp"                       // xsuite::ui::asked_policy, policy_proposal, set_policy
@@ -48,6 +46,7 @@ class ContextBackend: public IBackend {
         _nodiscard xsuite::install::Plan plan(const xsuite::install::Operation operation,
             const xsuite::status::AppView& view, const bool fromSource) const override;
         _nodiscard std::optional<x::app::Elevation> elevation(void) const override;
+        void launch(const xsuite::status::AppView& view) override;
 
         // ------------ Function ---------- //
         /* catalog */
@@ -67,7 +66,6 @@ class ContextBackend: public IBackend {
         _nodiscard xsuite::install::Outcome apply(const xsuite::install::Plan& plan, const x::app::OutputLine& line) override {return this->_context.installer().apply(plan, xsuite::install::system_executor(this->elevation()), line);};
 
         void follow(const xsuite::status::AppView& view, const xsuite::catalog::Channel channel) override {xsuite::ui::follow_channel(this->_context, view, channel);};
-        void launch(const xsuite::status::AppView& view) override                                         {xsuite::platform::run_detached(xsuite::install::launch_command(view, this->_context.paths().data()));};
 
         // ---------- Constructor --------- //
         _cold explicit ContextBackend(xsuite::ui::Context& context): _context{context} { /* Nothing */ };

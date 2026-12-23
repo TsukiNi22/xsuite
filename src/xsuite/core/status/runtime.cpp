@@ -52,10 +52,8 @@ static void read_issues(const xsuite::status::AppView& view, const xsuite::statu
         && !probes.version(manifest))
         runtime.issues.push_back({xsuite::status::IssueKind::Silent, manifest.program});
     if (runtime.service == x::suite::ServiceState::None) return;
-    if (probes.failed && probes.failed(manifest.service)) {
-        runtime.failed = true;
+    if (runtime.service == x::suite::ServiceState::Failed)
         runtime.issues.push_back({xsuite::status::IssueKind::ServiceFailed, manifest.service});
-    }
     if (!probes.errors) return;
     for (std::string& line: probes.errors(manifest.service))
         runtime.issues.push_back({xsuite::status::IssueKind::Journal, std::move(line)});

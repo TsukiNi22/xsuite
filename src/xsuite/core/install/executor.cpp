@@ -92,12 +92,12 @@ xsuite::install::Executor xsuite::install::unattended_executor(void)
 {
     return [](const xsuite::source::Action& action, const x::app::OutputLine& line) {
         x::app::PrivilegedResult result;
-        std::vector<std::string> command = action.command;
 
-        if (command.empty()) return result;
-        if (action.root && !x::app::is_elevated()) command.insert(command.begin(), {"sudo", "-n", "--"});
+        if (action.command.empty()) return result;
         try {
-            result = run_user(command, line);
+            // Never a password question: sudo answers at once when one is needed
+            if (action.root && !x::app::is_elevated()) result = x::app::run_privileged(action.command, x::app::Elevation::SudoNoPrompt, line);
+            else result = run_user(action.command, line);
         } catch (const utils::exception::IException& e) {
             result.output = e.info();
             if (line) line(result.output);

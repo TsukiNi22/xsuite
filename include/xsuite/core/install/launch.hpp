@@ -33,10 +33,19 @@ File Description:
 namespace xsuite::install { // namespace start
 
 //----------------------------------------------------------------//
+/* STRUCT */
+
+// As libx starts a program: x::app::run_attached, x::app::start_detached
+struct LaunchCommand {
+    std::string program; // of the PATH, or the path of a build from the sources
+    std::vector<std::string> arguments;
+};
+
+//----------------------------------------------------------------//
 /* PROTOTYPE */
 
 // The program of the manifest, or the one of the build from the sources. Throws InvalidArgument: library, not installed
-_nodiscard std::vector<std::string> launch_command(const xsuite::status::AppView& view, const std::filesystem::path& data,
+_nodiscard xsuite::install::LaunchCommand launch_command(const xsuite::status::AppView& view, const std::filesystem::path& data,
     const std::vector<std::string>& arguments = {});
 
 } // namespace end

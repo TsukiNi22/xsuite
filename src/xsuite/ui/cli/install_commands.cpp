@@ -24,11 +24,11 @@ File Description:
 #include "xsuite/ui/cli/install_commands.hpp"
 #include "xsuite/core/install/launch.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
-#include "xsuite/platform/launch.hpp"
 #include "xsuite/ui/cli/common.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/changes.hpp"
 #include <x/app/privilege/Privilege.hpp>
+#include <x/app/process/Command.hpp>
 #include <x/suite/update/update.hpp>
 #include <x/design/Texts.hpp>
 #include <filesystem>
@@ -122,11 +122,11 @@ int xsuite::cli::run_launch(xsuite::ui::Context& context, const xsuite::cli::Arg
 {
     xsuite::cli::prepare(context, streams);
 
-    const std::vector<std::string> command = xsuite::install::launch_command(xsuite::cli::require_view(context, arguments),
-        context.paths().data());
+    const xsuite::install::LaunchCommand command =
+        xsuite::install::launch_command(xsuite::cli::require_view(context, arguments), context.paths().data());
 
-    if (!arguments.flags.contains("detach")) return xsuite::platform::run_attached(command);
-    xsuite::platform::run_detached(command);
+    if (!arguments.flags.contains("detach")) return x::app::run_attached(command.program, command.arguments);
+    (void)x::app::start_detached(command.program, command.arguments);
     return OK;
 }
 

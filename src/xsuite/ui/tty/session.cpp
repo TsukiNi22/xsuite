@@ -23,7 +23,6 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/core/install/launch.hpp"
 #include "xsuite/core/policy/policy.hpp"
-#include "xsuite/platform/launch.hpp"
 #include "xsuite/ui/tty/session.hpp"
 #include "xsuite/ui/tty/TtyApp.hpp"
 #include "xsuite/ui/plan_text.hpp"
@@ -31,6 +30,7 @@ File Description:
 #include "xsuite/ui/agent.hpp"
 #include <x/term/tui/terminal/ITerminal.hpp>
 #include <x/app/privilege/Privilege.hpp>
+#include <x/app/process/Command.hpp>
 #include <x/term/tui/Loop.hpp>
 #include <functional>
 #include <algorithm>
@@ -50,7 +50,7 @@ static constexpr std::chrono::milliseconds TICK{200}; // how often a finished fe
 // What leaves the interface: the accepted plans, or a program to run in the terminal
 struct Pending {
     std::vector<xsuite::install::Plan> plans; // asked about
-    std::vector<std::string> command;
+    std::optional<xsuite::install::LaunchCommand> command;
     std::optional<std::pair<std::string, xsuite::policy::Policy>> policy; // asked about: application, policy
     bool accepted = false; // the plans are to be run
 };
@@ -219,8 +219,8 @@ static void run_pending(xsuite::ui::Context& context, const x::design::Texts& te
     std::string line;
 
     try {
-        if (!pending.command.empty()) {
-            if (xsuite::platform::run_attached(pending.command) == OK) return;
+        if (pending.command) {
+            if (x::app::run_attached(pending.command->program, pending.command->arguments) == OK) return;
         } else
             (void)xsuite::ui::apply_plans(context, pending.plans, x::app::find_elevation(), texts, std::cout, std::cerr);
     } catch (const utils::exception::IException& e) {
