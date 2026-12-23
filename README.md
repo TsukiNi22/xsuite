@@ -48,7 +48,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | clang | C++20 | `clang` | `clang` |
 | CMake | 3.20+ | `cmake` | `cmake` |
 | libutils | 5.0+ | `libutils` | `libutils` |
-| libx | 0.6 | `libx libx-ui-dev` | `libx libx-ui-dev` |
+| libx | 0.7 | `libx libx-ui-dev` | `libx libx-ui-dev` |
 | nlohmann json | 3 | `json-devel` | `nlohmann-json3-dev` |
 | toml++ | 3 | `tomlplusplus-devel` | `libtomlplusplus-dev` |
 | OpenSSL | 3 | `openssl-devel` | `libssl-dev` |
@@ -111,7 +111,7 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/xsuite/main/setup.sh | bas
 Files of the [latest release](https://github.com/TsukiNi22/xsuite/releases/latest):
 
 - **Android:** install `xsuite.apk`.
-- **Windows:** unzip `xsuite-windows-x64.zip`, then run in its folder:
+- **Windows:** check `xsuite-windows-x64.zip` against `SHA256SUMS` (`Get-FileHash`), unzip it, then run in its folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1 -Name xsuite -Shortcuts "xsuite=--gui"

@@ -25,5 +25,5 @@ xsuite/
 | ---------------- | --------- |
 | `suite` (manifest, status, update) | parsing and checks of `catalog/`, `status/` |
 | `security` | signature verification |
-| `app/privilege` | installs as root |
+| `app` (privilege, process, open, notify, service, settings) | installs as root, launches, agent, manifests |
 | `net`, `web`, `ui`, `apk` shell, `term` | front-ends |

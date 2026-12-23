@@ -58,6 +58,11 @@ Run them on a test computer or a virtual machine.
 | 31 | With network: install from a bundle an app published in my-universe | installed from the repository |
 | 32 | Watch `/var/cache` during 30, as a plain user | `xsuite-root.*` cannot be listed; gone afterwards |
 | 33 | Roll back an app whose version left the repository, its rpm kept | kept file installed from the private copy |
+
+## Release
+| # | Do | Expected |
+|---|---|---|
+| 39 | Tag a release with the `GPG_*` secrets, download its rpm, `rpm --checksig` | signed by the key of my-universe |
 | 34 | Run xsuite from a build folder, install from a bundle | refused: needs the xsuite of a package; no password asked |
 | 35 | `xsuite root install …` as a plain user | refused without the rights |
 

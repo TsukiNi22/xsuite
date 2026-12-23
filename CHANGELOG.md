@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `xsuite catalog build` needs no network: it dates and publishes the snapshot (`--snapshot`, `--output`,
   `--next-key`); the catalog workflow no longer reads the repositories and runs weekly
+- Built on libx 0.7.0, for the build and the CI workflows
+- Its shared code replaces the one of xsuite: signed documents, manifests, launch, elevation
+- Same for notifications, browser, server stop, service states and Android widgets
+- Release rpm files are signed when the CI has the `GPG_*` secrets
+- `install.ps1` checks a downloaded zip: `-Sha256`, else the release `SHA256SUMS`
 
 ## [1.1.0] - 2026-12-23
 
