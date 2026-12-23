@@ -27,7 +27,7 @@ Run them on a test computer or a virtual machine.
 ## Update policies
 | # | Do | Expected |
 |---|---|---|
-| 15 | `xsuite policy <app> notify`, install an older version first, then `systemctl --user start xsuite-agent` | notification, nothing installed |
+| 15 | `xsuite policy <app> notify`, install an older version first, then `systemctl --user start xsuite-agent` | notification, nothing installed; `list-timers` shows `xsuite-agent` |
 | 16 | `policy <app> automatic` with the app running, then close it | updated after the close only |
 | 17 | `policy <app> scheduled --at HH:MM` a few minutes ahead, on a computer without `sudo -n` | notification only, no password asked |
 | 18 | Set every application back to `manual` | units and timer gone |

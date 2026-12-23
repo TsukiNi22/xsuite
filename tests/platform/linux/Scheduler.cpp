@@ -22,6 +22,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/platform/linux/Scheduler.hpp"
 #include <x/testkit/Sandbox.hpp>
+#include <x/app/paths/files.hpp>
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <string>
@@ -35,6 +36,15 @@ class SchedulerTest: public ::testing::Test {
         x::testkit::Sandbox _sandbox;
 
         static xsuite::platform::Scheduler scheduler(const std::string& systemctl = "true") {return xsuite::platform::Scheduler("/opt/xsuite/xsuite", systemctl);};
+
+        // The unit (first) or the timer (last) which the policies write
+        static std::string written(const xsuite::policy::Timing& timing, const bool timer)
+        {
+            const std::vector<std::string> files = scheduler().preview(timing);
+
+            scheduler().apply(timing);
+            return x::app::read_file(timer ? files.back() : files.front()).value_or("");
+        };
 };
 
 TEST_F(SchedulerTest, ListsWhatItWrites)
@@ -47,9 +57,11 @@ TEST_F(SchedulerTest, ListsWhatItWrites)
 
 TEST_F(SchedulerTest, WritesTheTimerOfThePeriodAndOfTheTimes)
 {
-    const std::string periodic = scheduler().timerText({6, {}, false});
-    const std::string chosen = scheduler().timerText({0, {"Mon *-*-* 04:00:00"}, false});
+    const std::string periodic = written({6, {}, false}, true);
+    const std::string chosen = written({0, {"Mon *-*-* 04:00:00"}, false}, true);
 
+    EXPECT_NE(written({6, {}, false}, false).find("ExecStart=/opt/xsuite/xsuite agent run"), std::string::npos);
+    EXPECT_NE(periodic.find("OnStartupSec=5min"), std::string::npos);
     EXPECT_NE(periodic.find("OnUnitActiveSec=6h"), std::string::npos);
     EXPECT_EQ(periodic.find("Persistent"), std::string::npos);
     EXPECT_NE(chosen.find("OnCalendar=Mon *-*-* 04:00:00"), std::string::npos);

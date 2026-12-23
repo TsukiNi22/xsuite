@@ -58,38 +58,23 @@ static bool flag_of(const x::app::Value& object, const char* key)
     return it != object.end() && it->is_boolean() && it->get<bool>();
 }
 
-// Names, links, digests and sizes of the releases follow the rules of the libx release feeds
-static void check_releases(const x::app::Value& releases, const std::string& name)
+// Name, version, notes and assets follow the rules of the libx release feeds
+static xsuite::catalog::Release release_of(const x::app::Value& value, const std::string& name)
 {
-    x::app::Value apps = x::app::Value::array();
+    require(value.is_object(), name + ": a release is not an object");
 
-    for (const x::app::Value& release: releases) {
-        require(release.is_object(), name + ": a release is not an object");
-        x::app::Value app = release;
-        app["name"] = name;
-        apps.push_back(std::move(app));
-    }
-    const x::app::Value feed = {{"format", 1}, {"generated", 1U}, {"expires", 2U}, {"sequence", 1U}, {"apps", apps}};
-    (void)x::suite::read_feed(feed.dump());
-}
-
-static xsuite::catalog::Release release_of(const x::app::Value& value)
-{
+    x::app::Value app = value;
+    app["name"] = name;
+    x::suite::Release checked = x::suite::read_release(app);
     xsuite::catalog::Release release;
 
-    release.version = x::app::string_member(value, "version");
+    release.version = std::move(checked.version);
+    release.assets = std::move(checked.assets);
     release.tag = text_of(value, "tag", 100);
     release.date = text_of(value, "date", 40);
     release.notes = text_of(value, "notes", XSUITE_NOTES_LIMIT);
     release.pre = flag_of(value, "pre");
     release.signedSums = flag_of(value, "signed");
-
-    const x::app::Value::const_iterator assets = value.find("assets");
-    if (assets == value.end()) return release;
-    for (const x::app::Value& asset: *assets) {
-        release.assets.push_back({asset.at("name").get<std::string>(), asset.at("url").get<std::string>(),
-            asset.at("sha256").get<std::string>(), asset.at("size").get<std::uint64_t>()});
-    }
     return release;
 }
 
@@ -113,9 +98,8 @@ static xsuite::catalog::Entry entry_of(const x::app::Value& value)
     const x::app::Value::const_iterator releases = value.find("releases");
     if (releases == value.end()) return entry;
     require(releases->is_array(), entry.manifest.name + ": the releases are not a list");
-    check_releases(*releases, entry.manifest.name);
     for (const x::app::Value& release: *releases)
-        entry.releases.push_back(release_of(release));
+        entry.releases.push_back(release_of(release, entry.manifest.name));
     return entry;
 }
 

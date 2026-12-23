@@ -43,16 +43,12 @@ namespace xsuite::platform { // namespace start
 class Scheduler {
     private:
         std::filesystem::path _program; // xsuite, absolute
-        std::string _systemctl;
         x::app::Service _agent;
         x::app::Service _watch;
-        // ---------- Pre-Function -------- //
-        void systemctl_(const std::vector<std::string>& arguments) const; // throws InvalidArgument when refused
 
     public:
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<std::string> preview(const xsuite::policy::Timing& timing) const; // what apply writes, empty: it removes all
-        _nodiscard std::string timerText(const xsuite::policy::Timing& timing) const;
         void apply(const xsuite::policy::Timing& timing) const; // throws
 
         // ---------- Constructor --------- //
