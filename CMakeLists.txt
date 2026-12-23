@@ -31,7 +31,7 @@ endif()
 if(BUILD_TESTS)
     list(APPEND X_COMPONENTS testkit testkit_suite) # fakes of the tests
 endif()
-find_package(libx 0.6 CONFIG REQUIRED COMPONENTS ${X_COMPONENTS}) # Shared parts of the x applications
+find_package(libx 0.7 CONFIG REQUIRED COMPONENTS ${X_COMPONENTS}) # Shared parts of the x applications
 
 # Ccache
 find_program(CCACHE_PROGRAM ccache)
