@@ -30,6 +30,7 @@ File Description:
 #include <vector>
 
 static constexpr std::chrono::milliseconds WAIT{200}; // for the output of a running program
+static constexpr std::size_t OUTPUT_KEPT = 4096; // bytes, of the end
 
 // The whole lines of the pending text, or all of it at the end
 static void give_lines(std::string& pending, const x::app::OutputLine& line, const bool end)
@@ -56,6 +57,9 @@ static x::app::PrivilegedResult run_user(const std::vector<std::string>& action,
         std::string chunk;
         open = command.read(chunk, WAIT);
         pending += chunk;
+        // The end of it says why it failed
+        result.output += chunk;
+        if (result.output.size() > OUTPUT_KEPT) result.output.erase(0, result.output.size() - OUTPUT_KEPT);
         give_lines(pending, line, !open);
     }
     result.code = command.wait();

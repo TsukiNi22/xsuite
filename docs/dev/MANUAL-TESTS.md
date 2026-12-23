@@ -52,8 +52,14 @@ Run them on a test computer or a virtual machine.
 |---|---|---|
 | 26 | `xsuite bundle create <usb>`, copy it to a computer without network, run the command of its `README.txt` | xsuite installed from the folder |
 | 27 | There: `xsuite bundle use <usb>`, `xsuite install <app>` for an app inside, then one greyed | first installed, second refused for lack of network |
-| 28 | Change one byte of a file of the bundle, then install its app | refused before anything runs as root |
+| 28 | Change one byte of a file of the bundle, then install its app (no repository for it) | refused by the root side on its copy, nothing installed |
 | 29 | APK built with `android/assets/bundle/`, phone in flight mode | apps of the bundle installable, the others greyed |
+| 30 | Fedora, without network: install from a bundle holding a signed rpm, then an unsigned one | first installed; second refused: "is not signed" |
+| 31 | With network: install from a bundle an app published in my-universe | installed from the repository |
+| 32 | Watch `/var/cache` during 30, as a plain user | `xsuite-root.*` cannot be listed; gone afterwards |
+| 33 | Roll back an app whose version left the repository, its rpm kept | kept file installed from the private copy |
+| 34 | Run xsuite from a build folder, install from a bundle | refused: needs the xsuite of a package; no password asked |
+| 35 | `xsuite root install …` as a plain user | refused without the rights |
 
 ## Packaging and release
 | # | Do | Expected |

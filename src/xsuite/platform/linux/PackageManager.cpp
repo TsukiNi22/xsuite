@@ -108,8 +108,8 @@ xsuite::source::Runner xsuite::platform::system_runner(void)
 }
 
 xsuite::platform::PackageManager::PackageManager(const xsuite::platform::PackageTool tool, xsuite::source::Runner runner,
-    std::filesystem::path cache, std::filesystem::path program)
-: _tool{tool}, _runner{std::move(runner)}, _cache{std::move(cache)}, _program{std::move(program)}
+    std::filesystem::path cache, std::filesystem::path program, std::function<bool(const std::filesystem::path&)> trusted)
+: _tool{tool}, _runner{std::move(runner)}, _cache{std::move(cache)}, _program{std::move(program)}, _trusted{std::move(trusted)}
 {
     /* Nothing */
 }
@@ -234,37 +234,20 @@ xsuite::source::Actions xsuite::platform::PackageManager::restore(const std::str
     }
     if (this->_tool != xsuite::platform::PackageTool::Dnf) return {};
 
-    // A kept file is writable by the user: its signature is checked before root installs it
-    const std::optional<std::filesystem::path> file = find_file(folder, package + "-" + version + ".", ".rpm");
-    const std::string wanted = file ? file->string() : package + "-" + version;
-    const std::string verb = current == package ? "downgrade" : "swap";
-    std::vector<std::string> command = {"dnf", verb, "-y", "--setopt=localpkg_gpgcheck=1"};
+    // A kept file is writable by the user: only the root side of xsuite installs it, from a copy of its own
+    if (find_file(folder, package + "-" + version + ".", ".rpm") && this->_trusted(this->_program))
+        return {as_root({this->_program.string(), "root", "restore", folder.string(), current, package, version})};
+
+    std::vector<std::string> command = {"dnf", current == package ? "downgrade" : "swap", "-y"};
 
     if (current != package) command.push_back(current);
-    command.push_back(wanted);
+    command.push_back(package + "-" + version);
     return {as_root(std::move(command))};
 }
 
-xsuite::source::Actions xsuite::platform::PackageManager::installFiles(const std::vector<x::suite::Asset>& files,
-    const std::filesystem::path& folder) const
+xsuite::source::Actions xsuite::platform::PackageManager::installBundle(const std::filesystem::path& bundle,
+    const std::string& app, const std::string& version) const
 {
-    xsuite::source::Actions actions;
-    std::vector<std::string> command;
-
-    switch (this->_tool) {
-        case xsuite::platform::PackageTool::Dnf:    command = {"dnf", "install", "-y"};                  break;
-        case xsuite::platform::PackageTool::Apt:    command = {"apt-get", "install", "-y"};              break;
-        case xsuite::platform::PackageTool::Pacman: command = {"pacman", "-U", "--noconfirm", "--needed"}; break;
-        default:                                    return {};
-    }
-    if (files.empty()) return {};
-    // The bundle may be on a medium anyone wrote: what root installs is a copy checked just before
-    for (const x::suite::Asset& file: files) {
-        const std::string copy = (folder / file.name).string();
-
-        actions.push_back({{this->_program.string(), "asset", "fetch", file.url, file.sha256, std::to_string(file.size), copy}, false, false});
-        command.push_back(copy);
-    }
-    actions.push_back(as_root(std::move(command)));
-    return actions;
+    if (this->_tool == xsuite::platform::PackageTool::None || !this->_trusted(this->_program)) return {};
+    return {as_root({this->_program.string(), "root", "install", bundle.string(), app, version})};
 }

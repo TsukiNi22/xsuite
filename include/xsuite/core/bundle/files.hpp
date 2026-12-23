@@ -58,6 +58,12 @@ _nodiscard inline std::filesystem::path file_in_bundle(const x::suite::Asset& as
     return std::filesystem::path("files") / asset.sha256 / asset.name;
 }
 
+// The bundle of a file given by Bundle::held, whose url is <folder>/files/<sha256>/<name>
+_nodiscard inline std::filesystem::path folder_of(const x::suite::Asset& held)
+{
+    return std::filesystem::path(held.url).parent_path().parent_path().parent_path();
+}
+
 } // namespace end
 
 #endif /* XSUITE_FILES_H */

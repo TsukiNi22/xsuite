@@ -82,6 +82,11 @@ static const std::vector<Command>& commands(void)
             "Check the signature and the content of a catalog"},
         {"asset-fetch", "asset fetch <url> <sha256> <size> <file>", {"asset", "fetch"},
             {{"url", true}, {"sha256", true}, {"size", true}, {"file", true}}, {}, "Download a release file and check it"},
+        {"root-install", "root install <bundle> <app> <release>", {"root", "install"},
+            {{"folder", true}, {"app", true}, {"release", true}}, {}, "Run by xsuite with root: install from a bundle"},
+        {"root-restore", "root restore <folder> <current> <package> <release>", {"root", "restore"},
+            {{"folder", true}, {"current", true}, {"package", true}, {"release", true}}, {},
+            "Run by xsuite with root: go back to a kept package"},
     };
 
     return list;
@@ -126,6 +131,9 @@ void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
     parser.setOption("mode", "mode", any_value, "'manual', 'notify', 'scheduled', 'triggered' or 'automatic'");
     parser.setOption("url", "url", any_value, "Address of the catalog, https");
     parser.setOption("key-file", "key-file", any_value, "Public key of the source, PEM");
+    parser.setOption("current", "current", any_value, "Package installed now");
+    parser.setOption("package", "package", any_value, "Name of a package");
+    parser.setOption("release", "version", any_value, "A version");
     parser.setOption("sha256", "sha256", any_value, "Expected digest of the file");
     parser.setOption("size", "bytes", any_value, "Expected size of the file");
 

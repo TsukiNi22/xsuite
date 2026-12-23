@@ -67,7 +67,7 @@ static xsuite::status::AppView present(const xsuite::catalog::Entry& entry, cons
 // With one file of a bundle
 static xsuite::status::AppView offline(xsuite::status::AppView view, const std::string& file)
 {
-    view.offline = {{file, "/bundle/" + file, std::string(64, 'a'), 10}};
+    view.offline = {{file, "/bundle/files/" + std::string(64, 'a') + "/" + file, std::string(64, 'a'), 10}};
     return view;
 }
 
@@ -215,11 +215,21 @@ TEST_F(PlannerTest, InstallsFromTheFilesOfTheBundle)
 
     EXPECT_TRUE(plan.offline);
     EXPECT_EQ(plan.package, "xnote");
+    EXPECT_EQ(plan.to, "1.2.0");
     ASSERT_EQ(plan.actions.size(), 1u);
-    EXPECT_EQ(plan.actions[0].command, (std::vector<std::string>{"mock", "install-files", "xnote-1.2.0-1.x86_64.rpm"}));
+    EXPECT_TRUE(plan.actions[0].root);
+    EXPECT_EQ(plan.actions[0].command, (std::vector<std::string>{"mock", "install-bundle", "bundle", "xnote", "1.2.0"}));
     ASSERT_EQ(plan.notes.size(), 1u);
     EXPECT_EQ(plan.notes[0].key, "note.bundle");
-    EXPECT_EQ(plan.cleanAfter, plan.folders);
+    EXPECT_TRUE(plan.folders.empty()); // the user prepares no file
+}
+
+TEST_F(PlannerTest, RefusesABundleWithoutAPackagedXsuite)
+{
+    this->_packages.bundles = false;
+
+    EXPECT_THROW((void)this->_planner.install(offline(absent(packaged("xnote")), "xnote-1.2.0-1.x86_64.rpm"), false),
+        utils::exception::ErrorException);
 }
 
 TEST_F(PlannerTest, UpgradesFromTheBundleOnlyTheSamePackage)
@@ -231,7 +241,7 @@ TEST_F(PlannerTest, UpgradesFromTheBundleOnlyTheSamePackage)
     EXPECT_TRUE(same.offline);
     ASSERT_EQ(same.actions.size(), 2u);
     EXPECT_EQ(same.actions[0].command[1], "keep");
-    EXPECT_EQ(same.actions[1].command[1], "install-files");
+    EXPECT_EQ(same.actions[1].command[1], "install-bundle");
     EXPECT_FALSE(other.offline);
     EXPECT_EQ(other.actions.back().command[1], "upgrade");
 }

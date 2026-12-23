@@ -26,7 +26,9 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                       // _cold, _nodiscard
     #include "../../core/source/IPackageManager.hpp" // xsuite::source::IPackageManager, Runner
+    #include "root.hpp"                              // xsuite::platform::is_root_controlled
     #include <x/app/paths/Paths.hpp>                 // x::app::executable_path
+    #include <functional>                            // std::function
     #include <filesystem>                            // std::filesystem::path
     #include <optional>                              // std::optional
     #include <cstdint>                               // std::uint64_t
@@ -55,7 +57,8 @@ class PackageManager final: public xsuite::source::IPackageManager {
         xsuite::platform::PackageTool _tool;
         xsuite::source::Runner _runner;
         std::filesystem::path _cache; // files pacman keeps of what it installed
-        std::filesystem::path _program; // xsuite, which checks the files it copies
+        std::filesystem::path _program; // xsuite, run with root for the files the user can change
+        std::function<bool(const std::filesystem::path&)> _trusted; // only root writes it
 
     public:
         // ---------- Pre-Function -------- //
@@ -70,14 +73,15 @@ class PackageManager final: public xsuite::source::IPackageManager {
             const std::filesystem::path& folder) const override;
         _nodiscard xsuite::source::Actions restore(const std::string& current, const std::string& package,
             const std::string& version, const std::filesystem::path& folder) const override;
-        _nodiscard xsuite::source::Actions installFiles(const std::vector<x::suite::Asset>& files,
-            const std::filesystem::path& folder) const override;
+        _nodiscard xsuite::source::Actions installBundle(const std::filesystem::path& bundle, const std::string& app,
+            const std::string& version) const override;
 
         // ---------- Constructor --------- //
         explicit PackageManager(const xsuite::platform::PackageTool tool = xsuite::platform::detect_package_tool(),
             xsuite::source::Runner runner = xsuite::platform::system_runner(),
             std::filesystem::path cache = "/var/cache/pacman/pkg",
-            std::filesystem::path program = x::app::executable_path());
+            std::filesystem::path program = x::app::executable_path(),
+            std::function<bool(const std::filesystem::path&)> trusted = xsuite::platform::is_root_controlled);
 };
 
 } // namespace end

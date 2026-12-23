@@ -88,6 +88,21 @@ TEST_F(InstallerTest, StopsAtAFailureAndCleansTheHalfBuild)
     EXPECT_FALSE(this->_records.built("xnote").has_value());
 }
 
+TEST_F(InstallerTest, SaysTheLastLineOfTheProgramWhichFailed)
+{
+    const xsuite::install::Executor talking = [](const xsuite::source::Action&, const x::app::OutputLine&) {
+        x::app::PrivilegedResult result;
+
+        result.code = 1;
+        result.output = "reading\nxsuite: the file is not signed\n\n";
+        return result;
+    };
+    const xsuite::install::Outcome outcome = this->_installer.apply(this->plan({"a"}), talking);
+
+    EXPECT_NE(outcome.message.find(": xsuite: the file is not signed"), std::string::npos);
+    EXPECT_EQ(outcome.message.find("reading"), std::string::npos);
+}
+
 TEST_F(InstallerTest, ToldWhenTheRightsAreRefused)
 {
     EXPECT_TRUE(this->_installer.apply(this->plan({"refused"}), this->executor()).refused);

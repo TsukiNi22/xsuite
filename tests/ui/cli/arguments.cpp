@@ -145,3 +145,13 @@ TEST(Arguments, ReadsTheCommandsOnTheBundle)
     EXPECT_EQ(read({"bundle", "forget"}).command, "bundle-forget");
     EXPECT_THROW((void)read({"bundle", "use"}), utils::exception::ErrorException);
 }
+
+TEST(Arguments, ReadsTheCommandsOfRoot)
+{
+    const xsuite::cli::Arguments install = read({"root", "install", "/media/usb", "xnote", "1.2.0"});
+
+    EXPECT_EQ(install.command, "root-install");
+    EXPECT_EQ(install.targets, (std::vector<std::string>{"/media/usb", "xnote", "1.2.0"}));
+    EXPECT_EQ(read({"root", "restore", "kept", "xnote-pre", "xnote", "1.0.0-1"}).command, "root-restore");
+    EXPECT_THROW((void)read({"root", "install", "usb"}), utils::exception::ErrorException);
+}

@@ -26,6 +26,7 @@ File Description:
 #include "xsuite/ui/cli/catalog_commands.hpp"
 #include "xsuite/ui/cli/bundle_commands.hpp"
 #include "xsuite/ui/cli/policy_commands.hpp"
+#include "xsuite/ui/cli/root_commands.hpp"
 #include "xsuite/ui/cli/app_commands.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
 #include "xsuite/ui/web/session.hpp"
@@ -97,6 +98,7 @@ void xsuite::cli::Cli::run(void)
     else if (command == "catalog-build") this->_exit = xsuite::cli::run_catalog_build(this->_arguments, std::cout, std::cerr);
     else if (command == "catalog-verify") this->_exit = xsuite::cli::run_catalog_verify(this->_arguments, std::cout);
     else if (command == "asset-fetch") this->_exit = xsuite::cli::run_asset_fetch(this->_arguments, std::cerr);
+    else if (command.starts_with("root-")) this->_exit = xsuite::cli::run_root(this->_arguments, std::cout, std::cerr);
     // It reads the computer again at each round
     else if (command == "agent-watch") this->_exit = xsuite::ui::watch_agent(x::app::Paths{"xsuite"}.data(), std::cout, std::cerr);
     else this->runApp_();

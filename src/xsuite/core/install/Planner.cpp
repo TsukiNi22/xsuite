@@ -168,16 +168,15 @@ std::string xsuite::install::Planner::bundled_(const xsuite::status::AppView& vi
 void xsuite::install::Planner::offline_(xsuite::install::Plan& plan, const xsuite::status::AppView& view) const
 {
     const xsuite::catalog::Release* release = xsuite::catalog::latest_release(view.entry, view.channel);
-    const std::filesystem::path work = this->_data / "build" / plan.app;
-
     if (release == nullptr) refuse(plan.app + " has no release of this channel");
     if (!xsuite::source::is_version_text(release->version)) refuse("not a version: " + release->version);
     plan.package = this->bundled_(view);
     plan.to = release->version;
-    plan.cleanBefore = {work};
-    plan.folders = {work};
-    plan.cleanAfter.push_back(work);
-    plan.actions = this->_packages.installFiles(view.offline, work);
+    // Absolute: root may not run in the same folder
+    plan.actions = this->_packages.installBundle(std::filesystem::absolute(xsuite::bundle::folder_of(view.offline.front())),
+        plan.app, release->version);
+    if (plan.actions.empty())
+        refuse("installing " + plan.app + " from a bundle needs the xsuite of a package: this one is a file the user can change");
     plan.offline = true;
     plan.notes.push_back({"note.bundle", ""});
 }
@@ -251,7 +250,6 @@ xsuite::install::Plan xsuite::install::Planner::update(const xsuite::status::App
 
         this->offline_(plan, view);
         plan.actions.insert(plan.actions.begin(), kept_actions.begin(), kept_actions.end());
-        plan.folders.push_back(kept);
     } else append(plan.actions, plan.package == installed.package ? this->_packages.upgrade(plan.package)
         : this->_packages.replace(installed.package, plan.package));
     if (this->_packages.name() == "pacman") plan.notes.push_back({"note.pacman", ""});

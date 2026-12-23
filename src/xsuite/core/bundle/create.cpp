@@ -104,6 +104,8 @@ static bool is_wanted(const Choice& choice, const xsuite::bundle::Request& reque
 // How to install the hub from the folder, on a computer without network
 static std::string notice(const std::vector<Choice>& list, const xsuite::bundle::Target target)
 {
+    const std::string unsigned_note = "Nothing checks a signature of these files: only use a bundle you made or trust.\n"
+        "Run in this folder:\n\n";
     std::string files;
     std::string text = "Offline bundle of xsuite for " + xsuite::bundle::target_name(target) + ".\n\n";
 
@@ -114,9 +116,11 @@ static std::string notice(const std::vector<Choice>& list, const xsuite::bundle:
     }
     if (files.empty()) return text + "No package of xsuite in this bundle.\n";
     switch (target) {
-        case xsuite::bundle::Target::Dnf:    text += "Run in this folder:\n\n    sudo dnf install" + files + "\n"; break;
-        case xsuite::bundle::Target::Apt:    text += "Run in this folder:\n\n    sudo apt-get install" + files + "\n"; break;
-        case xsuite::bundle::Target::Pacman: text += "Run in this folder:\n\n    sudo pacman -U" + files + "\n"; break;
+        case xsuite::bundle::Target::Dnf:
+            text += "Run in this folder (an unsigned package is refused):\n\n    sudo dnf install --setopt=localpkg_gpgcheck=1" + files + "\n";
+            break;
+        case xsuite::bundle::Target::Apt:    text += unsigned_note + "    sudo apt-get install" + files + "\n"; break;
+        case xsuite::bundle::Target::Pacman: text += unsigned_note + "    sudo pacman -U" + files + "\n"; break;
         case xsuite::bundle::Target::Android: return text + "These files go in the assets of the Android application.\n";
         default:                             text += "Unpack these archives, then run xsuite.exe:\n\n   " + files + "\n"; break;
     }

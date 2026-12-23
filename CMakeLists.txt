@@ -80,6 +80,7 @@ set(SRC_SHARED
     ## Core (sub-part: install)
     src/xsuite/core/install/Records.cpp
     src/xsuite/core/install/Planner.cpp
+    src/xsuite/core/install/root.cpp
     src/xsuite/core/install/executor.cpp
     src/xsuite/core/install/Installer.cpp
     src/xsuite/core/install/launch.cpp
@@ -124,6 +125,7 @@ set(SRC_SHARED
     src/xsuite/ui/cli/app_commands.cpp
     src/xsuite/ui/cli/bundle_commands.cpp
     src/xsuite/ui/cli/policy_commands.cpp
+    src/xsuite/ui/cli/root_commands.cpp
     src/xsuite/ui/cli/arguments.cpp
     src/xsuite/ui/cli/Cli.cpp
 
@@ -141,6 +143,7 @@ if(WIN32)
         src/xsuite/platform/windows/runtime.cpp
         src/xsuite/platform/windows/desktop.cpp
         src/xsuite/platform/windows/launch.cpp
+        src/xsuite/platform/windows/root.cpp
     )
     list(APPEND SRC cmake/windows/xsuite.rc) # application manifest: UTF-8
 else()
@@ -151,6 +154,7 @@ else()
         src/xsuite/platform/linux/runtime.cpp
         src/xsuite/platform/linux/desktop.cpp
         src/xsuite/platform/linux/launch.cpp
+        src/xsuite/platform/linux/root.cpp
     )
 endif()
 

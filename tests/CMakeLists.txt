@@ -42,6 +42,7 @@ set(SRC
     core/install/Installer.cpp
     core/install/launch.cpp
     core/install/executor.cpp
+    core/install/root.cpp
 
     # Core (sub-part: source)
     core/source/names.cpp
@@ -78,6 +79,7 @@ if(NOT WIN32)
         platform/linux/PackageManager.cpp
         platform/linux/Scheduler.cpp
         platform/linux/runtime.cpp
+        platform/linux/root.cpp
     )
 endif()
 

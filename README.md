@@ -30,7 +30,7 @@ Installs, updates and launches the xsuite applications from one place.
 - **Status:** version, running state, service, errors, size on disk
 - **Front-ends:** command line, terminal, Qt window, local web page, Android
 - **Offline:** a bundle folder installs without network
-- **Safe:** checked downloads, commands shown before they run
+- **Safe:** commands shown first, root installs only signed or checked files
 
 ## Dependencies
 > [!CAUTION]

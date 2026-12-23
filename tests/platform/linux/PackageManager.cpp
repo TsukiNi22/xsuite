@@ -103,17 +103,38 @@ TEST(PackageManager, KeepsTheCurrentVersionWithoutRoot)
     EXPECT_TRUE(quiet(xsuite::platform::PackageTool::Apt, "cache").keep("xnote", "1.0.0-1", "kept").empty());
 }
 
-TEST(PackageManager, ChecksTheSignatureOfAKeptFile)
+// `trusted`: what is told of the program of xsuite, that only root writes it
+static xsuite::platform::PackageManager installed_xsuite(const xsuite::platform::PackageTool tool, const bool trusted)
+{
+    return xsuite::platform::PackageManager(tool,
+        [](const std::string&, const std::vector<std::string>&) {return x::app::CommandResult{};}, "cache", "/usr/bin/xsuite",
+        [trusted](const std::filesystem::path&) {return trusted;});
+}
+
+TEST(PackageManager, LeavesAKeptFileToTheRootSide)
 {
     const x::testkit::Sandbox sandbox;
 
     std::ofstream(sandbox.path("xnote-1.0.0-1.x86_64.rpm")) << "rpm";
-    const xsuite::source::Actions restore = quiet(xsuite::platform::PackageTool::Dnf, "cache")
+    const xsuite::source::Actions restore = installed_xsuite(xsuite::platform::PackageTool::Dnf, true)
         .restore("xnote", "xnote", "1.0.0-1", sandbox.path());
 
     ASSERT_EQ(restore.size(), 1u);
-    EXPECT_EQ(restore[0].command, (std::vector<std::string>{"dnf", "downgrade", "-y", "--setopt=localpkg_gpgcheck=1",
-        sandbox.path("xnote-1.0.0-1.x86_64.rpm").string()}));
+    EXPECT_TRUE(restore[0].root);
+    EXPECT_EQ(restore[0].command, (std::vector<std::string>{"/usr/bin/xsuite", "root", "restore",
+        sandbox.path().string(), "xnote", "xnote", "1.0.0-1"}));
+}
+
+TEST(PackageManager, GoesBackWithTheRepositoriesOnlyWhenXsuiteCanBeChanged)
+{
+    const x::testkit::Sandbox sandbox;
+
+    std::ofstream(sandbox.path("xnote-1.0.0-1.x86_64.rpm")) << "rpm";
+    const xsuite::source::Actions restore = installed_xsuite(xsuite::platform::PackageTool::Dnf, false)
+        .restore("xnote", "xnote", "1.0.0-1", sandbox.path());
+
+    ASSERT_EQ(restore.size(), 1u);
+    EXPECT_EQ(restore[0].command, (std::vector<std::string>{"dnf", "downgrade", "-y", "xnote-1.0.0-1"}));
 }
 
 TEST(PackageManager, RestoresFromTheCacheOfPacmanOnly)
@@ -155,20 +176,19 @@ TEST(PackageManager, KnowsNoSizeWithoutAnAnswer)
     EXPECT_FALSE(fake(xsuite::platform::PackageTool::None, 0, "1", programs).size("xnote").has_value());
 }
 
-TEST(PackageManager, InstallsCheckedCopiesOfTheBundleFiles)
+TEST(PackageManager, HandsABundleToTheRootSideOfXsuite)
 {
-    const xsuite::platform::PackageManager dnf(xsuite::platform::PackageTool::Dnf,
-        [](const std::string&, const std::vector<std::string>&) {return x::app::CommandResult{};}, "cache", "xsuite");
-    const std::vector<x::suite::Asset> files = {{"xnote.rpm", "/bundle/xnote.rpm", std::string(64, 'a'), 10}};
-    const xsuite::source::Actions actions = dnf.installFiles(files, "work");
-    const std::string copy = (std::filesystem::path("work") / "xnote.rpm").string();
+    const xsuite::source::Actions actions = installed_xsuite(xsuite::platform::PackageTool::Apt, true)
+        .installBundle("/media/usb", "xnote", "1.2.0");
 
-    ASSERT_EQ(actions.size(), 2u);
-    EXPECT_FALSE(actions[0].root);
-    EXPECT_EQ(actions[0].command, (std::vector<std::string>{"xsuite", "asset", "fetch", "/bundle/xnote.rpm",
-        std::string(64, 'a'), "10", copy}));
-    EXPECT_TRUE(actions[1].root);
-    EXPECT_EQ(actions[1].command, (std::vector<std::string>{"dnf", "install", "-y", copy}));
-    EXPECT_TRUE(dnf.installFiles({}, "work").empty());
-    EXPECT_TRUE(quiet(xsuite::platform::PackageTool::None, "cache").installFiles(files, "work").empty());
+    ASSERT_EQ(actions.size(), 1u);
+    EXPECT_TRUE(actions[0].root);
+    EXPECT_EQ(actions[0].command,
+        (std::vector<std::string>{"/usr/bin/xsuite", "root", "install", "/media/usb", "xnote", "1.2.0"}));
+}
+
+TEST(PackageManager, InstallsNoBundleWithoutATrustedXsuiteAndATool)
+{
+    EXPECT_TRUE(installed_xsuite(xsuite::platform::PackageTool::Dnf, false).installBundle("/media/usb", "xnote", "1.2.0").empty());
+    EXPECT_TRUE(installed_xsuite(xsuite::platform::PackageTool::None, true).installBundle("/media/usb", "xnote", "1.2.0").empty());
 }

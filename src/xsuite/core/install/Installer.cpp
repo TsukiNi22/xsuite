@@ -25,6 +25,7 @@ File Description:
 #include <x/app/service/InstanceLock.hpp>
 #include <system_error>
 #include <filesystem>
+#include <cstddef>
 #include <string>
 
 static bool is_inside(const std::filesystem::path& folder, const std::filesystem::path& path)
@@ -32,6 +33,19 @@ static bool is_inside(const std::filesystem::path& folder, const std::filesystem
     const std::filesystem::path relative = path.lexically_normal().lexically_relative(folder.lexically_normal());
 
     return !relative.empty() && relative != "." && *relative.begin() != "..";
+}
+
+// The last line with something in it, what a program says before it gives up
+static std::string last_line(const std::string& output)
+{
+    const std::size_t end = output.find_last_not_of("\r\n ");
+
+    if (end == std::string::npos) return "";
+
+    const std::size_t before = output.find_last_of("\r\n", end);
+    const std::size_t start = before == std::string::npos ? 0 : before + 1;
+
+    return output.substr(start, end - start + 1);
 }
 
 static std::string operation_name(const xsuite::install::Operation operation)
@@ -87,6 +101,7 @@ xsuite::install::Outcome xsuite::install::Installer::run_(const xsuite::install:
         outcome.refused = result.refused;
         outcome.message = result.refused ? "the rights were refused"
             : "failed (exit " + std::to_string(result.code) + "): " + action.command.front();
+        if (const std::string reason = last_line(result.output); !reason.empty()) outcome.message += ": " + reason;
         (void)this->clean_(plan.cleanBefore); // no half built version is left
         return outcome;
     }

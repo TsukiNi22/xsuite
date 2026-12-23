@@ -43,6 +43,7 @@ class MockPackageManager final: public xsuite::source::IPackageManager {
         std::map<std::string, std::uint64_t> sizes; // <package, bytes>
         bool restorable = true; // false: no version can be found again
         bool assets = false; // true: the applications are archives of their releases, like on Windows
+        bool bundles = true; // false: nothing installs a bundle with root, like from a build
 
         // ------------ Function ---------- //
         _nodiscard std::string name(void) const override {return "dnf";};
@@ -63,8 +64,8 @@ class MockPackageManager final: public xsuite::source::IPackageManager {
         _nodiscard xsuite::source::Actions restore(const std::string&, const std::string& package, const std::string& version, const std::filesystem::path&) const override
             {return this->restorable ? xsuite::source::Actions{{{"mock", "restore", package, version}, true, false}} : xsuite::source::Actions{};};
         _nodiscard bool fromAssets(void) const override {return this->assets;};
-        _nodiscard xsuite::source::Actions installFiles(const std::vector<x::suite::Asset>& files, const std::filesystem::path&) const override
-            {return files.empty() ? xsuite::source::Actions{} : xsuite::source::Actions{{{"mock", "install-files", files.front().name}, true, false}};};
+        _nodiscard xsuite::source::Actions installBundle(const std::filesystem::path& bundle, const std::string& app, const std::string& version) const override
+            {return this->bundles ? xsuite::source::Actions{{{"mock", "install-bundle", bundle.filename().string(), app, version}, true, false}} : xsuite::source::Actions{};};
         _nodiscard xsuite::source::Actions unpack(const x::suite::Asset& asset, const std::filesystem::path& archive,
             const std::filesystem::path& folder) const override
             {return {{{"mock", "unpack", asset.name, archive.string(), folder.string()}, false, false}};};
