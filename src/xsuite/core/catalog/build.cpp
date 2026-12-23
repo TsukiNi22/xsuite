@@ -23,12 +23,12 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/core/catalog/catalog.hpp"
 #include "xsuite/core/catalog/github.hpp"
-#include "xsuite/core/catalog/signed.hpp"
 #include "xsuite/core/catalog/build.hpp"
 #include <x/suite/manifest/Manifest.hpp>
+#include <x/app/settings/Document.hpp>
 #include <x/suite/status/version.hpp>
+#include <x/suite/update/update.hpp>
 #include <x/suite/update/feed.hpp>
-#include <x/app/paths/files.hpp>
 #include <string_view>
 #include <filesystem>
 #include <algorithm>
@@ -52,11 +52,9 @@ static std::optional<x::suite::Manifest> manifest_of(const xsuite::catalog::Repo
 {
     const std::string url = "https://raw.githubusercontent.com/" + repository.owner + "/" + repository.name + "/HEAD/xsuite.toml";
     const std::optional<std::string> content = fetch(url, MANIFEST_LIMIT);
-    std::filesystem::path file = options.work / (repository.name + ".toml");
+    const std::filesystem::path file = options.fallback / (repository.name + ".toml");
 
-    if (content.has_value()) x::app::write_file(file, *content);
-    else {
-        file = options.fallback / (repository.name + ".toml");
+    if (!content.has_value()) {
         if (options.fallback.empty() || !std::filesystem::exists(file)) {
             problems.push_back(repository.name + ": no xsuite.toml");
             return std::nullopt;
@@ -65,7 +63,9 @@ static std::optional<x::suite::Manifest> manifest_of(const xsuite::catalog::Repo
     }
 
     try {
-        x::suite::Manifest manifest = x::suite::load_manifest(file);
+        x::suite::Manifest manifest = content.has_value()
+            ? x::suite::read_manifest(x::app::parse_toml(*content, repository.name + "/xsuite.toml"))
+            : x::suite::load_manifest(file);
         // A repository speaks for itself only
         if (manifest.repo == repository_url(repository)) return manifest;
         problems.push_back(repository.name + ": the manifest names another repository");
@@ -95,7 +95,7 @@ static std::optional<x::suite::Feed> feed_of(const x::app::Value& release, const
     const std::string url = asset_url(release, "updates.json");
 
     if (url.empty()) return std::nullopt;
-    return x::suite::read_feed(xsuite::catalog::fetch_signed(url, {key}, fetch, FEED_LIMIT).content);
+    return x::suite::read_feed(x::suite::fetch_signed(url, {key}, fetch, FEED_LIMIT).content);
 }
 
 static void add_assets(xsuite::catalog::Release& release, const x::app::Value& values, const x::suite::Manifest& manifest)

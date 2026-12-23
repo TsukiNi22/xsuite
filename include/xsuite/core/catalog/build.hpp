@@ -49,7 +49,6 @@ struct BuildSources {
 
 struct RefreshOptions {
     std::filesystem::path fallback; // manifests used for the repositories which have none yet
-    std::filesystem::path work; // folder of the temporary files
     std::string key; // public key of the release feeds, PEM
     std::int64_t now = 0; // unix time, seconds
     std::int64_t lifetime = 30 * 24 * 3600; // seconds before the catalog expires

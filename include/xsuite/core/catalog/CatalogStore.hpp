@@ -26,7 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>              // _cold, _nodiscard
     #include "CatalogType.hpp"              // xsuite::catalog::Catalog
-    #include "signed.hpp"                   // xsuite::catalog::Signed
+    #include "signed.hpp"                   // x::suite::SignedDocument, xsuite::catalog::read_signed
     #include <x/suite/update/fetch.hpp>     // x::suite::Fetch
     #include <functional>                   // std::function
     #include <filesystem>                   // std::filesystem::path
@@ -77,7 +77,7 @@ class CatalogStore {
         // ---------- Pre-Function -------- //
         _nodiscard std::vector<std::string> keys_(const xsuite::catalog::Source& source) const; // built in, then announced
         void refresh_(const xsuite::catalog::Source& source);
-        _nodiscard xsuite::catalog::Signed cached_(const xsuite::catalog::Source& source) const; // verified again
+        _nodiscard x::suite::SignedDocument cached_(const xsuite::catalog::Source& source) const; // verified again
         // The one of the bundle for the built-in source, nullopt: no bundle or not this source
         _nodiscard std::optional<xsuite::catalog::Catalog> bundled_(const xsuite::catalog::Source& source) const;
         // The most recent of the kept and the bundled ones
@@ -90,8 +90,8 @@ class CatalogStore {
         std::vector<std::string> refresh(void); // every source, returns the problems
         _nodiscard xsuite::catalog::Loaded load(void) const; // from the cache, no network
         _nodiscard std::int64_t fetchedAt(void) const; // last refresh of the built-in source, 0: never
-        _nodiscard xsuite::catalog::Signed document(void) const; // fetched one of the built-in source, verified
-        _nodiscard bool trusts(const xsuite::catalog::Signed& document) const; // signed for the built-in source
+        _nodiscard x::suite::SignedDocument document(void) const; // fetched one of the built-in source, verified
+        _nodiscard bool trusts(const x::suite::SignedDocument& document) const; // signed for the built-in source
 
         // ---------- Constructor --------- //
         CatalogStore(std::filesystem::path folder, std::vector<xsuite::catalog::Source> sources,

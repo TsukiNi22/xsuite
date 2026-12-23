@@ -129,7 +129,7 @@ static xsuite::catalog::Catalog bundle_catalog(const xsuite::install::RootHost& 
     (void)taken(host, bundle / xsuite::catalog::DOCUMENT_FILE, folder, xsuite::catalog::DOCUMENT_FILE, XSUITE_CATALOG_LIMIT);
     (void)taken(host, bundle / xsuite::catalog::SIGNATURE_FILE, folder, xsuite::catalog::SIGNATURE_FILE, SIGNATURE_LIMIT);
 
-    const std::optional<xsuite::catalog::Signed> document = xsuite::catalog::read_signed(folder, XSUITE_CATALOG_LIMIT);
+    const std::optional<x::suite::SignedDocument> document = xsuite::catalog::read_signed(folder, XSUITE_CATALOG_LIMIT);
 
     if (!document || !xsuite::catalog::signed_by(*document, {host.key}))
         refuse("the catalog of the bundle is not signed by xsuite: nothing installed");

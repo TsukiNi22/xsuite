@@ -33,7 +33,6 @@ File Description:
 #include <x/app/settings/Document.hpp>
 #include <x/suite/update/key.hpp>
 #include <x/app/paths/files.hpp>
-#include <x/app/system.hpp>
 #include <filesystem>
 #include <optional>
 #include <cstdlib>
@@ -105,15 +104,11 @@ int xsuite::cli::run_catalog_refresh(const xsuite::cli::Arguments& arguments, st
     xsuite::catalog::RefreshOptions options;
 
     options.fallback = xsuite::cli::flag_value(arguments, "fallback", "");
-    // Of this process only: nothing of the user is removed with it
-    options.work = file.parent_path() / (".work-" + std::to_string(x::app::process_id()));
     options.key = key_of(arguments, "key", std::string(x::suite::UPDATE_PUBLIC_KEY));
     options.now = xsuite::catalog::system_clock()();
-    x::app::make_private_folder(options.work);
 
     const xsuite::catalog::RefreshResult result = xsuite::catalog::refresh_catalog(sources, previous,
         xsuite::catalog::github_fetch(token_of_environment()), options);
-    std::filesystem::remove_all(options.work);
 
     for (const std::string& problem: result.problems)
         err << "warning: " << problem << std::endl;

@@ -127,7 +127,7 @@ static std::string notice(const std::vector<Choice>& list, const xsuite::bundle:
     return text + "\nThen:\n\n    xsuite bundle use <this folder>\n";
 }
 
-xsuite::bundle::Report xsuite::bundle::create(const std::filesystem::path& folder, const xsuite::catalog::Signed& document,
+xsuite::bundle::Report xsuite::bundle::create(const std::filesystem::path& folder, const x::suite::SignedDocument& document,
     const xsuite::catalog::Catalog& catalog, const xsuite::bundle::Request& request, const x::suite::Download& download)
 {
     const std::vector<Choice> list = choices(catalog, request);

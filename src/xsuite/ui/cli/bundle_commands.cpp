@@ -115,7 +115,7 @@ static int create_bundle(xsuite::ui::Context& context, const xsuite::cli::Argume
     // Without network the kept catalog still does, while it is in date
     xsuite::cli::print_problems(context.hub().refresh(), streams.err);
 
-    const xsuite::catalog::Signed document = context.hub().document();
+    const x::suite::SignedDocument document = context.hub().document();
     const xsuite::catalog::Catalog catalog = xsuite::catalog::read_catalog(document.content);
 
     if (catalog.expires <= xsuite::catalog::system_clock()())
@@ -134,7 +134,7 @@ static int create_bundle(xsuite::ui::Context& context, const xsuite::cli::Argume
 static int use_bundle(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments, const xsuite::cli::Streams& streams)
 {
     const std::filesystem::path folder = std::filesystem::absolute(arguments.targets.at(0));
-    const std::optional<xsuite::catalog::Signed> document = xsuite::catalog::read_signed(folder, CATALOG_SIZE);
+    const std::optional<x::suite::SignedDocument> document = xsuite::catalog::read_signed(folder, CATALOG_SIZE);
 
     if (!document)
         throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no bundle in " + folder.string());

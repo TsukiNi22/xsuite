@@ -26,6 +26,7 @@ File Description:
 #include "xsuite/core/bundle/files.hpp"
 #include "xsuite/core/source/names.hpp"
 #include "xsuite/core/source/build.hpp"
+#include <x/suite/text.hpp>
 #include <system_error>
 #include <filesystem>
 #include <algorithm>
@@ -137,7 +138,7 @@ void xsuite::install::Planner::asset_(xsuite::install::Plan& plan, const xsuite:
 
     if (release == nullptr) refuse(plan.app + " has no release of this channel");
     // A file name of the manifest, written in the work folder
-    if (name.find_first_of("/\\:") != std::string::npos || !name.ends_with(".zip"))
+    if (!x::suite::is_file_name(name) || !name.ends_with(".zip"))
         refuse(plan.app + " has no Windows archive (.zip) to install");
     if (!xsuite::source::is_version_text(release->version)) refuse("not a version: " + release->version);
 

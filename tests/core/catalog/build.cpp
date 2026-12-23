@@ -77,7 +77,6 @@ class BuildTest: public ::testing::Test {
             xsuite::catalog::RefreshOptions options;
 
             options.fallback = this->_sandbox.path("fallback");
-            options.work = this->_sandbox.path("work");
             options.key = this->_server.publicKey();
             options.now = now;
             options.lifetime = 100;

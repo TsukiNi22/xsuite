@@ -73,9 +73,9 @@ class Hub {
 
         // ------------ Function ---------- //
         /* getter */
-        _nodiscard inline const xsuite::catalog::Loaded& catalog(void) const         {return this->_loaded;};
-        _nodiscard inline xsuite::catalog::Signed document(void) const               {return this->_store.document();};
-        _nodiscard inline bool trusts(const xsuite::catalog::Signed& document) const {return this->_store.trusts(document);};
+        _nodiscard inline const xsuite::catalog::Loaded& catalog(void) const          {return this->_loaded;};
+        _nodiscard inline x::suite::SignedDocument document(void) const               {return this->_store.document();};
+        _nodiscard inline bool trusts(const x::suite::SignedDocument& document) const {return this->_store.trusts(document);};
 
         // ---------- Constructor --------- //
         Hub(xsuite::settings::Settings& settings, xsuite::catalog::CatalogStore store,

@@ -73,7 +73,7 @@ std::vector<std::string> xsuite::catalog::CatalogStore::keys_(const xsuite::cata
 void xsuite::catalog::CatalogStore::refresh_(const xsuite::catalog::Source& source)
 {
     const std::filesystem::path folder = this->folder_(source);
-    const xsuite::catalog::Signed document = xsuite::catalog::fetch_signed(source.url, this->keys_(source), this->_fetch, XSUITE_CATALOG_LIMIT);
+    const x::suite::SignedDocument document = x::suite::fetch_signed(source.url, this->keys_(source), this->_fetch, XSUITE_CATALOG_LIMIT);
     const xsuite::catalog::Catalog catalog = xsuite::catalog::read_catalog(document.content);
 
     // An older catalog, still signed, could be served again to hold an update back
@@ -89,9 +89,9 @@ void xsuite::catalog::CatalogStore::refresh_(const xsuite::catalog::Source& sour
     if (!catalog.nextKey.empty()) x::app::write_file(folder / NEXT_KEY, catalog.nextKey);
 }
 
-xsuite::catalog::Signed xsuite::catalog::CatalogStore::cached_(const xsuite::catalog::Source& source) const
+x::suite::SignedDocument xsuite::catalog::CatalogStore::cached_(const xsuite::catalog::Source& source) const
 {
-    const std::optional<xsuite::catalog::Signed> document = xsuite::catalog::read_signed(this->folder_(source), XSUITE_CATALOG_LIMIT);
+    const std::optional<x::suite::SignedDocument> document = xsuite::catalog::read_signed(this->folder_(source), XSUITE_CATALOG_LIMIT);
 
     if (!document.has_value())
         throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no catalog yet, run 'xsuite refresh'");
@@ -104,7 +104,7 @@ std::optional<xsuite::catalog::Catalog> xsuite::catalog::CatalogStore::bundled_(
 {
     if (this->_bundle.empty() || !source.name.empty()) return std::nullopt;
 
-    const std::optional<xsuite::catalog::Signed> document = xsuite::catalog::read_signed(this->_bundle, XSUITE_CATALOG_LIMIT);
+    const std::optional<x::suite::SignedDocument> document = xsuite::catalog::read_signed(this->_bundle, XSUITE_CATALOG_LIMIT);
 
     if (!document.has_value()) return std::nullopt;
     // Signed like a fetched one: a bundle gives files, no trust
@@ -134,7 +134,7 @@ xsuite::catalog::Catalog xsuite::catalog::CatalogStore::newest_(const xsuite::ca
     return std::move(*bundle);
 }
 
-xsuite::catalog::Signed xsuite::catalog::CatalogStore::document(void) const
+x::suite::SignedDocument xsuite::catalog::CatalogStore::document(void) const
 {
     for (const xsuite::catalog::Source& source: this->_sources) {
         if (source.name.empty()) return this->cached_(source);
@@ -142,7 +142,7 @@ xsuite::catalog::Signed xsuite::catalog::CatalogStore::document(void) const
     throw utils::exception::ErrorException(utils::exception::InternalCode::Read, "no built-in source");
 }
 
-bool xsuite::catalog::CatalogStore::trusts(const xsuite::catalog::Signed& document) const
+bool xsuite::catalog::CatalogStore::trusts(const x::suite::SignedDocument& document) const
 {
     for (const xsuite::catalog::Source& source: this->_sources) {
         if (source.name.empty()) return xsuite::catalog::signed_by(document, this->keys_(source));

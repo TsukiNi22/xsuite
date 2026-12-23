@@ -24,7 +24,7 @@ File Description:
     /* INCLUDE */
 
     #include "../catalog/CatalogType.hpp"  // xsuite::catalog::Catalog
-    #include "../catalog/signed.hpp"       // xsuite::catalog::Signed
+    #include "../catalog/signed.hpp"       // x::suite::SignedDocument, xsuite::catalog::read_signed
     #include "BundleType.hpp"              // xsuite::bundle::Request, Report
     #include <x/suite/update/fetch.hpp>    // x::suite::Download
     #include <filesystem>                  // std::filesystem::path
@@ -40,7 +40,7 @@ namespace xsuite::bundle { // namespace start
  * Throws InvalidArgument (folder holding something else, application without file for this target),
  * Read, Encryption and Write as x::suite::download_asset
 */
-xsuite::bundle::Report create(const std::filesystem::path& folder, const xsuite::catalog::Signed& document,
+xsuite::bundle::Report create(const std::filesystem::path& folder, const x::suite::SignedDocument& document,
     const xsuite::catalog::Catalog& catalog, const xsuite::bundle::Request& request, const x::suite::Download& download);
 
 } // namespace end

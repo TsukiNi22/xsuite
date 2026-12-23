@@ -37,7 +37,7 @@ class CreateTest: public ::testing::Test {
         x::testkit::Sandbox _sandbox;
         x::testkit::FakeFeed _server;
         xsuite::catalog::Catalog _catalog = tests::tools::make_catalog(5);
-        const xsuite::catalog::Signed _document{"the catalog", "the signature"};
+        const x::suite::SignedDocument _document{"the catalog", "the signature"};
 
         // An application of one package, served by the feed
         xsuite::catalog::Entry entry(const std::string& name, const std::string& content)

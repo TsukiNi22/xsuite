@@ -22,11 +22,9 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsuite/core/catalog/github.hpp"
-#include <x/app/process/Command.hpp>
 #include <string_view>
 #include <optional>
 #include <string>
-#include <vector>
 
 static constexpr std::string_view API = "https://api.github.com/";
 
@@ -34,19 +32,15 @@ x::suite::Fetch xsuite::catalog::github_fetch(const std::string& token, const x:
 {
     const x::suite::Fetch plain = x::suite::curl_fetch(options);
 
-    // A token is one word: anything else would add lines to the curl configuration
+    // A token is one word: anything else is not sent
     if (token.empty() || token.find_first_of(" \t\r\n\"\\") != std::string::npos) return plain;
-    return [plain, token, options](const std::string& url, const std::size_t limit) -> std::optional<std::string> {
-        if (!url.starts_with(API)) return plain(url, limit);
 
-        const std::string header = "header = \"Authorization: Bearer " + token + "\"\n";
-        const std::vector<std::string> arguments = {"--silent", "--fail", "--location", "--proto", "=https",
-            "--proto-redir", "=https", "--max-filesize", std::to_string(limit), "--config", "-", url};
-        const x::app::CommandResult result = x::app::run_command(options.curl, arguments,
-            {.input = header, .timeout = options.timeout, .limit = limit, .errors = x::app::ErrorOutput::Dropped});
+    x::suite::CurlOptions authorized = options;
+    authorized.headers.push_back("Authorization: Bearer " + token);
 
-        if (result.code != 0 || result.timedOut || result.truncated) return std::nullopt;
-        return result.output;
+    // The headers go with every address of a fetch: only the one of the API has them
+    return [plain, api = x::suite::curl_fetch(authorized)](const std::string& url, const std::size_t limit) {
+        return url.starts_with(API) ? api(url, limit) : plain(url, limit);
     };
 }
 
