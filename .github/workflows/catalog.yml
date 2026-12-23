@@ -39,7 +39,7 @@ jobs:
       - name: Build xsuite
         run: |
           set -euo pipefail
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Optimized
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Optimized -DXSUITE_GUI=OFF
           cmake --build build --parallel "$(nproc)" --target xsuite
 
       - name: Build and sign the catalog

@@ -23,8 +23,11 @@ jobs:
     if: needs.decide.outputs.ignore == 'false'
     uses: TsukiNi22/libx/.github/workflows/x-unit-tests.yml@v0.6.0
     with:
-      dependencies: libx libx-db libx-as json-devel tomlplusplus-devel openssl-devel gtest-devel openssl curl
-      windows: false
+      dependencies: >-
+        libx libx-db libx-as libx-ui-dev json-devel tomlplusplus-devel openssl-devel qt6-qtbase-devel
+        gtest-devel openssl curl
+      mingw-dependencies: >-
+        mingw64-libx mingw64-libx-db json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3
 
   packages:
     needs: [decide, tests]
@@ -33,13 +36,67 @@ jobs:
     with:
       stable: ${{ needs.decide.outputs.stable }}
       stable-option: XSUITE_STABLE_RELEASE
-      dependencies: libx json-devel tomlplusplus-devel openssl-devel
+      dependencies: libx libx-ui-dev json-devel tomlplusplus-devel openssl-devel qt6-qtbase-devel
       packages: xsuite
-      windows: false
+      mingw-packages: mingw64-xsuite
+      mingw-dependencies: >-
+        mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3
+      # The zip the hub installs on Windows (xsuite.toml), with the installer of libx
+      windows-bundle: xsuite.exe build/xsuite-windows-x64.zip LICENSE .libx/ci/scripts/install.ps1
     secrets: inherit
 
+  android:
+    needs: [decide, packages]
+    if: needs.decide.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE: ${{ secrets.XSUITE_ANDROID_KEYSTORE }} # base64 of the keystore (PKCS12), alias xsuite
+      X_KEYSTORE_PASS: ${{ secrets.XSUITE_ANDROID_KEYSTORE_PASS }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the version of the APK counts the commits
+
+      - name: Checkout the Android shell of libx
+        uses: actions/checkout@v5
+        with:
+          repository: TsukiNi22/libx
+          ref: v0.6.0
+          path: .libx
+
+      - name: Test the Java of the application
+        run: bash android/check.sh
+
+      - name: Build the APK
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE" ]; then
+            (umask 077 && base64 -d <<< "$KEYSTORE" > android/release.jks)
+          else
+            unset X_KEYSTORE_PASS # the throwaway key of the builder takes its own
+          fi
+          bash .libx/android/shell/build_apk.sh android/app.conf
+
+      # An APK signed with a throwaway key could not update the installed one: it is not published
+      - name: Keep the signed APK only
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning title=Android::no XSUITE_ANDROID_KEYSTORE secret: this run publishes no APK"
+            rm -f android/build/xsuite.apk
+          fi
+          rm -f android/release.jks
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: compiled-packages-android
+          path: android/build/xsuite.apk
+          if-no-files-found: ignore
+          retention-days: 1
+
   release:
-    needs: packages
+    needs: [packages, android]
     if: github.ref_type == 'tag'
     uses: TsukiNi22/libx/.github/workflows/x-release.yml@v0.6.0
     secrets:
