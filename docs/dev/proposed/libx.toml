@@ -1,0 +1,9 @@
+# Proposed manifest of libx: copy it to the root of its repository as xsuite.toml
+name = "libx"
+summary = "Common C++20 library of the xsuite applications: folders, settings, logs, service, doctor"
+repo = "https://github.com/TsukiNi22/libx"
+docs = "https://tsukini22.github.io/libx/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "libx" }

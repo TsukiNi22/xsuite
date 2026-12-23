@@ -1,4 +1,8 @@
 ## Compilation
+/xsuite
+/xsuite.exe
+/unit_tests
+/unit_tests.exe
 *.o
 *.a
 *.so

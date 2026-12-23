@@ -1,0 +1,30 @@
+set(TARGET unit_tests)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}) # TARGET destination
+
+find_package(GTest REQUIRED)
+
+# Explicit list: get_unregistered_files reports what is missing
+set(SRC
+    # Core (sub-part: catalog)
+    core/catalog/CatalogStore.cpp
+    core/catalog/catalog.cpp
+    core/catalog/signed.cpp
+    core/catalog/build.cpp
+
+    # Ui (sub-part: cli)
+    ui/cli/arguments.cpp
+)
+
+add_executable(${TARGET} ${SRC})
+target_include_directories(${TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(${TARGET} PRIVATE
+    ${PROJECT_NAME}_core
+    x::testkit
+    x::testkit_suite
+    GTest::gtest
+    GTest::gtest_main
+)
+target_compile_options(${TARGET} PRIVATE -g -ggdb3)
+
+include(GoogleTest)
+gtest_discover_tests(${TARGET} DISCOVERY_MODE PRE_TEST)

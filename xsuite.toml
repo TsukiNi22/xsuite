@@ -1,0 +1,13 @@
+# What the xsuite hub knows of this application (docs/dev/XSUITE-TOML.md)
+name = "xsuite"
+summary = "Hub of the xsuite applications: installs, updates and launches them from one place"
+repo = "https://github.com/TsukiNi22/xsuite"
+docs = "https://tsukini22.github.io/xsuite/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "xsuite" }
+
+[status]
+version = "xsuite --version"
+process = "xsuite"

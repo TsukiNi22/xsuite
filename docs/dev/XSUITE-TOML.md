@@ -1,0 +1,98 @@
+# xsuite.toml and the catalog
+
+`xsuite.toml` is the file a repository gives at its root to be shown by the hub. The format is the one of
+libx `suite` (`x::suite::Manifest`): the same reader checks it in the repository, builds the catalog and
+reads the status of the installed application.
+
+## Example
+
+```toml
+name = "xtty"
+summary = "SSH client and terminal sessions that survive disconnects"
+repo = "https://github.com/TsukiNi22/xtty"
+docs = "https://tsukini22.github.io/xtty/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "xtty" }
+windows = { asset = "xtty-windows-x64-setup.exe" }
+android = { asset = "xtty.apk" }
+
+[status]
+version = "xtty --version"
+service = "xtty.service"
+process = "xtty"
+```
+
+## Keys
+
+| Key | Required | Value |
+|-----|----------|-------|
+| `name` | yes | lower case letters, digits, `-`, `_` |
+| `summary` | yes | one line |
+| `repo` | yes | `https` link of this repository |
+| `docs` | no | `https` link |
+| `changelog` | no | file of the repository |
+| `packages.linux.universe` | no | package of [my-universe](https://github.com/TsukiNi22/my-universe) |
+| `packages.windows.asset` | no | file of the GitHub release |
+| `packages.android.asset` | no | file of the GitHub release |
+| `status.version` | no | `"<program> --version"`, the program being `name` or `status.process` |
+| `status.service` | no | `"<name>.service"`, a user unit of systemd |
+| `status.process` | no | program name of the running application |
+
+Unknown keys are ignored. The hub runs no command of a manifest: `status.version` only names the program it
+asks for its version. A library gives no `[status]`. A package or a file is declared once a release really
+ships it.
+
+## Names of the release files
+
+| Target | File |
+|--------|------|
+| Windows installer | `<name>-windows-x64-setup.exe` |
+| Android application | `<name>.apk` |
+| Linux | packages of my-universe: `<name>` (stable), `<name>-pre` (pre-release) |
+
+## Check
+
+```bash
+xsuite manifest check              # ./xsuite.toml
+xsuite manifest check path/to.toml --json
+```
+
+Every problem is listed and the exit code is not 0.
+
+## The catalog
+
+| Part | Where |
+|------|-------|
+| Repositories | `catalog/sources.toml` |
+| Proposed manifests, used while a repository has none | `docs/dev/proposed/<repository>.toml` |
+| Build and signature | `catalog/build.sh`, `.github/workflows/catalog.yml` |
+| Published | `gh-pages` of this repository: `catalog/catalog.json` and `catalog.json.sig` |
+
+The workflow builds it every six hours: manifests, last releases with their checksums and notes, last commit,
+versions of my-universe. A repository that can not be read, or a release list that is missing, stops the
+build: the published catalog stays the previous one.
+
+- A release with a signed `updates.json` (libx `x-release`) gives its own checksums. A wrong signature
+  keeps the release listed, with nothing to install from it.
+- Else the digests of GitHub are used, covered by the signature of the catalog.
+- A manifest must name its own repository.
+
+### Signature
+
+`catalog.json.sig` is the raw Ed25519 signature of `catalog.json`. The private key is the CI secret
+`XSUITE_UPDATE_KEY`, the public one is built in the hub (`x::suite::UPDATE_PUBLIC_KEY`). The hub refuses a
+catalog that is not signed by a key it knows, or older than the one it already has.
+
+```bash
+xsuite catalog verify catalog.json                  # catalog.json.sig beside it
+xsuite catalog verify catalog.json --key public.pem
+```
+
+### Change of key
+
+1. Set the CI variable `XSUITE_NEXT_KEY` to the new public key (PEM): the catalog announces it, the hubs
+   keep it.
+2. Once the hubs had time to refresh, replace the secret `XSUITE_UPDATE_KEY` by the new private key and
+   release xsuite (and libx) with the new public key.

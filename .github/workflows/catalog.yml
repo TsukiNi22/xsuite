@@ -1,0 +1,77 @@
+name: Catalog
+
+# The signed catalog of the hub, published on gh-pages (catalog/): built again every six hours,
+# on demand, and when its sources change
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['catalog/**', 'docs/dev/proposed/**', '.github/workflows/catalog.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/unit-tests:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Install the dependencies
+        run: dnf install -y libx libx-dev json-devel tomlplusplus-devel openssl-devel openssl curl git
+
+      - name: Build xsuite
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Optimized
+          cmake --build build --parallel "$(nproc)" --target xsuite
+
+      - name: Build and sign the catalog
+        env:
+          XSUITE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          XSUITE_UPDATE_KEY: ${{ secrets.XSUITE_UPDATE_KEY }}
+          XSUITE_NEXT_KEY: ${{ vars.XSUITE_NEXT_KEY }}
+        run: bash catalog/build.sh ./xsuite dist/catalog
+
+      - name: Checkout the CI scripts of libx
+        uses: actions/checkout@v5
+        with:
+          repository: TsukiNi22/libx
+          ref: v0.6.0
+          path: .libx
+
+      - name: Checkout gh-pages
+        uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+          path: gh-pages
+          fetch-depth: 1
+
+      # An unsigned catalog is never published: the hub refuses it
+      - name: Publish the catalog
+        run: |
+          set -euo pipefail
+          if [ ! -f dist/catalog/catalog.json.sig ]; then
+            echo "Unsigned catalog: nothing is published."
+            exit 0
+          fi
+          mkdir -p gh-pages/catalog
+          cp dist/catalog/catalog.json dist/catalog/catalog.json.sig gh-pages/catalog/
+          touch gh-pages/.nojekyll
+          bash .libx/ci/scripts/push-pages.sh gh-pages "chore(catalog): update the catalog ($GITHUB_SHA)"

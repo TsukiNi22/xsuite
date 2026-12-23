@@ -1,0 +1,69 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author TsukiNi
+
+File Name:
+##  @file arguments.cpp
+
+File Description:
+##  Unit tests of the commands of the command line
+\**************************************************************/
+
+#define _Attribute
+#define _Arguments
+#define _Exception
+#include <utils/utils.hpp>
+#include "xsuite/ui/cli/arguments.hpp"
+#include <gtest/gtest.h>
+#include <string>
+#include <vector>
+
+static xsuite::cli::Arguments read(std::vector<std::string> words)
+{
+    utils::arguments::ArgParser parser("xsuite", "test");
+
+    xsuite::cli::declare_commands(parser);
+    words.insert(words.begin(), "xsuite");
+    return xsuite::cli::read_arguments(parser.parse(words));
+}
+
+/* ------------------------------- arguments ------------------------------- */
+
+TEST(Arguments, OpensWithoutACommand)
+{
+    EXPECT_EQ(read({}).command, "open");
+    EXPECT_TRUE(read({"--version"}).common.version);
+}
+
+TEST(Arguments, ReadsACommandWithItsValuesAndFlags)
+{
+    const xsuite::cli::Arguments arguments = read({"--json", "manifest", "check", "a.toml"});
+
+    EXPECT_EQ(arguments.command, "manifest-check");
+    EXPECT_EQ(arguments.targets, std::vector<std::string>{"a.toml"});
+    EXPECT_TRUE(arguments.common.json);
+}
+
+TEST(Arguments, ReadsTheValuesOfTheFlags)
+{
+    const xsuite::cli::Arguments arguments = read({"catalog", "build", "--output", "out", "--fallback=proposed"});
+
+    EXPECT_EQ(arguments.command, "catalog-build");
+    EXPECT_EQ(xsuite::cli::flag_value(arguments, "output", "dist"), "out");
+    EXPECT_EQ(xsuite::cli::flag_value(arguments, "fallback", ""), "proposed");
+    EXPECT_EQ(xsuite::cli::flag_value(arguments, "sources", "default"), "default");
+}
+
+TEST(Arguments, RefusesAnIncompleteCommand)
+{
+    EXPECT_THROW((void)read({"catalog", "verify"}), utils::exception::ErrorException);
+    EXPECT_THROW((void)read({"manifest", "check", "--unknown"}), utils::exception::ErrorException);
+}

@@ -1,0 +1,13 @@
+# Proposed manifest of xnote: copy it to the root of its repository as xsuite.toml
+name = "xnote"
+summary = "Local notebook: Notebook, Profiler and Vault in one binary, the data stays on the machine"
+repo = "https://github.com/TsukiNi22/xnote"
+docs = "https://tsukini22.github.io/xnote/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "xnote" }
+
+[status]
+version = "xnote --version"
+process = "xnote"

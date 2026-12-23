@@ -1,0 +1,55 @@
+# Repositories of the catalog, read by `xsuite catalog build` (docs/dev/XSUITE-TOML.md).
+# Each gives its own xsuite.toml; without one, docs/dev/proposed/<name>.toml is used.
+universe = "https://raw.githubusercontent.com/TsukiNi22/my-universe/main/packages.json"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xsuite"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xcluster"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xdesk"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xdraft"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xdump"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xmesh"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xmouse"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xnote"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xscene"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xstyle"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/xtty"
+kind = "app"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/libutils"
+kind = "library"
+
+[[source]]
+repo = "https://github.com/TsukiNi22/libx"
+kind = "library"

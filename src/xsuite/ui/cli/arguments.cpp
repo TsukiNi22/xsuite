@@ -1,0 +1,126 @@
+/**************************************************************\
+
+ ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+ ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+ ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+ ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+
+Edition:
+##  @date 23/12/2026 by @author TsukiNi
+
+File Name:
+##  @file arguments.cpp
+
+File Description:
+##  You know, I don t think there are good or bad descriptions,
+##  for me, life is all about functions...
+\**************************************************************/
+
+#define _Attribute
+#define _Arguments
+#include <utils/utils.hpp>
+#include "xsuite/ui/cli/arguments.hpp"
+#include <x/app/cli/common.hpp>
+#include <optional>
+#include <utility>
+#include <vector>
+#include <string>
+
+// Ids of the words of the commands, apart from the ones of their values
+static const std::string WORD = "word-";
+
+struct Command {
+    std::string id; // of the usage
+    std::string name; // shown by the help
+    std::vector<std::string> words; // literal ones, all mandatory
+    std::vector<std::pair<std::string, bool>> values; // positional id, mandatory
+    std::vector<std::string> flags;
+    std::string description;
+};
+
+static const std::vector<Command>& commands(void)
+{
+    static const std::vector<Command> list = {
+        {"open", "[--version]", {}, {}, {"version", "completion"}, "Show the help"},
+        {"manifest-check", "manifest check [file]", {"manifest", "check"}, {{"file", false}}, {"json"},
+            "Check a manifest, ./xsuite.toml without a file"},
+        {"catalog-build", "catalog build", {"catalog", "build"}, {}, {"sources", "fallback", "output", "key", "next-key"},
+            "Build the catalog of the repositories (CI)"},
+        {"catalog-verify", "catalog verify <file>", {"catalog", "verify"}, {{"file", true}}, {"key"},
+            "Check the signature and the content of a catalog"},
+    };
+
+    return list;
+}
+
+static std::optional<std::string> any_value(const std::string&)
+{
+    return std::nullopt;
+}
+
+static void add_value_flag(utils::arguments::ArgParser& parser, const std::string& name, const std::string& value,
+    const std::string& description)
+{
+    parser.setFlag(name, {"", "", name, ""}, {{value, true, any_value}}, description);
+}
+
+void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
+{
+    x::app::add_common_flags(parser, x::app::CommonFlag::Json | x::app::CommonFlag::Completion | x::app::CommonFlag::Version);
+    add_value_flag(parser, "sources", "file", "Repositories of the catalog (default: catalog/sources.toml)");
+    add_value_flag(parser, "fallback", "folder", "Manifests of the repositories which have none yet");
+    add_value_flag(parser, "output", "folder", "Folder of the built catalog (default: dist/catalog)");
+    add_value_flag(parser, "key", "file", "Public key, PEM, instead of the built-in one");
+    add_value_flag(parser, "next-key", "file", "Public key announced to replace the signing one");
+    parser.setOption("file", "file", any_value, "A file");
+
+    for (const Command& command: commands()) {
+        std::vector<std::pair<std::string, bool>> ids;
+
+        for (const std::string& word: command.words) {
+            if (!parser.getOptions().contains(WORD + word)) parser.setOption(WORD + word, word);
+            ids.emplace_back(WORD + word, true);
+        }
+        ids.insert(ids.end(), command.values.begin(), command.values.end());
+        for (const std::string& flag: command.flags)
+            ids.emplace_back(flag, false);
+        // Unordered: the flags are accepted anywhere
+        parser.setUsage(command.id, command.name, false, ids, command.description);
+    }
+}
+
+xsuite::cli::Arguments xsuite::cli::read_arguments(const utils::arguments::ParsedUsages& parsed)
+{
+    xsuite::cli::Arguments arguments;
+
+    if (parsed.empty()) return arguments;
+    arguments.common = x::app::read_common(parsed);
+    arguments.command = parsed.front().id;
+    for (const auto &[id, option, values]: parsed.front().arguments) {
+        if (!option) arguments.flags[id] = values.empty() ? "" : values.front();
+        else if (!id.starts_with(WORD) && !values.empty()) arguments.targets.push_back(values.front());
+    }
+    return arguments;
+}
+
+std::string xsuite::cli::flag_value(const xsuite::cli::Arguments& arguments, const std::string& name, const std::string& fallback)
+{
+    const std::map<std::string, std::string>::const_iterator value = arguments.flags.find(name);
+
+    return value == arguments.flags.end() ? fallback : value->second;
+}
+
+x::app::Completion xsuite::cli::completion_words(void)
+{
+    x::app::Completion completion{"xsuite", {}, {}};
+
+    for (const Command& command: commands()) {
+        if (command.words.empty()) continue;
+        const std::string& first = command.words.front();
+        if (completion.commands.empty() || completion.commands.back() != first) completion.commands.push_back(first);
+    }
+    completion.values["completion"] = {"bash", "zsh", "fish"};
+    return completion;
+}

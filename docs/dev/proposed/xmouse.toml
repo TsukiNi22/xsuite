@@ -1,0 +1,15 @@
+# Proposed manifest of xmouse: copy it to the root of its repository as xsuite.toml
+name = "xmouse"
+summary = "One cursor, keyboard and clipboard across a network of screens (Linux, Windows, Android)"
+repo = "https://github.com/TsukiNi22/xmouse"
+docs = "https://tsukini22.github.io/xmouse/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "xmouse" }
+windows = { asset = "xmouse-windows-x64-setup.exe" }
+android = { asset = "xmouse.apk" }
+
+[status]
+version = "xmouse --version"
+process = "xmouse"

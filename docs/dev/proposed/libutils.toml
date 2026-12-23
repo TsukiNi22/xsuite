@@ -1,0 +1,9 @@
+# Proposed manifest of libutils: copy it to the root of its repository as xsuite.toml
+name = "libutils"
+summary = "C++20 library of many tools: arguments, exceptions, network, IPC, command line, maths"
+repo = "https://github.com/TsukiNi22/libutils"
+docs = "https://tsukini22.github.io/libutils/docs/"
+changelog = "CHANGELOG.md"
+
+[packages]
+linux = { universe = "libutils" }

@@ -17,4 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [pre-release]
 
 ### In Progress
-- Idea document, architecture and roadmap (`docs/dev/`), no code yet
+- Roadmap of `docs/dev/ROADMAP.md`, milestone by milestone
+
+## [0.0.0] - 2026-12-23
+
+### Added
+- Idea document, architecture and roadmap (`docs/dev/`)
+- `xsuite.toml` format (`docs/dev/XSUITE-TOML.md`) and its checker: `xsuite manifest check`
+- Proposed manifests of the other repositories (`docs/dev/proposed/`)
+- Signed catalog: `xsuite catalog build` and `verify`, `catalog/`, scheduled workflow
+- CI on the reusable workflows of libx
