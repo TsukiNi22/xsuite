@@ -146,6 +146,30 @@ class MockBackend: public xsuite::panel::IBackend {
             if (!this->works) this->refuse_();
             this->journal.push_back("policy " + name + " " + policy);
         }
+
+        xsuite::misc::Overview misc(void) const override
+        {
+            return {{{xsuite::misc::Tool::CodeMode, "servers", "figma", xsuite::misc::State::Direct, "claude-code user",
+                {xsuite::misc::Operation::Hide}}}, {}};
+        }
+
+        xsuite::misc::Change miscChange(const xsuite::misc::Request& request) const override
+        {
+            if (this->refuses) this->refuse_();
+
+            xsuite::misc::Change change;
+            change.request = request;
+            change.plan.actions = {{{"mock", "misc"}, false, false}};
+            return change;
+        }
+
+        xsuite::install::Outcome miscApply(const xsuite::misc::Change& change, const x::app::OutputLine& line) override
+        {
+            this->journal.push_back("misc " + (change.request.names.empty() ? std::string() : change.request.names.front()));
+            line("output of the change");
+            if (!this->works) return {false, false, "it failed"};
+            return {true, false, ""};
+        }
 };
 
 } // namespace end

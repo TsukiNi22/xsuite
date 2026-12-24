@@ -185,3 +185,45 @@ TEST_F(PanelTest, TellsARefusedPolicy)
     EXPECT_EQ(panel.state().succeeded, false);
     EXPECT_TRUE(this->_backend.journal.empty());
 }
+
+TEST_F(PanelTest, AsksTheToolsOnlyWhenWanted)
+{
+    xsuite::panel::Panel panel(this->_backend, x::design::Language::En);
+
+    EXPECT_FALSE(panel.state().misc.has_value());
+    ASSERT_TRUE(panel.loadMisc());
+    panel.wait();
+    ASSERT_TRUE(panel.state().misc.has_value());
+    ASSERT_EQ(panel.state().misc->rows.size(), 1u);
+    EXPECT_EQ(panel.state().misc->rows.front().name, "figma");
+}
+
+TEST_F(PanelTest, RunsOnlyTheAcceptedChangeOfATool)
+{
+    xsuite::panel::Panel panel(this->_backend, x::design::Language::En);
+    const xsuite::panel::Proposal proposal
+        = panel.proposeMisc({xsuite::misc::Tool::CodeMode, xsuite::misc::Operation::Hide, {"figma"}});
+
+    ASSERT_NE(proposal.id, 0u);
+    EXPECT_TRUE(contains(proposal.lines, "mock misc"));
+    EXPECT_TRUE(this->_backend.journal.empty());
+    ASSERT_TRUE(panel.accept(proposal.id));
+    panel.wait();
+    EXPECT_EQ(this->_backend.journal, std::vector<std::string>{"misc figma"});
+    EXPECT_EQ(panel.state().succeeded, true);
+    EXPECT_TRUE(contains(panel.state().log, "output of the change"));
+    EXPECT_TRUE(panel.state().misc.has_value());
+}
+
+TEST_F(PanelTest, TellsARefusedChangeOfATool)
+{
+    xsuite::panel::Panel panel(this->_backend, x::design::Language::En);
+
+    this->_backend.refuses = true;
+
+    const xsuite::panel::Proposal proposal
+        = panel.proposeMisc({xsuite::misc::Tool::CodeMode, xsuite::misc::Operation::Hide, {"figma"}});
+
+    EXPECT_EQ(proposal.id, 0u);
+    EXPECT_TRUE(contains(proposal.lines, "refused here"));
+}

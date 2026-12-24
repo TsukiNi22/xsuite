@@ -169,3 +169,30 @@ TEST_F(TtyAppTest, TakesTheTypedPolicyOfAnInstalledApplication)
     EXPECT_EQ(this->_app.handle(key("escape")), xsuite::tty::Action::None);
     EXPECT_FALSE(this->_app.dialogOpen());
 }
+
+TEST_F(TtyAppTest, AsksTheToolsOnTheSecondTab)
+{
+    EXPECT_FALSE(this->_app.wantsMisc());
+    (void)this->_app.handle(key("tab"));
+    EXPECT_TRUE(this->_app.wantsMisc());
+    this->_app.setMiscLoading();
+    EXPECT_FALSE(this->_app.wantsMisc());
+}
+
+TEST_F(TtyAppTest, AsksOnlyWhatALineOfAToolAllows)
+{
+    (void)this->_app.handle(key("tab"));
+    this->_app.updateMisc({{{xsuite::misc::Tool::CodeMode, "servers", "figma", xsuite::misc::State::Direct, "claude-code user",
+        {xsuite::misc::Operation::Hide}}}, {}});
+
+    // The library first: its keys are those of an application
+    EXPECT_EQ(this->_app.selectedRow(), nullptr);
+    (void)this->screen(120, 30);
+    (void)this->_app.handle(key("down"));
+    ASSERT_NE(this->_app.selectedRow(), nullptr);
+    EXPECT_NE(this->screen(120, 30).find("figma"), std::string::npos);
+    EXPECT_EQ(this->_app.handle(key("s")), xsuite::tty::Action::None);
+    EXPECT_EQ(this->_app.handle(key("h")), xsuite::tty::Action::Misc);
+    EXPECT_EQ(this->_app.request().operation, xsuite::misc::Operation::Hide);
+    EXPECT_EQ(this->_app.request().names, std::vector<std::string>{"figma"});
+}

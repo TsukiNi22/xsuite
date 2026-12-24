@@ -55,10 +55,21 @@ set(SRC
     core/status/installed.cpp
     core/status/runtime.cpp
 
+    # Core (sub-part: misc)
+    core/misc/Places.cpp
+    core/misc/secrets.cpp
+    core/misc/read.cpp
+    core/misc/Libraries.cpp
+    core/misc/CodeMode.cpp
+    core/misc/AiUtils.cpp
+    core/misc/History.cpp
+    core/misc/Misc.cpp
+
     # Ui
     ui/present.cpp
     ui/runtime_text.cpp
     ui/plan_text.cpp
+    ui/misc_text.cpp
 
     # Ui (sub-part: cli)
     ui/cli/arguments.cpp

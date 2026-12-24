@@ -156,3 +156,14 @@ TEST(Arguments, ReadsTheCommandsOfRoot)
     EXPECT_EQ(read({"root", "restore", "kept", "xnote-pre", "xnote", "1.0.0-1"}).command, "root-restore");
     EXPECT_THROW((void)read({"root", "install", "usb"}), utils::exception::ErrorException);
 }
+
+TEST(Arguments, ReadsTheCommandOfMiscellaneous)
+{
+    const xsuite::cli::Arguments arguments = read({"misc", "install", "ai-utils", "rtk,comments", "--dry-run"});
+
+    EXPECT_EQ(arguments.command, "misc");
+    EXPECT_EQ(arguments.targets, (std::vector<std::string>{"install", "ai-utils", "rtk,comments"}));
+    EXPECT_TRUE(arguments.flags.contains("dry-run"));
+    EXPECT_EQ(read({"misc"}).targets, std::vector<std::string>{});
+    EXPECT_TRUE(read({"misc", "gain", "--json"}).common.json);
+}

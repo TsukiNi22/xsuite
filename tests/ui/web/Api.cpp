@@ -184,3 +184,29 @@ TEST_F(ApiTest, ProposesThenKeepsAPolicy)
     this->_panel.wait();
     EXPECT_EQ(this->_backend.journal, std::vector<std::string>{"policy xnote notify"});
 }
+
+TEST_F(ApiTest, GivesTheMiscellaneousSectionOnceAsked)
+{
+    EXPECT_FALSE(x::app::Value::parse(this->send("GET", "/api/state").body).contains("misc"));
+    EXPECT_EQ(this->send("POST", "/api/misc/load").status, 200);
+    this->_panel.wait();
+
+    const x::app::Value state = x::app::Value::parse(this->send("GET", "/api/state").body);
+
+    ASSERT_EQ(state.at("misc").at("rows").size(), 1u);
+    EXPECT_EQ(state.at("misc").at("rows")[0].at("tool"), "code-mode");
+    EXPECT_EQ(state.at("misc").at("rows")[0].at("operations")[0].at("op"), "hide");
+    EXPECT_EQ(state.at("labels").at("misc"), "Miscellaneous");
+}
+
+TEST_F(ApiTest, ProposesAChangeOfATool)
+{
+    EXPECT_EQ(this->send("POST", "/api/misc/propose", "tool=xnote&op=hide&name=figma").status, 400);
+    EXPECT_EQ(this->send("POST", "/api/misc/propose", "tool=code-mode&op=erase&name=figma").status, 400);
+
+    const x::app::Value proposal
+        = x::app::Value::parse(this->send("POST", "/api/misc/propose", "tool=code-mode&op=hide&name=figma").body);
+
+    ASSERT_NE(proposal.at("id").get<std::uint64_t>(), 0u);
+    EXPECT_TRUE(this->_backend.journal.empty());
+}
