@@ -157,7 +157,6 @@ if(WIN32)
         src/xsuite/platform/windows/runtime.cpp
         src/xsuite/platform/windows/root.cpp
     )
-    list(APPEND SRC cmake/windows/xsuite.rc) # application manifest: UTF-8
 else()
     list(APPEND SRC_SHARED
         ## Platform (sub-part: linux)
@@ -220,7 +219,8 @@ endif()
 if(WIN32)
     enable_language(RC)
     target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++)
-    target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/cmake/windows) # the manifest of the .rc
+    configure_file(cmake/windows/xsuite.rc.in xsuite.rc @ONLY) # icon, manifest (UTF-8), version
+    target_sources(${TARGET} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/xsuite.rc)
 endif()
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_core)
 
