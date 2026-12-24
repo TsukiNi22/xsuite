@@ -35,8 +35,9 @@ File Description:
 static constexpr const char* REMOTE = "https://github.com/TsukiNi22/ai-utils.git";
 static constexpr const char* MARKETPLACE = "tsukini-skills";
 static constexpr const char* PLUGIN = "plugin:"; // before the name of the row of a plugin
+static constexpr const char* JSON_SCRIPT = "setup_json.py"; // of scripts/: a clone which answers in JSON has it
 
-// The files the context setup writes, saved before it runs
+// The files the context setup writes, saved before its update, which has no dry run
 static std::vector<std::filesystem::path> context_files(const std::filesystem::path& home)
 {
     const std::filesystem::path claude = home / ".claude";
@@ -78,74 +79,129 @@ static xsuite::misc::State counted(const std::size_t present, const std::size_t 
     return present == total ? xsuite::misc::State::Installed : xsuite::misc::State::Partial;
 }
 
-// The state of a skill, from what "setup.sh status" writes after its name
-static xsuite::misc::State skill_state(const std::string& line)
+// The state of a skill, as "setup.sh status --json" writes it
+static xsuite::misc::State skill_state(const std::string& state)
 {
-    if (line.find("not installed") != std::string::npos) return xsuite::misc::State::Missing;
-    if (line.find("installed (") != std::string::npos) return xsuite::misc::State::Installed;
-    if (line.find("conflict") != std::string::npos) return xsuite::misc::State::Conflict;
-    return xsuite::misc::State::Info;
+    if (state == "installed") return xsuite::misc::State::Installed;
+    if (state == "not_installed") return xsuite::misc::State::Missing;
+    return state == "conflict" ? xsuite::misc::State::Conflict : xsuite::misc::State::Info;
 }
 
-void xsuite::misc::AiUtils::skills_(xsuite::misc::Overview& overview, const std::filesystem::path& clone) const
+template<typename T>
+static void add_once(std::vector<T>& list, const T& value)
 {
-    const x::app::CommandResult status = this->_runner("bash", {(clone / "setup.sh").string(), "status"});
-    const x::app::CommandResult list = this->_runner("bash", {(clone / "setup.sh").string(), "list"});
-    std::vector<xsuite::misc::Row> skills;
-    bool described = false; // past the "Skills:" title of the list
+    if (std::find(list.begin(), list.end(), value) == list.end()) list.push_back(value);
+}
 
-    if (status.code != 0 || list.code != 0) {
-        overview.notes.push_back({"misc.note.failed", "setup.sh"});
+// A file the setup touches is saved before, so the undo puts it back. A skill is not one: its reverse command is
+static void keep(xsuite::misc::Change& change, const std::string& name, const std::filesystem::path& skills)
+{
+    const std::filesystem::path path = name;
+    std::error_code error;
+
+    // The date of the run is not known yet
+    if (!path.is_absolute() || name.find("<stamp>") != std::string::npos) return;
+    const bool folder = std::filesystem::is_directory(path, error);
+    if (path.parent_path() != skills) {
+        if (!folder) add_once(change.files, path);
         return;
     }
-    for (const std::string& line: xsuite::misc::text_lines(status.output)) {
-        const std::vector<std::string> parts = xsuite::misc::words(line);
-        if (!line.starts_with("  ") || parts.size() < 2) continue;
-        const xsuite::misc::State state = skill_state(line);
-        if (state == xsuite::misc::State::Info) continue; // the lines of the context
-        skills.push_back({xsuite::misc::Tool::AiUtils, "skills", parts.front(), state, "", operations(state)});
-    }
-    for (const std::string& line: xsuite::misc::text_lines(list.output)) {
-        if (line.starts_with("Skills:")) described = true;
-        const std::vector<std::string> parts = xsuite::misc::words(line);
-        if (!line.starts_with("  ") || parts.empty()) continue;
-
-        if (!described) { // "  <category>/  <skill> <skill>"
-            if (!parts.front().ends_with('/')) continue;
-            std::size_t present = 0;
-            for (std::size_t i = 1; i < parts.size(); ++i)
-                for (const xsuite::misc::Row& skill: skills)
-                    present += skill.name == parts[i] && skill.state == xsuite::misc::State::Installed;
-            const xsuite::misc::State state = counted(present, parts.size() - 1);
-            overview.rows.push_back({xsuite::misc::Tool::AiUtils, "categories", parts.front(), state,
-                std::to_string(present) + "/" + std::to_string(parts.size() - 1), operations(state)});
-            continue;
-        }
-        for (xsuite::misc::Row& skill: skills) {
-            if (skill.name != parts.front()) continue;
-            const std::size_t text = line.find_first_not_of(' ', line.find(skill.name) + skill.name.size());
-            if (text != std::string::npos) skill.detail = line.substr(text);
-        }
-    }
-    overview.rows.insert(overview.rows.end(), skills.begin(), skills.end());
+    // A skill installed as a copy may have been edited: its folder is saved, not only its name
+    if (change.request.operation == xsuite::misc::Operation::Remove && folder && !std::filesystem::is_symlink(path, error))
+        add_once(change.folders, path);
 }
 
-void xsuite::misc::AiUtils::context_(xsuite::misc::Overview& overview, const std::filesystem::path& clone) const
+// The lines of one plan of a dry run, and what of it is saved first
+static void add_plan(xsuite::misc::Change& change, const x::app::Value& plan, const std::filesystem::path& skills)
 {
-    const x::app::CommandResult status = this->_runner("bash", {(clone / "context" / "setup.sh").string(), "status"});
+    for (const x::app::Value& item: xsuite::misc::read_list(plan, "actions")) {
+        const std::string action = xsuite::misc::read_text(item, "action");
+        const std::string path = xsuite::misc::read_text(item, "path");
+        const std::string source = xsuite::misc::read_text(item, "source");
+        const std::string to = xsuite::misc::read_text(item, "to");
+        const std::string detail = xsuite::misc::read_text(item, "detail");
+        std::string line = action + " " + path;
+
+        if (!source.empty()) line += " <- " + source;
+        if (!to.empty()) line += " -> " + to;
+        if (!detail.empty()) line += " (" + detail + ")";
+        change.lines.push_back(std::move(line));
+        if (action == "mkdir" || action == "skip" || action == "run") continue;
+        keep(change, path, skills);
+        keep(change, to, skills);
+    }
+}
+
+x::app::Value xsuite::misc::AiUtils::ask_(xsuite::misc::Overview& overview, const std::vector<std::string>& arguments,
+    bool& current) const
+{
+    const x::app::CommandResult result = this->_runner("bash", arguments);
+    x::app::Value answer = xsuite::misc::read_answer(result.output);
+
+    if (result.code != 0 || answer.is_null()) {
+        overview.notes.push_back({"misc.note.failed", arguments.front() + " " + arguments.at(1)});
+        return nullptr;
+    }
+    current = xsuite::misc::known_answer(answer);
+    return current ? answer : x::app::Value(nullptr);
+}
+
+bool xsuite::misc::AiUtils::skills_(xsuite::misc::Overview& overview, const std::filesystem::path& clone) const
+{
+    const std::string script = (clone / "setup.sh").string();
+    std::vector<xsuite::misc::Row> skills;
+    bool current = true;
+
+    const x::app::Value status = this->ask_(overview, {script, "status", "--json", "--no-context"}, current);
+    if (status.is_null()) return current;
+    const x::app::Value list = this->ask_(overview, {script, "list", "--json", "--no-context"}, current);
+    if (list.is_null()) return current;
+
+    for (const x::app::Value& skill: xsuite::misc::read_list(status, "skills")) {
+        const std::string name = xsuite::misc::read_text(skill, "name");
+        const xsuite::misc::State state = skill_state(xsuite::misc::read_text(skill, "state"));
+        // A name starting with "-" would be read as an option
+        if (name.empty() || name.front() == '-') continue;
+        skills.push_back({xsuite::misc::Tool::AiUtils, "skills", name, state, "", operations(state)});
+    }
+    for (const x::app::Value& category: xsuite::misc::read_list(list, "categories")) {
+        const std::string name = xsuite::misc::read_text(category, "name");
+        const x::app::Value members = xsuite::misc::read_list(category, "skills");
+        std::size_t present = 0;
+
+        if (name.empty() || name.front() == '-') continue;
+        for (const x::app::Value& member: members)
+            for (const xsuite::misc::Row& skill: skills)
+                present += member == skill.name && skill.state == xsuite::misc::State::Installed;
+        const xsuite::misc::State state = counted(present, members.size());
+        overview.rows.push_back({xsuite::misc::Tool::AiUtils, "categories", name + "/", state,
+            std::to_string(present) + "/" + std::to_string(members.size()), operations(state)});
+    }
+    for (const x::app::Value& described: xsuite::misc::read_list(list, "skills"))
+        for (xsuite::misc::Row& skill: skills)
+            if (skill.name == xsuite::misc::read_text(described, "name"))
+                skill.detail = xsuite::misc::read_text(described, "description");
+    overview.rows.insert(overview.rows.end(), skills.begin(), skills.end());
+    return true;
+}
+
+bool xsuite::misc::AiUtils::context_(xsuite::misc::Overview& overview, const std::filesystem::path& clone) const
+{
+    bool current = true;
+    const x::app::Value status = this->ask_(overview, {(clone / "context" / "setup.sh").string(), "status", "--json"}, current);
     std::size_t present = 0;
     std::size_t total = 0;
 
-    if (status.code != 0) {
-        overview.notes.push_back({"misc.note.failed", "context/setup.sh"});
-        return;
-    }
-    for (const std::string& line: xsuite::misc::text_lines(status.output)) {
-        // rtk and the hooks of code mode are other tools: not counted
-        if (!line.starts_with("  ") || line.starts_with("  rtk") || line.starts_with("  code-mode")) continue;
+    if (status.is_null()) return current;
+    // rtk and the hooks of code mode are other tools: not counted
+    for (const x::app::Value& file: xsuite::misc::read_list(status, "files")) {
         ++total;
-        present += (line.find("installed (") != std::string::npos && line.find("not installed") == std::string::npos)
-            || line.ends_with("merged");
+        present += xsuite::misc::read_text(file, "state") == "installed";
+    }
+    for (const char* part: {"hooks", "deny"}) {
+        if (!status.contains("settings") || !status["settings"].is_object() || !status["settings"].contains(part)) continue;
+        ++total;
+        present += xsuite::misc::read_text(status["settings"][part], "state") == "merged";
     }
     const xsuite::misc::State state = counted(present, total);
     std::vector<xsuite::misc::Operation> allowed = operations(state);
@@ -153,6 +209,7 @@ void xsuite::misc::AiUtils::context_(xsuite::misc::Overview& overview, const std
     if (state != xsuite::misc::State::Missing) allowed.push_back(xsuite::misc::Operation::Update);
     overview.rows.push_back({xsuite::misc::Tool::AiUtils, "context", "context", state,
         std::to_string(present) + "/" + std::to_string(total), std::move(allowed)});
+    return true;
 }
 
 void xsuite::misc::AiUtils::plugins_(xsuite::misc::Overview& overview, const std::optional<std::filesystem::path>& clone) const
@@ -219,8 +276,15 @@ xsuite::misc::Overview xsuite::misc::AiUtils::overview(void) const
     }
     overview.rows.push_back(std::move(tool));
     if (clone && shell) {
-        this->skills_(overview, *clone);
-        this->context_(overview, *clone);
+        const bool python = this->_has("python3"); // the setup writes its JSON with it
+        std::error_code error;
+        const bool current = std::filesystem::is_regular_file(*clone / "scripts" / JSON_SCRIPT, error)
+            && (!python || (this->skills_(overview, *clone) && this->context_(overview, *clone)));
+
+        if (!current) overview.notes.push_back({"misc.note.outdated", clone->string()});
+        if (!python) overview.notes.push_back({"misc.missing.program", "python3"});
+        // Without its answers only the update is left: it needs neither
+        if (!current || !python) overview.rows.front().operations = {xsuite::misc::Operation::Update};
     }
     this->plugins_(overview, clone);
     return overview;
@@ -233,6 +297,24 @@ void xsuite::misc::AiUtils::fetch_(xsuite::misc::Change& change) const
     change.plan.notes.push_back({"misc.note.fetch", this->_places.skills.string()});
 }
 
+void xsuite::misc::AiUtils::preview_(xsuite::misc::Change& change) const
+{
+    std::vector<std::string> command = change.plan.actions.front().command;
+
+    command.insert(command.end(), {"--dry-run", "--json"});
+    const x::app::CommandResult result = this->_runner(command.front(), {command.begin() + 1, command.end()});
+    const x::app::Value answer = xsuite::misc::read_answer(result.output);
+
+    if (result.code != 0 || answer.is_null())
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument,
+            "setup.sh --dry-run failed (exit " + std::to_string(result.code) + ")");
+    if (!xsuite::misc::known_answer(answer))
+        throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument, "update ai-utils first");
+    const std::filesystem::path skills = xsuite::misc::read_text(answer, "target");
+    add_plan(change, answer, skills);
+    if (answer.contains("context")) add_plan(change, answer["context"], skills);
+}
+
 void xsuite::misc::AiUtils::scripts_(xsuite::misc::Change& change, const std::filesystem::path& clone,
     const std::vector<std::string>& names) const
 {
@@ -242,12 +324,12 @@ void xsuite::misc::AiUtils::scripts_(xsuite::misc::Change& change, const std::fi
 
     // Installing rtk downloads and runs a script: left to the user
     if (operation == xsuite::misc::Operation::Install && context) arguments.push_back("--no-rtk");
-    if (context) {
-        change.files = context_files(this->_places.home);
-        change.plan.notes.push_back({"misc.note.context", (this->_places.home / ".claude").string()});
-    }
+    if (context) change.plan.notes.push_back({"misc.note.context", (this->_places.home / ".claude").string()});
     if (operation == xsuite::misc::Operation::Update) {
         // The clone is pulled and its links repaired; the context only follows when it is asked
+        if (context)
+            for (const std::filesystem::path& file: context_files(this->_places.home))
+                add_once(change.files, file);
         change.plan.actions = {names.empty() ? setup(clone, "update", {}) : setup(clone, "context", {"update"})};
         change.plan.notes.push_back({"misc.note.noundo", "git"});
         return;
@@ -256,13 +338,7 @@ void xsuite::misc::AiUtils::scripts_(xsuite::misc::Change& change, const std::fi
 
     change.plan.actions = {setup(clone, install ? "install" : "remove", arguments)};
     change.undo = {setup(clone, install ? "remove" : "install", names)};
-    if (install) return;
-    // A skill installed as a copy may have been edited: its folder is saved, not only its name
-    for (const std::string& name: names) {
-        const std::filesystem::path folder = this->_places.home / ".claude" / "skills" / name;
-        std::error_code error;
-        if (std::filesystem::is_directory(folder, error) && !std::filesystem::is_symlink(folder, error)) change.folders.push_back(folder);
-    }
+    this->preview_(change);
 }
 
 void xsuite::misc::AiUtils::plugin_(xsuite::misc::Change& change, const std::vector<std::string>& names) const

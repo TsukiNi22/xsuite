@@ -31,7 +31,7 @@ File Description:
 #include <array>
 
 // <key, en, fr>
-static const std::array<std::array<const char*, 3>, 45> MISC_TEXTS = {{
+static const std::array<std::array<const char*, 3>, 46> MISC_TEXTS = {{
     {"misc.title", "Miscellaneous", "Divers"},
     {"misc.load", "Show", "Afficher"},
     {"misc.reload", "Ask again", "Redemander"},
@@ -65,6 +65,8 @@ static const std::array<std::array<const char*, 3>, 45> MISC_TEXTS = {{
     {"misc.says", "What the tool says it would do:", "Ce que l'outil dit qu'il ferait :"},
     {"misc.undoable", "Can be undone from the history.", "Annulable depuis l'historique."},
     {"misc.note.failed", "{value} could not be asked.", "{value} n'a pas pu être interrogé."},
+    {"misc.note.outdated", "Update ai-utils first: {value} does not answer in the format read here.",
+        "Mettez d'abord ai-utils à jour : {value} ne répond pas dans le format lu ici."},
     {"misc.note.fetch", "The repository of ai-utils is cloned into {value}.", "Le dépôt d'ai-utils est cloné dans {value}."},
     {"misc.note.context", "The context setup writes in {value}; rtk is not installed by it.",
         "L'installation du contexte écrit dans {value} ; rtk n'est pas installé par elle."},

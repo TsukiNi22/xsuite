@@ -24,11 +24,12 @@ File Description:
 #include "xsuite/core/misc/CodeMode.hpp"
 #include "xsuite/core/misc/secrets.hpp"
 #include "xsuite/core/misc/read.hpp"
+#include <x/app/paths/files.hpp>
 #include <system_error>
 #include <filesystem>
+#include <algorithm>
 #include <optional>
 #include <cstddef>
-#include <cstdint>
 #include <utility>
 #include <format>
 #include <string>
@@ -39,9 +40,6 @@ static constexpr const char* SELF = "codemode"; // its own server
 static constexpr const char* CLAUDE_CODE = "claude-code user"; // the clients, as code mode writes them
 static constexpr const char* DESKTOP = "claude-desktop";
 static constexpr std::size_t SERVERS_SHOWN = 5; // of the gain
-// Code mode gives back every server, or none: its own function gives back the chosen ones
-static constexpr const char* RESTORE = "import sys; sys.path.insert(0, sys.argv[1]); from cm import setup; report = []; "
-    "setup.restore_servers(sys.argv[3:], sys.argv[2], report); print('\\n'.join(report))";
 
 // A name the options of code mode can carry
 static bool usable(const std::string& name)
@@ -58,25 +56,71 @@ static std::string joined(const std::vector<std::string>& names)
     return text;
 }
 
-static void add_servers(const std::filesystem::path& file, const std::string& client, std::map<std::string, std::string>& into)
-{
-    const x::app::Value data = xsuite::misc::read_json(file);
+// One server as "status" tells it
+struct Server {
+    std::string name;
+    std::string client; // where it is declared, or where it comes from
+    bool hidden = false; // behind code mode
+    bool disabled = false;
+};
 
-    if (!data.is_object() || !data.contains("mcpServers") || !data["mcpServers"].is_object()) return;
-    for (const auto &[name, config]: data["mcpServers"].items()) {
-        (void)config; // never read
-        if (name != SELF) (void)into.emplace(name, client);
+static std::vector<Server> servers_of(const std::optional<x::app::Value>& status)
+{
+    std::vector<Server> servers;
+
+    if (!status) return servers;
+    for (const x::app::Value& item: xsuite::misc::read_list(*status, "servers")) {
+        const std::string name = xsuite::misc::read_text(item, "name");
+        const bool hidden = xsuite::misc::read_text(item, "source") == SELF;
+
+        if (name.empty() || name == SELF) continue;
+        servers.push_back({name, xsuite::misc::read_text(item, hidden ? "origin" : "source"), hidden,
+            xsuite::misc::read_text(item, "state") == "disabled"});
     }
+    return servers;
+}
+
+// A client code mode can take a server from, and give it back to
+static bool movable(const std::string& client)
+{
+    return client == CLAUDE_CODE || client == DESKTOP;
 }
 
 // The numbers of one slice of the statistics: "1234 tok, 45.0 %, 12 calls"
-static std::string figures(const x::app::Value& slice)
+static std::string figures(const x::app::Value& gain)
 {
-    if (!slice.is_object()) return "";
-    const std::int64_t saved = slice.value("saved", std::int64_t{0});
-    const std::int64_t calls = slice.value("all_calls", std::int64_t{0});
+    return std::format("{:.0f} tok, {:.1f} %, {:.0f} calls", xsuite::misc::read_number(gain, "saved_tokens"),
+        xsuite::misc::read_number(gain, "share"), xsuite::misc::read_number(gain, "calls"));
+}
 
-    return std::format("{} tok, {:.1f} %, {} calls", saved, slice.value("share", 0.0), calls);
+// The total saved, then the servers which saved the most
+static void add_gain(xsuite::misc::Overview& overview, const x::app::Value& status)
+{
+    std::vector<x::app::Value> gainers;
+
+    if (!status.contains("gain") || !status["gain"].is_object()) return;
+    overview.rows.push_back({xsuite::misc::Tool::CodeMode, "gain", "total", xsuite::misc::State::Info,
+        figures(status["gain"]), {}});
+    for (const x::app::Value& server: xsuite::misc::read_list(status, "servers"))
+        if (server.is_object() && server.contains("gain") && server["gain"].is_object()) gainers.push_back(server);
+    std::stable_sort(gainers.begin(), gainers.end(), [](const x::app::Value& a, const x::app::Value& b) {
+        return xsuite::misc::read_number(a["gain"], "saved_tokens") > xsuite::misc::read_number(b["gain"], "saved_tokens");
+    });
+    if (gainers.size() > SERVERS_SHOWN) gainers.resize(SERVERS_SHOWN);
+    for (const x::app::Value& server: gainers)
+        overview.rows.push_back({xsuite::misc::Tool::CodeMode, "gain", xsuite::misc::read_text(server, "name"),
+            xsuite::misc::State::Info, figures(server["gain"]), {}});
+}
+
+// true: that code mode knows "status --format json", an older one does not
+static bool answers_json(const std::filesystem::path& script)
+{
+    try {
+        const std::optional<std::string> setup = x::app::read_file(script.parent_path() / "cm" / "setup.py");
+        return setup && setup->find("STATUS_VERSION") != std::string::npos;
+    } catch (const utils::exception::IException&) {
+        return false;
+    }
 }
 
 std::optional<std::filesystem::path> xsuite::misc::CodeMode::script_(void) const
@@ -106,26 +150,28 @@ bool xsuite::misc::CodeMode::registered_(void) const
     return data.is_object() && data.contains("mcpServers") && data["mcpServers"].is_object() && data["mcpServers"].contains(SELF);
 }
 
-std::map<std::string, std::string> xsuite::misc::CodeMode::direct_(void) const
+std::optional<x::app::Value> xsuite::misc::CodeMode::status_(std::vector<xsuite::install::Note>& notes) const
 {
-    std::map<std::string, std::string> servers;
+    const std::optional<std::filesystem::path> script = this->script_();
 
-    // A name declared in both is the one of Claude Code
-    add_servers(this->_places.claudeJson, CLAUDE_CODE, servers);
-    add_servers(this->_places.desktop, DESKTOP, servers);
-    return servers;
-}
+    if (!script || this->python_().empty()) return std::nullopt;
+    if (!answers_json(*script)) {
+        notes.push_back({"misc.note.outdated", script->string()});
+        return std::nullopt;
+    }
+    const xsuite::source::Action status = this->command_({"status", "--format", "json"});
+    const x::app::CommandResult result = this->_runner(status.command.front(), {status.command.begin() + 1, status.command.end()});
+    const x::app::Value answer = xsuite::misc::read_answer(result.output);
 
-std::map<std::string, std::string> xsuite::misc::CodeMode::hidden_(void) const
-{
-    const x::app::Value moved = xsuite::misc::read_json(this->_places.codeMode / "servers.json");
-    std::map<std::string, std::string> servers;
-
-    if (!moved.is_object()) return servers;
-    for (const auto &[name, server]: moved.items())
-        servers[name] = server.is_object() && server.contains("origin") && server["origin"].is_string()
-            ? server["origin"].get<std::string>() : "";
-    return servers;
+    if (result.code != 0 || answer.is_null()) {
+        notes.push_back({"misc.note.failed", "codemode status"});
+        return std::nullopt;
+    }
+    if (!xsuite::misc::known_answer(answer)) {
+        notes.push_back({"misc.note.outdated", script->string()});
+        return std::nullopt;
+    }
+    return answer;
 }
 
 xsuite::source::Action xsuite::misc::CodeMode::command_(const std::vector<std::string>& arguments) const
@@ -155,83 +201,69 @@ xsuite::source::Action xsuite::misc::CodeMode::hide_(const std::vector<std::stri
 
 xsuite::source::Action xsuite::misc::CodeMode::show_(const std::vector<std::string>& names) const
 {
-    const std::optional<std::filesystem::path> script = this->script_();
-    xsuite::source::Action action{{this->python_(), "-I", "-c", RESTORE,
-        script ? script->parent_path().string() : "", this->_places.home.string()}};
+    std::vector<std::string> arguments = {"restore"};
 
-    action.command.insert(action.command.end(), names.begin(), names.end());
-    return action;
+    arguments.insert(arguments.end(), names.begin(), names.end());
+    return this->command_(arguments);
 }
 
-void xsuite::misc::CodeMode::gain_(xsuite::misc::Overview& overview) const
+void xsuite::misc::CodeMode::rows_(xsuite::misc::Overview& overview, const std::optional<x::app::Value>& status) const
 {
-    const xsuite::source::Action stats = this->command_({"stats", "--all", "--format", "json"});
-    const x::app::CommandResult result = this->_runner(stats.command.front(), {stats.command.begin() + 1, stats.command.end()});
-    const x::app::Value data = x::app::Value::parse(result.output, nullptr, false);
-
-    if (result.code != 0 || !data.is_object() || !data.contains("total")) {
-        overview.notes.push_back({"misc.note.failed", "codemode stats"});
-        return;
-    }
-    overview.rows.push_back({xsuite::misc::Tool::CodeMode, "gain", "total", xsuite::misc::State::Info, figures(data["total"]), {}});
-    if (!data.contains("by") || !data["by"].is_object() || !data["by"].contains("server")) return;
-    std::size_t shown = 0;
-
-    for (const x::app::Value& server: data["by"]["server"]) {
-        if (shown++ == SERVERS_SHOWN) break;
-        if (!server.is_object() || !server.contains("name") || !server["name"].is_string()) continue;
-        overview.rows.push_back({xsuite::misc::Tool::CodeMode, "gain", server["name"].get<std::string>(),
-            xsuite::misc::State::Info, figures(server), {}});
-    }
-}
-
-xsuite::misc::Overview xsuite::misc::CodeMode::overview(void) const
-{
-    xsuite::misc::Overview overview;
     const bool registered = this->registered_();
     const bool ready = this->script_() && !this->python_().empty();
     xsuite::misc::Row tool{xsuite::misc::Tool::CodeMode, "tool", "",
         registered ? xsuite::misc::State::Installed : xsuite::misc::State::Missing, "", {}};
 
-    if (this->python_().empty()) overview.notes.push_back({"misc.missing.program", "python3"});
-    if (!this->script_()) overview.notes.push_back({"misc.missing.codemode", "ai-utils"});
-    if (ready && registered) tool.operations = {xsuite::misc::Operation::Update, xsuite::misc::Operation::Remove};
-    else if (ready) tool.operations = {xsuite::misc::Operation::Install};
-    else tool.state = xsuite::misc::State::Unavailable;
+    if (!ready) tool.state = xsuite::misc::State::Unavailable;
+    // What can't be read is not changed
+    else if (status && registered) tool.operations = {xsuite::misc::Operation::Update, xsuite::misc::Operation::Remove};
+    else if (status) tool.operations = {xsuite::misc::Operation::Install};
     overview.rows.push_back(std::move(tool));
 
-    for (const auto &[name, client]: this->direct_()) {
-        xsuite::misc::Row row{xsuite::misc::Tool::CodeMode, "servers", name, xsuite::misc::State::Direct, client, {}};
-        if (ready && usable(name)) row.operations = {xsuite::misc::Operation::Hide};
+    for (const Server& server: servers_of(status)) {
+        xsuite::misc::Row row{xsuite::misc::Tool::CodeMode, "servers", server.name,
+            server.hidden ? xsuite::misc::State::Hidden : xsuite::misc::State::Direct,
+            server.client + (server.disabled ? ", disabled" : ""), {}};
+        // A server declared for code mode alone, or for one project, is not moved
+        if (usable(server.name) && movable(server.client))
+            row.operations = {server.hidden ? xsuite::misc::Operation::Show : xsuite::misc::Operation::Hide};
         overview.rows.push_back(std::move(row));
     }
-    for (const auto &[name, client]: this->hidden_()) {
-        xsuite::misc::Row row{xsuite::misc::Tool::CodeMode, "servers", name, xsuite::misc::State::Hidden, client, {}};
-        // A server declared for code mode alone has nowhere to go back to
-        if (ready && usable(name) && (client == CLAUDE_CODE || client == DESKTOP)) row.operations = {xsuite::misc::Operation::Show};
-        overview.rows.push_back(std::move(row));
-    }
-    if (ready && registered) this->gain_(overview);
+    if (status && registered) add_gain(overview, *status);
+}
+
+xsuite::misc::Overview xsuite::misc::CodeMode::overview(void) const
+{
+    xsuite::misc::Overview overview;
+
+    if (this->python_().empty()) overview.notes.push_back({"misc.missing.program", "python3"});
+    if (!this->script_()) overview.notes.push_back({"misc.missing.codemode", "ai-utils"});
+    this->rows_(overview, this->status_(overview.notes));
     return overview;
 }
 
 xsuite::misc::Change xsuite::misc::CodeMode::change(const xsuite::misc::Request& request) const
 {
-    const std::map<std::string, std::string> hidden = this->hidden_();
-    const std::map<std::string, std::string> direct = this->direct_();
+    xsuite::misc::Overview overview;
+    const std::optional<x::app::Value> status = this->status_(overview.notes);
+    std::map<std::string, std::string> clients; // of every server
+    std::vector<std::string> given; // the hidden ones which have somewhere to go back to
+    bool none = true; // no server is behind code mode
     xsuite::misc::Change change;
     std::vector<std::string> names;
 
-    xsuite::misc::require_allowed(request, this->overview().rows);
+    this->rows_(overview, status);
+    xsuite::misc::require_allowed(request, overview.rows);
     change.request = request;
     change.files = {this->_places.claudeJson, this->_places.claude / "settings.json", this->_places.codeMode / "servers.json",
         this->_places.desktop};
     for (const std::string& name: request.names)
         if (!name.empty()) names.push_back(name);
-
-    std::vector<std::string> given; // the hidden ones which have somewhere to go back to
-    for (const auto &[name, client]: hidden)
-        if (usable(name) && (client == CLAUDE_CODE || client == DESKTOP)) given.push_back(name);
+    for (const Server& server: servers_of(status)) {
+        clients[server.name] = server.client;
+        none = none && !server.hidden;
+        if (server.hidden && usable(server.name) && movable(server.client)) given.push_back(server.name);
+    }
 
     switch (request.operation) {
         case xsuite::misc::Operation::Install:
@@ -244,16 +276,16 @@ xsuite::misc::Change xsuite::misc::CodeMode::change(const xsuite::misc::Request&
             break;
         case xsuite::misc::Operation::Remove:
             change.plan.actions = {this->command_({"uninstall", "--scope", "user"})};
-            change.undo = {this->hide_(given, hidden)};
+            change.undo = {this->hide_(given, clients)};
             break;
         case xsuite::misc::Operation::Hide:
-            change.plan.actions = {this->hide_(names, direct)};
+            change.plan.actions = {this->hide_(names, clients)};
             // Set up only for this: it goes away with the undo
-            change.undo = {!this->registered_() && hidden.empty() ? this->command_({"uninstall", "--scope", "user"}) : this->show_(names)};
+            change.undo = {!this->registered_() && none ? this->command_({"uninstall", "--scope", "user"}) : this->show_(names)};
             break;
         case xsuite::misc::Operation::Show:
             change.plan.actions = {this->show_(names)};
-            change.undo = {this->hide_(names, hidden)};
+            change.undo = {this->hide_(names, clients)};
             break;
         default: break;
     }
@@ -279,10 +311,16 @@ std::string xsuite::misc::CodeMode::left(const xsuite::misc::Request& request) c
     const bool hide = request.operation == xsuite::misc::Operation::Hide;
 
     if (!hide && request.operation != xsuite::misc::Operation::Show) return "";
-    const std::map<std::string, std::string> hidden = this->hidden_();
+    std::vector<xsuite::install::Note> notes;
+    const std::optional<x::app::Value> status = this->status_(notes);
     std::vector<std::string> wrong;
 
-    for (const std::string& name: request.names)
-        if (hidden.contains(name) != hide) wrong.push_back(name);
+    if (!status) return ""; // nothing to compare with
+    const std::vector<Server> servers = servers_of(status);
+    for (const std::string& name: request.names) {
+        const bool hidden = std::any_of(servers.begin(), servers.end(),
+            [&name](const Server& server) {return server.name == name && server.hidden;});
+        if (hidden != hide) wrong.push_back(name);
+    }
     return joined(wrong);
 }

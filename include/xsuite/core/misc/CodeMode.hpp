@@ -28,6 +28,7 @@ File Description:
     #include "../source/IPackageManager.hpp"    // xsuite::source::Runner
     #include "MiscType.hpp"                     // xsuite::misc::Change, Finder, Overview
     #include "Places.hpp"                       // xsuite::misc::Places
+    #include <x/app/settings/access.hpp>        // x::app::Value
     #include <filesystem>                       // std::filesystem::path
     #include <optional>                         // std::optional
     #include <string>                           // std::string
@@ -54,12 +55,11 @@ class CodeMode {
         _nodiscard std::optional<std::filesystem::path> script_(void) const; // codemode.py
         _nodiscard std::string python_(void) const; // empty: none
         _nodiscard bool registered_(void) const; // Claude Code knows its server
-        _nodiscard std::map<std::string, std::string> direct_(void) const; // server -> client it is declared in
-        _nodiscard std::map<std::string, std::string> hidden_(void) const; // server -> client it comes from
+        _nodiscard std::optional<x::app::Value> status_(std::vector<xsuite::install::Note>& notes) const; // nothing: a note says why
+        void rows_(xsuite::misc::Overview& overview, const std::optional<x::app::Value>& status) const;
         _nodiscard xsuite::source::Action command_(const std::vector<std::string>& arguments) const;
         _nodiscard xsuite::source::Action hide_(const std::vector<std::string>& names, const std::map<std::string, std::string>& clients) const; // the setup which puts them behind code mode
         _nodiscard xsuite::source::Action show_(const std::vector<std::string>& names) const; // and gives them back
-        void gain_(xsuite::misc::Overview& overview) const;
 
     public:
         // ---------- Pre-Function -------- //

@@ -28,6 +28,7 @@ File Description:
     #include "../source/IPackageManager.hpp"    // xsuite::source::Runner
     #include "MiscType.hpp"                     // xsuite::misc::Change, Finder, Overview
     #include "Places.hpp"                       // xsuite::misc::Places
+    #include <x/app/settings/access.hpp>        // x::app::Value
     #include <filesystem>                       // std::filesystem::path
     #include <optional>                         // std::optional
     #include <string>                           // std::string
@@ -49,8 +50,10 @@ class AiUtils {
         xsuite::misc::Finder _has;
 
         // ---------- Pre-Function -------- //
-        void skills_(xsuite::misc::Overview& overview, const std::filesystem::path& clone) const;
-        void context_(xsuite::misc::Overview& overview, const std::filesystem::path& clone) const;
+        _nodiscard x::app::Value ask_(xsuite::misc::Overview& overview, const std::vector<std::string>& arguments, bool& current) const; // a "--json" of a setup script
+        _nodiscard bool skills_(xsuite::misc::Overview& overview, const std::filesystem::path& clone) const; // false: ai-utils is too old
+        _nodiscard bool context_(xsuite::misc::Overview& overview, const std::filesystem::path& clone) const; // same
+        void preview_(xsuite::misc::Change& change) const; // the dry run of its action
         void plugins_(xsuite::misc::Overview& overview, const std::optional<std::filesystem::path>& clone) const;
         void scripts_(xsuite::misc::Change& change, const std::filesystem::path& clone, const std::vector<std::string>& names) const; // through setup.sh
         void plugin_(xsuite::misc::Change& change, const std::vector<std::string>& names) const; // through claude

@@ -135,7 +135,8 @@ xsuite::install::Outcome xsuite::misc::Misc::apply(const xsuite::misc::Change& c
                 outcome.message += " (copy in " + this->_history.folder(change.request.names.front()).string() + ")";
             this->_history.markUndone(change.request.names.front());
         }
-        if (outcome.ok && codeMode) {
+        // Some may have moved when the command failed: the names say which did not
+        if (!outcome.refused && codeMode) {
             const std::string left = this->_codeMode.left(change.request);
             if (!left.empty()) {
                 outcome.ok = false;

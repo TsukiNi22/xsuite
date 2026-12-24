@@ -56,14 +56,30 @@ std::vector<std::string> xsuite::misc::text_lines(const std::string& text)
     return lines;
 }
 
-std::vector<std::string> xsuite::misc::words(const std::string& line)
+x::app::Value xsuite::misc::read_answer(const std::string& output)
 {
-    std::vector<std::string> found;
-    std::istringstream stream(line);
+    x::app::Value value = x::app::Value::parse(output, nullptr, false);
 
-    for (std::string word; stream >> word;)
-        found.push_back(std::move(word));
-    return found;
+    if (!value.is_object()) return nullptr;
+    return value;
+}
+
+std::string xsuite::misc::read_text(const x::app::Value& object, const char* key)
+{
+    if (!object.is_object() || !object.contains(key) || !object[key].is_string()) return "";
+    return object[key].get<std::string>();
+}
+
+double xsuite::misc::read_number(const x::app::Value& object, const char* key)
+{
+    if (!object.is_object() || !object.contains(key) || !object[key].is_number()) return 0.0;
+    return object[key].get<double>();
+}
+
+x::app::Value xsuite::misc::read_list(const x::app::Value& object, const char* key)
+{
+    if (!object.is_object() || !object.contains(key) || !object[key].is_array()) return x::app::Value::array();
+    return object[key];
 }
 
 const xsuite::misc::Row* xsuite::misc::find_row(const std::vector<xsuite::misc::Row>& rows, const std::string& name)
