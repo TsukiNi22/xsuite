@@ -31,8 +31,15 @@ File Description:
 #include <vector>
 
 static constexpr const char* SECRET = "sk-secret-123456";
-static constexpr const char* STATS = R"({"total": {"saved": 1200, "share": 45.0, "all_calls": 12},
-    "by": {"server": [{"name": "files", "saved": 1000, "share": 50, "all_calls": 10}]}})";
+// What "codemode.py status --format json" writes
+static constexpr const char* STATUS = R"({"version": 1, "gain": {"saved_tokens": 1200, "share": 45.0, "calls": 12},
+    "servers": [
+    {"name": "files", "state": "direct", "source": "claude-code user", "origin": "claude-code user",
+        "gain": {"saved_tokens": 1000, "share": 50.0, "calls": 10}},
+    {"name": "notes", "state": "direct", "source": "claude-desktop", "origin": "claude-desktop", "gain": null},
+    {"name": "old", "state": "hidden", "source": "codemode", "origin": "claude-code user", "gain": null},
+    {"name": "own", "state": "disabled", "source": "codemode", "origin": "codemode", "gain": null},
+    {"name": "repo", "state": "direct", "source": "project .mcp.json", "origin": "project .mcp.json", "gain": null}]})";
 
 class CodeModeTest: public ::testing::Test {
     protected:
@@ -40,17 +47,16 @@ class CodeModeTest: public ::testing::Test {
         xsuite::misc::Places _places = xsuite::misc::read_places(tests::tools::environment(), _sandbox.path("home"), _sandbox.path("data"));
         std::filesystem::path _script = _sandbox.path("home") / ".claude" / "skills" / "code-mode" / "scripts" / "codemode.py";
         std::vector<std::vector<std::string>> _ran; // what was asked to a program, its name first
+        std::string _status = STATUS;
         int _code = 0; // of the dry runs
         bool _python = true;
 
         void SetUp(void) override
         {
             tests::tools::put(this->_script, "# fake\n");
+            tests::tools::put(this->_script.parent_path() / "cm" / "setup.py", "STATUS_VERSION = 1\n");
             tests::tools::put(this->_places.claudeJson, std::string(R"({"mcpServers": {"codemode": {"command": "python3"},)")
                 + R"( "files": {"command": "npx", "env": {"TOKEN": ")" + SECRET + R"("}}}})");
-            tests::tools::put(this->_places.desktop, R"({"mcpServers": {"notes": {"command": "notes-server"}}})");
-            tests::tools::put(this->_places.codeMode / "servers.json",
-                R"({"old": {"origin": "claude-code user", "config": {}}, "own": {"origin": "", "config": {}}})");
         }
 
         xsuite::misc::CodeMode codeMode(void)
@@ -60,8 +66,8 @@ class CodeModeTest: public ::testing::Test {
 
                 command.insert(command.end(), arguments.begin(), arguments.end());
                 this->_ran.push_back(command);
-                if (std::find(arguments.begin(), arguments.end(), "stats") != arguments.end())
-                    return x::app::CommandResult{0, STATS};
+                if (std::find(arguments.begin(), arguments.end(), "status") != arguments.end())
+                    return x::app::CommandResult{0, this->_status};
                 return x::app::CommandResult{this->_code, std::string("would move files (token ") + SECRET + ")\n"};
             };
             const xsuite::misc::Finder has = [this](const std::string&) {return this->_python;};
@@ -91,7 +97,12 @@ TEST_F(CodeModeTest, SaysWhereEachServerIs)
     EXPECT_EQ(old->operations, (std::vector{xsuite::misc::Operation::Show}));
     // Declared for code mode alone: nowhere to go back to
     EXPECT_TRUE(own->operations.empty());
+    EXPECT_EQ(own->detail, "codemode, disabled");
     EXPECT_EQ(total->detail, "1200 tok, 45.0 %, 12 calls");
+    const xsuite::misc::Row* repo = xsuite::misc::find_row(overview.rows, "repo");
+    ASSERT_TRUE(repo);
+    // Declared by a project: not moved from here
+    EXPECT_TRUE(repo->operations.empty());
     for (const xsuite::misc::Row& row: overview.rows)
         EXPECT_EQ(row.detail.find(SECRET), std::string::npos) << row.name;
 }
@@ -107,8 +118,8 @@ TEST_F(CodeModeTest, HidingIsReadFromADryRunAndCanBeTakenBack)
     EXPECT_EQ(change.lines, (std::vector<std::string>{"would move files (token ***)"}));
     EXPECT_NE(std::find(change.files.begin(), change.files.end(), this->_places.claudeJson), change.files.end());
     ASSERT_EQ(change.undo.size(), 1u);
-    EXPECT_EQ(change.undo.front().command.back(), "notes");
-    EXPECT_EQ(change.undo.front().command.at(2), "-c");
+    EXPECT_EQ(change.undo.front().command,
+        (std::vector<std::string>{"python3", this->_script.string(), "restore", "files", "notes"}));
     ASSERT_FALSE(this->_ran.empty());
     EXPECT_EQ(this->_ran.back().back(), "--dry-run");
 }
@@ -127,6 +138,39 @@ TEST_F(CodeModeTest, NamesTheServersWhichDidNotMove)
     EXPECT_EQ(codeMode.left({xsuite::misc::Tool::CodeMode, xsuite::misc::Operation::Hide, {"old", "files"}}), "files");
     EXPECT_EQ(codeMode.left({xsuite::misc::Tool::CodeMode, xsuite::misc::Operation::Show, {"old", "files"}}), "old");
     EXPECT_EQ(codeMode.left({xsuite::misc::Tool::CodeMode, xsuite::misc::Operation::Install, {}}), "");
+}
+
+TEST_F(CodeModeTest, ShowingUsesRestore)
+{
+    const xsuite::misc::Change change = this->codeMode().change(
+        {xsuite::misc::Tool::CodeMode, xsuite::misc::Operation::Show, {"old"}});
+
+    ASSERT_EQ(change.plan.actions.size(), 1u);
+    EXPECT_EQ(change.plan.actions.front().command,
+        (std::vector<std::string>{"python3", this->_script.string(), "restore", "old"}));
+}
+
+TEST_F(CodeModeTest, AnOlderCodeModeIsNotAsked)
+{
+    tests::tools::put(this->_script.parent_path() / "cm" / "setup.py", "# no version\n");
+    const xsuite::misc::Overview overview = this->codeMode().overview();
+
+    ASSERT_FALSE(overview.notes.empty());
+    EXPECT_EQ(overview.notes.front().key, "misc.note.outdated");
+    ASSERT_EQ(overview.rows.size(), 1u);
+    EXPECT_TRUE(overview.rows.front().operations.empty());
+    EXPECT_TRUE(this->_ran.empty());
+}
+
+TEST_F(CodeModeTest, AnUnknownVersionIsNotRead)
+{
+    this->_status = R"({"version": 2, "servers": []})";
+    const xsuite::misc::Overview overview = this->codeMode().overview();
+
+    ASSERT_FALSE(overview.notes.empty());
+    EXPECT_EQ(overview.notes.front().key, "misc.note.outdated");
+    ASSERT_EQ(overview.rows.size(), 1u);
+    EXPECT_TRUE(overview.rows.front().operations.empty());
 }
 
 TEST_F(CodeModeTest, OffersNothingWithoutPython)
