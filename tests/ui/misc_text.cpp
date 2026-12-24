@@ -20,6 +20,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/ui/misc_text.hpp"
+#include "xsuite/ui/plan_text.hpp"
 #include <gtest/gtest.h>
 #include <optional>
 #include <string>
