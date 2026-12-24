@@ -105,7 +105,7 @@ add_executable(${TARGET} ${SRC})
 target_include_directories(${TARGET} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(${TARGET} PRIVATE XSUITE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_link_libraries(${TARGET} PRIVATE
-    ${PROJECT_NAME}_core
+    ${PROJECT_NAME}_front
     x::testkit
     x::testkit_suite
     GTest::gtest

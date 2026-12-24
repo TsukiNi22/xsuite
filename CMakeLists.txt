@@ -112,7 +112,9 @@ set(SRC_SHARED
     ## Core (sub-part: status)
     src/xsuite/core/status/installed.cpp
     src/xsuite/core/status/runtime.cpp
+)
 
+set(SRC_FRONT
     ## Ui
     src/xsuite/ui/Context.cpp
     src/xsuite/ui/present.cpp
@@ -168,7 +170,7 @@ else()
 endif()
 
 if(XSUITE_GUI)
-    list(APPEND SRC_SHARED
+    list(APPEND SRC_FRONT
         ## Ui (sub-part: gui)
         src/xsuite/ui/gui/session.cpp
         src/xsuite/ui/gui/Window.cpp
@@ -178,7 +180,8 @@ if(XSUITE_GUI)
 endif()
 
 add_library(${TARGET}_core STATIC ${SRC_SHARED})
-x_web_pack(${TARGET}_core FOLDER ${CMAKE_SOURCE_DIR}/web NAME xsuite_web) # the local web page, in the binary
+add_library(${TARGET}_front STATIC ${SRC_FRONT})
+x_web_pack(${TARGET}_front FOLDER ${CMAKE_SOURCE_DIR}/web NAME xsuite_web) # the local web page, in the binary
 add_executable(${TARGET} ${SRC})
 
 # =========================
@@ -212,9 +215,10 @@ target_link_libraries(${TARGET}_core PUBLIC
     x::net
     x::web
 )
+target_link_libraries(${TARGET}_front PUBLIC ${TARGET}_core)
 if(XSUITE_GUI)
-    target_compile_definitions(${TARGET}_core PUBLIC XSUITE_GUI)
-    target_link_libraries(${TARGET}_core PUBLIC x::ui)
+    target_compile_definitions(${TARGET}_front PUBLIC XSUITE_GUI)
+    target_link_libraries(${TARGET}_front PUBLIC x::ui)
 endif()
 if(WIN32)
     enable_language(RC)
@@ -222,13 +226,14 @@ if(WIN32)
     configure_file(cmake/windows/xsuite.rc.in xsuite.rc @ONLY) # icon, manifest (UTF-8), version
     target_sources(${TARGET} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/xsuite.rc)
 endif()
-target_link_libraries(${TARGET} PRIVATE ${TARGET}_core)
+target_link_libraries(${TARGET} PRIVATE ${TARGET}_front)
 
 # =========================
 # Modes
 # =========================
 include(${libx_CMAKE_DIR}/XBuildTypes.cmake)
 x_build_types(${TARGET}_core)
+x_build_types(${TARGET}_front)
 x_build_types(${TARGET})
 
 # =========================
