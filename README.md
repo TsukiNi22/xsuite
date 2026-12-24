@@ -8,7 +8,7 @@
 </p>
 
 > [!TIP]
-> Documentation [TsukiNi22/xsuite](https://tsukini22.github.io/xsuite/docs/) (v1.2.0).
+> Documentation [TsukiNi22/xsuite](https://tsukini22.github.io/xsuite/docs/) (v1.3.0).
 
 Installs, updates and launches the xsuite applications from one place.
 
@@ -30,6 +30,7 @@ Installs, updates and launches the xsuite applications from one place.
 - **Status:** version, running state, service, errors, size on disk
 - **Front-ends:** command line, terminal, Qt window, local web page, Android
 - **Offline:** a bundle folder installs without network
+- **Miscellaneous:** ai-utils, libutils, libx and code mode, each change undoable
 - **Safe:** commands shown first, root installs only signed or checked files
 
 ## Dependencies
@@ -54,7 +55,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | OpenSSL | 3 | `openssl-devel` | `libssl-dev` |
 | Qt (window) | 6 | `qt6-qtbase-devel` | `qt6-base-dev` |
 
-`curl` is also needed to run `xsuite`. libutils and libx: [my-universe](https://tsukini22.github.io/my-universe/) packages.
+`curl` is also needed to run `xsuite`. Miscellaneous also uses `git`, `bash`, `python3` and `claude` when there. libutils and libx: [my-universe](https://tsukini22.github.io/my-universe/) packages.
 
 ## Packages
 > [!NOTE]
@@ -128,6 +129,9 @@ xsuite update --all           # update everything installed
 xsuite rollback xnote         # back to the previous version
 xsuite policy xnote notify    # how its updates happen
 xsuite bundle create <folder> # offline bundle of the small applications
+xsuite misc                   # ai-utils, libutils, libx, code mode
+xsuite misc hide <server>     # MCP server behind code mode
+xsuite misc undo <entry>      # reverse a change (entries: misc history)
 xsuite --help                 # every command and flag
 ```
 

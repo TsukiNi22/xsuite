@@ -462,7 +462,7 @@ footer.site { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
 <a class="skip-link" href="#main" data-i18n>Skip to the content</a>
 <header class="topbar">
   <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Open the navigation" data-i18n-aria-label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <a class="brand" href="index.html"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><rect width="108" height="108" rx="18" fill="#101315"/><path fill="#3ddc97" d="M28,28h23v23h-23z"/><path fill="#2a3035" d="M57,28h23v23h-23zM28,57h23v23h-23zM57,57h23v23h-23z"/></svg><span class="repo-name">xsuite</span><span class="ver repo-version">v1.2.0</span></a>
+  <a class="brand" href="index.html"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><rect width="108" height="108" rx="18" fill="#101315"/><path fill="#3ddc97" d="M28,28h23v23h-23z"/><path fill="#2a3035" d="M57,28h23v23h-23zM28,57h23v23h-23zM57,57h23v23h-23z"/></svg><span class="repo-name">xsuite</span><span class="ver repo-version">v1.3.0</span></a>
   <nav class="tabs" aria-label="Pages">
     <a href="index.html" class="current" aria-current="page" data-i18n>Technical</a>
     <a href="graph.html" data-i18n>Graph</a>
@@ -494,8 +494,9 @@ footer.site { padding-bottom: max(30px, env(safe-area-inset-bottom)); }
   <a href="#catalog"><span data-lang="en">3. Catalog and sources</span><span data-lang="fr">3. Catalogue et sources</span></a>
   <a href="#install"><span data-lang="en">4. Install and update</span><span data-lang="fr">4. Installation et mise à jour</span></a>
   <a href="#bundle"><span data-lang="en">5. Offline bundle</span><span data-lang="fr">5. Bundle hors ligne</span></a>
-  <a href="#security"><span data-lang="en">6. Security and limits</span><span data-lang="fr">6. Sécurité et limites</span></a>
-  <a href="#build"><span data-lang="en">7. Build, tests and release</span><span data-lang="fr">7. Compilation, tests et release</span></a>
+  <a href="#misc"><span data-lang="en">6. Miscellaneous</span><span data-lang="fr">6. Divers</span></a>
+  <a href="#security"><span data-lang="en">7. Security and limits</span><span data-lang="fr">7. Sécurité et limites</span></a>
+  <a href="#build"><span data-lang="en">8. Build, tests and release</span><span data-lang="fr">8. Compilation, tests et release</span></a>
 </aside>
 
 <main id="main" tabindex="-1">
@@ -606,6 +607,7 @@ sudo cmake --build build --target install --parallel $(nproc)</code></pre>
       <tr><td><code>policy [app] [mode]</code></td><td><span data-lang="en">how updates happen</span><span data-lang="fr">comment les mises à jour se font</span></td></tr>
       <tr><td><code>source list</code> · <code>add</code> · <code>remove</code></td><td><span data-lang="en">catalog sources</span><span data-lang="fr">sources de catalogue</span></td></tr>
       <tr><td><code>bundle status</code> · <code>create</code> · <code>use</code> · <code>forget</code></td><td><span data-lang="en">offline bundle</span><span data-lang="fr">bundle hors ligne</span></td></tr>
+      <tr><td><code>misc [tool|gain|history]</code> · <code>misc &lt;change&gt;</code></td><td><span data-lang="en">tools around the applications (6)</span><span data-lang="fr">outils autour des applications (6)</span></td></tr>
       <tr><td><code>manifest check</code> · <code>catalog refresh|build|verify</code></td><td><span data-lang="en">repository and CI side</span><span data-lang="fr">côté dépôt et CI</span></td></tr>
     </tbody>
   </table></div>
@@ -719,8 +721,29 @@ xsuite install xnote</code></pre>
 </section>
 
 <!-- 6 -->
+<section id="misc">
+  <h2><span data-lang="en">6. Miscellaneous</span><span data-lang="fr">6. Divers</span></h2>
+  <p><span data-lang="en">Tools around the applications, in their own section: second tab of the terminal, window, web page, <code>xsuite misc</code>.</span><span data-lang="fr">Les outils autour des applications, dans leur propre section : second onglet du terminal, fenêtre, page web, <code>xsuite misc</code>.</span></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col"><span data-lang="en">Tool</span><span data-lang="fr">Outil</span></th><th scope="col"><span data-lang="en">Does</span><span data-lang="fr">Fait</span></th><th scope="col"><span data-lang="en">Through</span><span data-lang="fr">Par</span></th></tr></thead>
+    <tbody>
+      <tr><td><code>ai-utils</code></td><td><span data-lang="en">skills, context and system prompts, plugins of Claude Code</span><span data-lang="fr">skills, contexte et prompts système, plugins de Claude Code</span></td><td><span data-lang="en">its own <code>setup.sh</code>, <code>claude plugin</code></span><span data-lang="fr">son <code>setup.sh</code>, <code>claude plugin</code></span></td></tr>
+      <tr><td><code>libutils</code> · <code>libx</code></td><td><span data-lang="en">install, update, remove the packages</span><span data-lang="fr">installer, mettre à jour, supprimer les paquets</span></td><td><span data-lang="en"><code>dnf</code>, <code>apt</code>, <code>pacman</code></span><span data-lang="fr"><code>dnf</code>, <code>apt</code>, <code>pacman</code></span></td></tr>
+      <tr><td><code>code-mode</code></td><td><span data-lang="en">registration, MCP servers hidden behind it or given back, tokens saved</span><span data-lang="fr">enregistrement, serveurs MCP cachés derrière lui ou rendus, tokens économisés</span></td><td><span data-lang="en">its own script (<code>python3</code>)</span><span data-lang="fr">son script (<code>python3</code>)</span></td></tr>
+    </tbody>
+  </table></div>
+<pre data-title="Commands"><code>xsuite misc                        # every row and its state
+xsuite misc install ai-utils rtk   # one skill
+xsuite misc hide figma             # MCP server behind code mode
+xsuite misc gain                   # tokens saved
+xsuite misc history                # then: xsuite misc undo &lt;entry&gt;</code></pre>
+  <p><span data-lang="en">A change shows the files saved and the exact commands before it is accepted. What is missing on the computer is said, nothing else is done.</span><span data-lang="fr">Un changement montre les fichiers sauvegardés et les commandes exactes avant d'être accepté. Ce qui manque sur l'ordinateur est dit, rien d'autre n'est fait.</span></p>
+  <div class="callout warn"><p><span data-lang="en">The context is installed without <code>rtk</code>. An update is not undone: only the saved files come back. Undoing a removed package installs the current version.</span><span data-lang="fr">Le contexte est installé sans <code>rtk</code>. Une mise à jour ne s'annule pas : seuls les fichiers sauvegardés reviennent. Annuler la suppression d'un paquet installe la version actuelle.</span></p></div>
+</section>
+
+<!-- 7 -->
 <section id="security">
-  <h2><span data-lang="en">6. Security and limits</span><span data-lang="fr">6. Sécurité et limites</span></h2>
+  <h2><span data-lang="en">7. Security and limits</span><span data-lang="fr">7. Sécurité et limites</span></h2>
   <div class="table-wrap"><table>
     <thead><tr><th scope="col"><span data-lang="en">Surface</span><span data-lang="fr">Surface</span></th><th scope="col"><span data-lang="en">Protection</span><span data-lang="fr">Protection</span></th></tr></thead>
     <tbody>
@@ -728,10 +751,11 @@ xsuite install xnote</code></pre>
       <tr><td><span data-lang="en">Downloads</span><span data-lang="fr">Téléchargements</span></td><td><span data-lang="en">https only, size and sha256 checked</span><span data-lang="fr">https seulement, taille et sha256 vérifiés</span></td></tr>
       <tr><td><span data-lang="en">Manifests</span><span data-lang="fr">Manifestes</span></td><td><span data-lang="en">no command of a manifest is run</span><span data-lang="fr">aucune commande d'un manifeste n'est lancée</span></td></tr>
       <tr><td><span data-lang="en">Web page</span><span data-lang="fr">Page web</span></td><td><span data-lang="en">loopback only, one-time link then session cookie</span><span data-lang="fr">boucle locale seulement, lien à usage unique puis cookie de session</span></td></tr>
+      <tr><td><span data-lang="en">MCP configurations</span><span data-lang="fr">Configurations MCP</span></td><td><span data-lang="en">values never shown nor logged, private copy before each change</span><span data-lang="fr">valeurs jamais affichées ni journalisées, copie privée avant chaque changement</span></td></tr>
       <tr><td><span data-lang="en">Privileges</span><span data-lang="fr">Privilèges</span></td><td><span data-lang="en">asked per command, after the command was shown</span><span data-lang="fr">demandés par commande, après l'avoir montrée</span></td></tr>
     </tbody>
   </table></div>
-  <h3 id="trust"><span data-lang="en">6.1 What each install path trusts</span><span data-lang="fr">6.1 Ce à quoi chaque installation fait confiance</span></h3>
+  <h3 id="trust"><span data-lang="en">7.1 What each install path trusts</span><span data-lang="fr">7.1 Ce à quoi chaque installation fait confiance</span></h3>
   <p><span data-lang="en">No root step trusts a file or a setting the user can change. <code>xsuite root</code> copies what it needs into a new folder only root writes, checks the copy, installs it, then removes it.</span><span data-lang="fr">Aucune étape root ne fait confiance à un fichier ou un réglage modifiable par l'utilisateur. <code>xsuite root</code> copie ce qu'il lui faut dans un nouveau dossier que seul root écrit, vérifie la copie, l'installe, puis la supprime.</span></p>
   <div class="table-wrap"><table>
     <thead><tr><th scope="col"><span data-lang="en">Path</span><span data-lang="fr">Chemin</span></th><th scope="col"><span data-lang="en">Rights</span><span data-lang="fr">Droits</span></th><th scope="col"><span data-lang="en">Trusts</span><span data-lang="fr">Fait confiance à</span></th></tr></thead>
@@ -752,9 +776,9 @@ xsuite install xnote</code></pre>
   <div class="callout warn"><p><span data-lang="en">A bundle has no expiry: an old signed catalog still installs its old files. After a key rotation, root refuses the new key until <code>xsuite</code> is updated.</span><span data-lang="fr">Un bundle n'expire pas : un ancien catalogue signé installe encore ses anciens fichiers. Après une rotation de clé, root refuse la nouvelle clé tant que <code>xsuite</code> n'est pas mis à jour.</span></p></div>
 </section>
 
-<!-- 7 -->
+<!-- 8 -->
 <section id="build">
-  <h2><span data-lang="en">7. Build, tests and release</span><span data-lang="fr">7. Compilation, tests et release</span></h2>
+  <h2><span data-lang="en">8. Build, tests and release</span><span data-lang="fr">8. Compilation, tests et release</span></h2>
 <pre data-title="Build and tests"><code>cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON
 cmake --build build --parallel $(nproc)
 ctest --test-dir build --output-on-failure
@@ -782,7 +806,7 @@ bash android/check.sh</code></pre>
 </nav>
 </main>
 </div>
-<footer class="site"><span data-lang="en"><span class="repo-name">xsuite</span> documentation · generated from the <a class="repo-link" href="https://github.com/TsukiNi22/xsuite">repository</a> (<span class="repo-version">v1.2.0</span>, <span class="repo-license">MIT</span>)</span><span data-lang="fr">Documentation de <span class="repo-name">xsuite</span> · générée depuis le <a class="repo-link" href="https://github.com/TsukiNi22/xsuite">dépôt</a> (<span class="repo-version">v1.2.0</span>, <span class="repo-license">MIT</span>)</span></footer>
+<footer class="site"><span data-lang="en"><span class="repo-name">xsuite</span> documentation · generated from the <a class="repo-link" href="https://github.com/TsukiNi22/xsuite">repository</a> (<span class="repo-version">v1.3.0</span>, <span class="repo-license">MIT</span>)</span><span data-lang="fr">Documentation de <span class="repo-name">xsuite</span> · générée depuis le <a class="repo-link" href="https://github.com/TsukiNi22/xsuite">dépôt</a> (<span class="repo-version">v1.3.0</span>, <span class="repo-license">MIT</span>)</span></footer>
 <script>
 // French texts of the page (English text -> French text), extend it with the page content
 window.DOC_FR = {

@@ -82,3 +82,18 @@ Run them on a test computer or a virtual machine.
 | 42 | `xsuite catalog refresh` without network | error, `catalog/snapshot.json` unchanged |
 | 43 | `bash catalog/build.sh ./xsuite dist/catalog` without network | `dist/catalog/catalog.json` written |
 | 44 | An app without release: `list`, TTY, window, web page, phone | "not released yet", no install button |
+
+## Miscellaneous
+Use a test account: these change the configuration of Claude Code.
+
+| # | Do | Expected |
+|---|---|---|
+| 45 | `xsuite misc` without ai-utils, `python3` nor `claude` | what is missing is said, no crash |
+| 46 | Install ai-utils, then one skill, then remove it (TTY, window, web page, CLI) | commands shown first, skill there then gone |
+| 47 | Install the context, then `misc undo` of it | your own `CLAUDE.md` and settings back as before |
+| 48 | Install a plugin of ai-utils | `claude plugin list` shows it |
+| 49 | Install code mode, hide an MCP server with a token in its configuration | server gone from Claude Code, token never on screen nor in the log |
+| 50 | `misc show <server>`, then `misc hide` and `misc undo` | the configuration is back as before |
+| 51 | `misc hide` with Claude Code open | said or done, no configuration lost |
+| 52 | `misc install libx libx-dev` on Fedora, Debian, Arch, Windows | installed, or "No package" said |
+| 53 | `misc gain` after using code mode | tokens saved per server |

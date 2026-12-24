@@ -14,6 +14,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.0] - 2026-12-24
+
+### Added
+- Miscellaneous section, apart from the applications: ai-utils (skills, context, system prompts, Claude Code
+  plugins), the libutils and libx packages, code mode (registration, MCP servers hidden behind it, tokens saved)
+- In the terminal (second tab), the window, the web page and `xsuite misc`
+- Each change is shown first then accepted, the files of the user are saved, `xsuite misc undo <entry>` reverses it
+- Values of the MCP configurations are never shown nor logged
+
+### Changed
+- The libraries moved from the applications to the Miscellaneous section
+
+### Fixed
+- The terminal interface did not compile: `empty()` on an optional command
+
 ## [1.2.0] - 2026-12-23
 
 ### Added
