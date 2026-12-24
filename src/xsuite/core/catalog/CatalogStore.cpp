@@ -34,6 +34,8 @@ File Description:
 static constexpr const char* BUILTIN_URL = "https://tsukini22.github.io/xsuite/catalog/catalog.json";
 static constexpr const char* SEQUENCE = "sequence";
 static constexpr const char* NEXT_KEY = "next-key.pem";
+static constexpr const char* USED_KEY = "used-key.pem";
+static constexpr std::uint64_t KEY_LIMIT = 4096; // bytes of a PEM public key
 static constexpr const char* FETCHED = "fetched";
 
 static std::uint64_t read_number(const std::filesystem::path& file)
@@ -67,7 +69,10 @@ xsuite::catalog::CatalogStore::CatalogStore(std::filesystem::path folder, std::v
 
 std::vector<std::string> xsuite::catalog::CatalogStore::keys_(const xsuite::catalog::Source& source) const
 {
-    return {source.key, x::app::read_file(this->folder_(source) / NEXT_KEY, 4096).value_or("")};
+    const std::filesystem::path folder = this->folder_(source);
+
+    return {source.key, x::app::read_file(folder / USED_KEY, KEY_LIMIT).value_or(""),
+        x::app::read_file(folder / NEXT_KEY, KEY_LIMIT).value_or("")};
 }
 
 void xsuite::catalog::CatalogStore::refresh_(const xsuite::catalog::Source& source)
@@ -82,6 +87,12 @@ void xsuite::catalog::CatalogStore::refresh_(const xsuite::catalog::Source& sour
     if (catalog.sequence < read_number(folder / SEQUENCE))
         throw utils::exception::ErrorException(utils::exception::InternalCode::Encryption, "older catalog than the last one: " + source.url);
 
+    // The announced key which signs now stays trusted once it announces the one after it
+    for (const std::string& key: this->keys_(source)) {
+        if (!xsuite::catalog::signed_by(document, {key})) continue;
+        if (key != source.key) x::app::write_file(folder / USED_KEY, key);
+        break;
+    }
     x::app::write_file(folder / xsuite::catalog::DOCUMENT_FILE, document.content);
     x::app::write_file(folder / xsuite::catalog::SIGNATURE_FILE, document.signature);
     x::app::write_file(folder / SEQUENCE, std::to_string(catalog.sequence));

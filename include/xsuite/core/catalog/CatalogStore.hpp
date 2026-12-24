@@ -75,7 +75,7 @@ class CatalogStore {
         xsuite::catalog::Clock _clock;
         std::filesystem::path _bundle; // folder of the offline bundle, empty: none
         // ---------- Pre-Function -------- //
-        _nodiscard std::vector<std::string> keys_(const xsuite::catalog::Source& source) const; // built in, then announced
+        _nodiscard std::vector<std::string> keys_(const xsuite::catalog::Source& source) const; // built in, the one in use, then announced
         void refresh_(const xsuite::catalog::Source& source);
         _nodiscard x::suite::SignedDocument cached_(const xsuite::catalog::Source& source) const; // verified again
         // The one of the bundle for the built-in source, nullopt: no bundle or not this source

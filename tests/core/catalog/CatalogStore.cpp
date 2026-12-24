@@ -128,6 +128,33 @@ TEST_F(CatalogStoreTest, AcceptsTheAnnouncedKey)
     EXPECT_TRUE(this->makeStore().refresh().empty());
 }
 
+TEST_F(CatalogStoreTest, KeepsTheKeyInUseWhenItAnnouncesTheNextOne)
+{
+    x::testkit::FakeFeed second;
+    x::testkit::FakeFeed third;
+    xsuite::catalog::Catalog catalog = tests::tools::make_catalog(5);
+    const auto serve = [this](const x::testkit::FakeFeed& signer, const xsuite::catalog::Catalog& document) { // xstyle: ignore CPP-AUTO - a lambda has no type to write
+        const std::string content = xsuite::catalog::write_catalog(document);
+
+        this->_server.serve(URL, content);
+        this->_server.serve(std::string(URL) + ".sig", signer.sign(content));
+    };
+
+    catalog.nextKey = second.publicKey();
+    this->publish(catalog);
+    EXPECT_TRUE(this->makeStore().refresh().empty());
+
+    catalog = tests::tools::make_catalog(6);
+    catalog.nextKey = third.publicKey();
+    serve(second, catalog);
+    EXPECT_TRUE(this->makeStore().refresh().empty());
+    EXPECT_EQ(this->makeStore().load().catalog.sequence, 6u);
+
+    serve(third, tests::tools::make_catalog(7));
+    EXPECT_TRUE(this->makeStore().refresh().empty());
+    EXPECT_EQ(this->makeStore().load().catalog.sequence, 7u);
+}
+
 TEST_F(CatalogStoreTest, NeverReplacesABuiltInApplication)
 {
     xsuite::catalog::Catalog added = tests::tools::make_catalog(1);
