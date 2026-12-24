@@ -74,6 +74,8 @@ static const std::vector<Command>& commands(void)
             "Put the signed catalog and the release files in a folder, to install without network"},
         {"bundle-use", "bundle use <folder>", {"bundle", "use"}, {{"folder", true}}, {}, "Install from the bundle of a folder"},
         {"bundle-forget", "bundle forget", {"bundle", "forget"}, {}, {}, "Stop using the chosen bundle, its folder kept"},
+        {"misc", "misc [action] [target] [names]", {"misc"}, {{"action", false}, {"target", false}, {"names", false}},
+            {"yes", "dry-run", "json"}, "Miscellaneous: ai-utils, libutils, libx and code mode, their state and changes"},
         {"manifest-check", "manifest check [file]", {"manifest", "check"}, {{"file", false}}, {"json"},
             "Check a manifest, ./xsuite.toml without a file"},
         {"catalog-refresh", "catalog refresh", {"catalog", "refresh"}, {}, {"sources", "fallback", "snapshot", "key"},
@@ -139,6 +141,11 @@ void xsuite::cli::declare_commands(utils::arguments::ArgParser& parser)
     parser.setOption("release", "version", any_value, "A version");
     parser.setOption("sha256", "sha256", any_value, "Expected digest of the file");
     parser.setOption("size", "bytes", any_value, "Expected size of the file");
+    parser.setOption("action", "action", any_value,
+        "Of misc: a tool, 'gain', 'history', 'install', 'update', 'remove', 'hide', 'show' or 'undo'");
+    parser.setOption("target", "target", any_value,
+        "Of misc: 'ai-utils', 'libutils', 'libx' or 'code-mode'; the servers of hide and show; the entry of undo");
+    parser.setOption("names", "names", any_value, "Of misc: rows of the tool, comma separated");
 
     for (const Command& command: commands()) {
         std::vector<std::pair<std::string, bool>> ids;

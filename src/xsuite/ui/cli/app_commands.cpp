@@ -28,16 +28,12 @@ File Description:
 #include "xsuite/ui/present.hpp"
 #include <x/app/settings/access.hpp>
 #include <x/app/doctor/Doctor.hpp>
-#include <x/term/text/layout.hpp>
 #include <x/app/paths/files.hpp>
 #include <x/design/Texts.hpp>
 #include <x/suite/doctor.hpp>
-#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
-
-static constexpr int GAP = 2; // spaces between the columns
 
 // The command line is in English, like its help
 static x::design::Texts english(void)
@@ -47,22 +43,6 @@ static x::design::Texts english(void)
     xsuite::ui::add_texts(texts);
     xsuite::ui::add_runtime_texts(texts);
     return texts;
-}
-
-static void print_table(const std::vector<std::vector<std::string>>& rows, std::ostream& out)
-{
-    std::vector<int> widths;
-
-    for (const std::vector<std::string>& row: rows) {
-        widths.resize(std::max(widths.size(), row.size()), 0);
-        for (std::size_t i = 0; i < row.size(); ++i)
-            widths[i] = std::max(widths[i], x::term::text_width(row[i]));
-    }
-    for (const std::vector<std::string>& row: rows) {
-        for (std::size_t i = 0; i < row.size(); ++i)
-            out << (i + 1 == row.size() ? row[i] : x::term::pad_text(row[i], widths[i] + GAP));
-        out << std::endl;
-    }
 }
 
 static int print_views(const std::vector<xsuite::status::AppView>& views, const bool json, const std::string& nothing,
@@ -85,7 +65,7 @@ static int print_views(const std::vector<xsuite::status::AppView>& views, const 
     for (const xsuite::status::AppView& view: views)
         rows.push_back({view.entry.manifest.name, xsuite::catalog::kind_name(view.entry.kind), xsuite::ui::installed_text(view),
             view.latest.empty() ? "-" : view.latest, xsuite::ui::state_text(view, texts)});
-    print_table(rows, out);
+    xsuite::cli::print_table(rows, out);
     return OK;
 }
 
@@ -157,7 +137,7 @@ int xsuite::cli::run_status(xsuite::ui::Context& context, const xsuite::cli::Arg
         streams.out << "Nothing installed." << std::endl;
         return OK;
     }
-    print_table(rows, streams.out);
+    xsuite::cli::print_table(rows, streams.out);
     for (const std::string& line: issues)
         streams.out << line << std::endl;
     return OK;
@@ -237,7 +217,7 @@ int xsuite::cli::run_source(xsuite::ui::Context& context, const xsuite::cli::Arg
     std::vector<std::vector<std::string>> rows = {{"NAME", "URL"}, {"(built in)", xsuite::catalog::builtin_source().url}};
     for (const xsuite::catalog::Source& source: context.settings().sources())
         rows.push_back({source.name, source.url});
-    print_table(rows, streams.out);
+    xsuite::cli::print_table(rows, streams.out);
     return OK;
 }
 

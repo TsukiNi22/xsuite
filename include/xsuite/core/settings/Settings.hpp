@@ -82,6 +82,7 @@ class Settings {
         _nodiscard inline std::string bundle(void) const                {return this->_document.get("general.bundle", "");};
         inline void setBundle(const std::string& folder)                {this->_document.set("general.bundle", folder);};
         inline bool removeBundle(void)                                  {return this->_document.erase("general.bundle");};
+        _nodiscard inline std::string aiUtils(void) const               {return this->_document.get("misc.ai_utils", "");}; // folder of its clone
         _nodiscard inline const std::filesystem::path& file(void) const {return this->_document.file();};
 
         // ---------- Constructor --------- //

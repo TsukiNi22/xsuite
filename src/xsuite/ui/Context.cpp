@@ -24,6 +24,8 @@ File Description:
 #include "xsuite/core/catalog/CatalogStore.hpp"
 #include "xsuite/ui/Context.hpp"
 #include <x/suite/update/fetch.hpp>
+#include <x/app/doctor/Doctor.hpp>
+#include <x/app/environment.hpp>
 #include <system_error>
 #include <filesystem>
 #include <optional>
@@ -80,4 +82,9 @@ _cold xsuite::ui::Context::Context()
             xsuite::catalog::system_clock(), this->_bundle),
         this->_packages, xsuite::status::program_version(), xsuite::catalog::system_clock(),
         built_versions(this->_records, this->_planner), std::move(bundle));
+    this->_misc = std::make_unique<xsuite::misc::Misc>(
+        xsuite::misc::read_places(x::app::process_environment(), x::app::home_folder(), this->_paths.data(),
+            this->_settings.aiUtils()),
+        this->_packages, this->_settings, xsuite::misc::program_runner(),
+        [](const std::string& program) {return x::app::find_program(program).has_value();});
 }

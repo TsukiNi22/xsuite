@@ -39,22 +39,6 @@ static constexpr std::uint64_t MIB = 1024 * 1024;
 static constexpr std::size_t CATALOG_SIZE = 4 * MIB;
 static constexpr std::uint64_t LIMIT_MAX = 100000; // MiB
 
-// "xnote,xdesk" of --apps
-static std::vector<std::string> split_names(const std::string& names)
-{
-    std::vector<std::string> list;
-    std::size_t start = 0;
-
-    while (start < names.size()) {
-        const std::size_t comma = names.find(',', start);
-        const std::size_t end = comma == std::string::npos ? names.size() : comma;
-
-        if (end > start) list.push_back(names.substr(start, end - start));
-        start = end + 1;
-    }
-    return list;
-}
-
 static xsuite::bundle::Target target_of(const xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments)
 {
     const std::string name = xsuite::cli::flag_value(arguments, "for", context.packages().name());
@@ -111,7 +95,7 @@ static int create_bundle(xsuite::ui::Context& context, const xsuite::cli::Argume
 
     request.target = target_of(context, arguments);
     request.limit = limit_of(arguments, request.limit);
-    request.apps = split_names(xsuite::cli::flag_value(arguments, "apps", ""));
+    request.apps = xsuite::cli::split_names(xsuite::cli::flag_value(arguments, "apps", ""));
     // Without network the kept catalog still does, while it is in date
     xsuite::cli::print_problems(context.hub().refresh(), streams.err);
 

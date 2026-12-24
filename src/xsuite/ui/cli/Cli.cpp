@@ -27,6 +27,7 @@ File Description:
 #include "xsuite/ui/cli/bundle_commands.hpp"
 #include "xsuite/ui/cli/policy_commands.hpp"
 #include "xsuite/ui/cli/root_commands.hpp"
+#include "xsuite/ui/cli/misc_commands.hpp"
 #include "xsuite/ui/cli/app_commands.hpp"
 #include "xsuite/ui/cli/arguments.hpp"
 #include "xsuite/ui/web/session.hpp"
@@ -137,6 +138,7 @@ void xsuite::cli::Cli::runApp_(void)
         this->_exit = xsuite::cli::run_change(context, this->_arguments, streams);
     else if (command == "channel") this->_exit = xsuite::cli::run_channel(context, this->_arguments, streams);
     else if (command == "launch") this->_exit = xsuite::cli::run_launch(context, this->_arguments, streams);
+    else if (command == "misc") this->_exit = xsuite::cli::run_misc(context, this->_arguments, streams);
     else if (command == "policy") this->_exit = xsuite::cli::run_policy(context, this->_arguments, streams);
     else if (command == "agent-run") this->_exit = xsuite::cli::run_agent_round(context, this->_arguments, streams);
     else this->_parser.help();

@@ -6,3 +6,7 @@
 .lines { white-space: pre-wrap; overflow-wrap: anywhere; }
 .card-body details > pre { margin-top: var(--gap-s); white-space: pre-wrap; overflow-wrap: anywhere; }
 #log { max-height: 320px; white-space: pre-wrap; }
+#misc h2 { font-size: inherit; margin: 0; }
+#misc h3 { font-size: inherit; margin: var(--gap-s) 0 0; color: var(--muted); }
+.misc-row { flex-wrap: wrap; }
+.misc-detail { min-width: 0; overflow-wrap: anywhere; }

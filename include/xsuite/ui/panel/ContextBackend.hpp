@@ -60,6 +60,10 @@ class ContextBackend: public IBackend {
         _nodiscard std::string policy(const std::string& name) const override                                                                               {return xsuite::policy::policy_text(this->_context.settings().policy(name));};
         _nodiscard std::vector<std::string> previewPolicy(const std::string& name, const std::string& policy, const x::design::Texts& texts) const override {return xsuite::ui::policy_proposal(this->_context, name, xsuite::ui::asked_policy(this->_context, name, policy), texts);};
         void setPolicy(const std::string& name, const std::string& policy) override                                                                         {xsuite::ui::set_policy(this->_context, name, xsuite::ui::asked_policy(this->_context, name, policy));};
+        /* miscellaneous */
+        _nodiscard xsuite::misc::Overview misc(void) const override                                                                {return this->_context.misc().overview();};
+        _nodiscard xsuite::misc::Change miscChange(const xsuite::misc::Request& request) const override                            {return this->_context.misc().change(request);};
+        _nodiscard xsuite::install::Outcome miscApply(const xsuite::misc::Change& change, const x::app::OutputLine& line) override {return this->_context.misc().apply(change, this->_context.installer(), xsuite::install::system_executor(this->elevation()), line);};
         /* changes */
         _nodiscard std::vector<xsuite::install::Plan> updates(std::vector<std::string>& problems) const override {return xsuite::ui::update_plans(this->_context, problems);};
 

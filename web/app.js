@@ -162,11 +162,59 @@
             button(label("update-all"), "primary", () => change("update-all")));
     }
 
-    function apps() {
-        const wanted = filter.trim().toLowerCase();
-        const shown = state.apps.filter(app => `${app.name} ${app.summary}`.toLowerCase().includes(wanted));
+    const wanted = text => text.toLowerCase().includes(filter.trim().toLowerCase());
 
-        x.$("#apps").replaceChildren(...(shown.length ? shown.map(card) : [x.h("p", { class: "empty", text: label("empty") })]));
+    /* The libraries are not mixed with the applications: they belong to the Miscellaneous section */
+    function apps() {
+        const shown = state.apps.filter(app => wanted(`${app.name} ${app.summary}`));
+        const applications = shown.filter(app => app.kind !== "library");
+
+        x.$("#apps").replaceChildren(...(applications.length ? applications.map(card) : [x.h("p", { class: "empty", text: label("empty") })]));
+        x.$("#libraries").replaceChildren(...shown.filter(app => app.kind === "library").map(card));
+    }
+
+    function miscRow(row) {
+        const asked = operation => button(operation.label, operation.op === "remove" ? "danger" : "",
+            () => confirm("/api/misc/propose", { tool: row.tool, op: operation.op, name: row.name }, operation.op === "remove"));
+
+        return x.h("div", { class: "row misc-row" },
+            x.h("strong", { text: row.label }),
+            row.stateText ? x.h("span", { class: `badge ${row.tone}`, text: row.stateText }) : null,
+            x.h("span", { class: "muted misc-detail", text: row.detail }),
+            x.h("span", { class: "spacer" }),
+            row.operations.map(asked));
+    }
+
+    /* One card a tool, its rows under the title of their group */
+    function miscTool(tool, rows) {
+        const body = [];
+        let group = "";
+
+        for (const row of rows) {
+            if (row.group !== group) {
+                group = row.group;
+                body.push(x.h("h3", { text: row.groupTitle }));
+            }
+            body.push(miscRow(row));
+        }
+        return x.h("article", { class: "card" },
+            x.h("div", { class: "card-head" }, x.h("h2", { text: tool })),
+            x.h("div", { class: "card-body" }, body));
+    }
+
+    function misc() {
+        const overview = state.misc;
+        const loading = state.task === "misc";
+        const rows = overview ? overview.rows.filter(row => wanted(`${row.tool} ${row.label} ${row.detail}`)) : [];
+        const tools = [...new Set(rows.map(row => row.tool))];
+        const notes = overview ? overview.notes.map(text => x.h("div", { class: "callout warn", text })) : [];
+
+        x.$("#misc-title").textContent = label("misc");
+        x.$("#misc-load").replaceChildren(button(label(overview ? "misc-reload" : "misc-load"), "", () => act(() => post("/api/misc/load"))));
+        x.$("#misc-tools").replaceChildren(
+            ...(loading ? [x.h("p", { class: "muted", text: label("misc-loading") })] : []),
+            ...notes,
+            ...tools.map(tool => miscTool(tool, rows.filter(row => row.tool === tool))));
     }
 
     function render() {
@@ -179,6 +227,7 @@
         x.$("#notices").replaceChildren(...notices);
         header();
         apps();
+        misc();
         log.hidden = !state.log.length;
         log.textContent = state.log.join("\n");
         log.scrollTop = log.scrollHeight;
@@ -186,7 +235,9 @@
 
     x.$("#filter").addEventListener("input", event => {
         filter = event.target.value;
-        if (state) apps();
+        if (!state) return;
+        apps();
+        misc();
     });
     poll();
 })(window.x);

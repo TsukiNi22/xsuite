@@ -24,6 +24,7 @@ File Description:
     /* INCLUDE */
 
     #include "../../core/status/StatusType.hpp"  // xsuite::status::AppView, Runtime
+    #include "../../core/misc/MiscType.hpp"      // xsuite::misc::Overview
     #include <optional>                          // std::optional
     #include <cstdint>                           // std::uint64_t
     #include <string>                            // std::string
@@ -53,9 +54,10 @@ struct State {
     std::map<std::string, std::string> policies; // by name, of the installed ones: "manual", "scheduled 04:00"...
     std::vector<std::string> problems;
     bool stale = false; // the catalog is old enough to be fetched again
-    std::string task; // under way: "refresh" or "apply", empty: none
+    std::string task; // under way: "refresh", "misc" or "apply", empty: none
     std::vector<std::string> log; // of the changes under way, or of the last ones
     std::optional<bool> succeeded; // of the last changes
+    std::optional<xsuite::misc::Overview> misc; // the Miscellaneous section, nullopt: never asked, the tools are slow
 };
 
 struct Proposal {

@@ -21,9 +21,45 @@ File Description:
 #define _Exception
 #include <utils/utils.hpp>
 #include "xsuite/ui/cli/common.hpp"
+#include <x/term/text/layout.hpp>
+#include <algorithm>
 #include <optional>
+#include <cstddef>
 #include <string>
 #include <vector>
+
+static constexpr int GAP = 2; // spaces between the columns
+
+std::vector<std::string> xsuite::cli::split_names(const std::string& names)
+{
+    std::vector<std::string> list;
+    std::size_t start = 0;
+
+    while (start < names.size()) {
+        const std::size_t comma = names.find(',', start);
+        const std::size_t end = comma == std::string::npos ? names.size() : comma;
+
+        if (end > start) list.push_back(names.substr(start, end - start));
+        start = end + 1;
+    }
+    return list;
+}
+
+void xsuite::cli::print_table(const std::vector<std::vector<std::string>>& rows, std::ostream& out)
+{
+    std::vector<int> widths;
+
+    for (const std::vector<std::string>& row: rows) {
+        widths.resize(std::max(widths.size(), row.size()), 0);
+        for (std::size_t i = 0; i < row.size(); ++i)
+            widths[i] = std::max(widths[i], x::term::text_width(row[i]));
+    }
+    for (const std::vector<std::string>& row: rows) {
+        for (std::size_t i = 0; i < row.size(); ++i)
+            out << (i + 1 == row.size() ? row[i] : x::term::pad_text(row[i], widths[i] + GAP));
+        out << std::endl;
+    }
+}
 
 void xsuite::cli::print_problems(const std::vector<std::string>& problems, std::ostream& err)
 {

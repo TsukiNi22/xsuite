@@ -25,6 +25,7 @@ File Description:
 #include "xsuite/core/policy/policy.hpp"
 #include "xsuite/ui/tty/session.hpp"
 #include "xsuite/ui/tty/TtyApp.hpp"
+#include "xsuite/ui/misc_text.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/changes.hpp"
 #include "xsuite/ui/agent.hpp"
@@ -45,22 +46,24 @@ File Description:
 #include <mutex>
 #include <map>
 
-static constexpr std::chrono::milliseconds TICK{200}; // how often a finished fetch is looked at
+static constexpr std::chrono::milliseconds TICK{200}; // how often a finished work is looked at
 
 // What leaves the interface: the accepted plans, or a program to run in the terminal
 struct Pending {
     std::vector<xsuite::install::Plan> plans; // asked about
     std::optional<xsuite::install::LaunchCommand> command;
     std::optional<std::pair<std::string, xsuite::policy::Policy>> policy; // asked about: application, policy
-    bool accepted = false; // the plans are to be run
+    std::optional<xsuite::misc::Change> misc; // asked about: a change of a tool
+    bool accepted = false; // what was asked about is to be run
 };
 
-// What a fetch in the background gives back to the loop
+// What a work in the background (catalog, tools) gives back to the loop
 struct Fetched {
     std::vector<xsuite::status::AppView> views;
     std::vector<std::string> problems;
     std::map<std::string, xsuite::status::Runtime> runtimes;
     std::map<std::string, std::string> policies;
+    std::optional<xsuite::misc::Overview> misc; // only the tools were asked
 };
 
 // What runs of each installed application
@@ -133,6 +136,57 @@ static void show(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, std::ve
     app.update(std::move(views), std::move(problems), std::move(runtimes), std::move(policies));
 }
 
+// The catalog fetched again, with what it changes of the applications; a failure is a problem to show
+static Fetched fetch_catalog(xsuite::ui::Context& context)
+{
+    Fetched result;
+
+    try {
+        std::vector<std::string> problems = context.hub().refresh();
+
+        result.views = context.hub().views();
+        result.problems = problems_of(context, std::move(problems));
+        result.runtimes = runtimes_of(context, result.views);
+        result.policies = policies_of(context, result.views);
+    } catch (const utils::exception::IException& e) {
+        result = {{}, {e.info()}, {}, {}, std::nullopt};
+    } catch (const std::exception& e) {
+        result = {{}, {e.what()}, {}, {}, std::nullopt};
+    }
+    return result;
+}
+
+// What the tools of Miscellaneous answer; a failure is a note to show
+static Fetched fetch_tools(xsuite::ui::Context& context)
+{
+    Fetched result;
+
+    try {
+        result.misc = context.misc().overview();
+    } catch (const utils::exception::IException& e) {
+        result.misc = xsuite::misc::Overview{{}, {{"misc.note.failed", e.info()}}};
+    } catch (const std::exception& e) {
+        result.misc = xsuite::misc::Overview{{}, {{"misc.note.failed", e.what()}}};
+    }
+    return result;
+}
+
+// Gives to the interface what a finished work brought
+static void take(xsuite::tty::TtyApp& app, std::mutex& lock, std::optional<Fetched>& fetched, std::atomic<bool>& busy)
+{
+    const std::lock_guard<std::mutex> guard(lock);
+
+    if (!fetched) return;
+    // A failed fetch keeps what is shown
+    if (!fetched->views.empty())
+        app.update(std::move(fetched->views), std::move(fetched->problems), std::move(fetched->runtimes),
+            std::move(fetched->policies));
+    if (fetched->misc) app.updateMisc(std::move(*fetched->misc));
+    app.setRefreshing(false);
+    fetched.reset();
+    busy = false;
+}
+
 // Asks about the typed policy of the selected one
 static void propose_policy(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, Pending& pending)
 {
@@ -183,6 +237,22 @@ static void propose(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, cons
     else app.ask(texts.get("change.title"), lines);
 }
 
+// Asks about the change asked on a line of a tool, what it writes and runs shown
+static void propose_misc(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, Pending& pending)
+{
+    const x::design::Texts& texts = app.texts();
+    const std::optional<x::app::Elevation> elevation = x::app::find_elevation();
+    xsuite::misc::Change change = context.misc().change(app.request());
+    const std::vector<std::string> lines = xsuite::ui::change_lines(change, elevation, texts);
+
+    if (xsuite::ui::needs_root(change) && !elevation) {
+        app.notice(texts.get("change.impossible"), lines);
+        return;
+    }
+    app.ask(xsuite::ui::change_title(change, texts), lines);
+    pending.misc = std::move(change);
+}
+
 static void toggle_channel(xsuite::ui::Context& context, xsuite::tty::TtyApp& app)
 {
     const xsuite::status::AppView* view = app.selected();
@@ -205,6 +275,7 @@ static void change(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, const
     try {
         if (action == xsuite::tty::Action::Channel) toggle_channel(context, app);
         else if (action == xsuite::tty::Action::Policy) propose_policy(context, app, pending);
+        else if (action == xsuite::tty::Action::Misc) propose_misc(context, app, pending);
         else if (action == xsuite::tty::Action::Launch) {
             if (app.selected() != nullptr) pending.command = xsuite::install::launch_command(*app.selected(), context.paths().data());
         } else propose(context, app, action, pending);
@@ -221,7 +292,9 @@ static void run_pending(xsuite::ui::Context& context, const x::design::Texts& te
     try {
         if (pending.command) {
             if (x::app::run_attached(pending.command->program, pending.command->arguments) == OK) return;
-        } else
+        } else if (pending.misc)
+            (void)xsuite::ui::apply_misc(context, *pending.misc, x::app::find_elevation(), texts, std::cout, std::cerr);
+        else
             (void)xsuite::ui::apply_plans(context, pending.plans, x::app::find_elevation(), texts, std::cout, std::cerr);
     } catch (const utils::exception::IException& e) {
         std::cerr << "xsuite: " << e.info() << std::endl;
@@ -250,34 +323,26 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
         if (busy.exchange(true)) return;
         app.setRefreshing(true);
         worker = std::jthread([&context, &lock, &fetched](void) {
-            Fetched result;
-            try {
-                std::vector<std::string> problems = context.hub().refresh();
-                result.views = context.hub().views();
-                result.problems = problems_of(context, std::move(problems));
-                result.runtimes = runtimes_of(context, result.views);
-                result.policies = policies_of(context, result.views);
-            } catch (const utils::exception::IException& e) {
-                result = {{}, {e.info()}, {}, {}};
-            } catch (const std::exception& e) {
-                result = {{}, {e.what()}, {}, {}};
-            }
+            Fetched result = fetch_catalog(context);
+            const std::lock_guard<std::mutex> guard(lock);
+            fetched = std::move(result);
+        });
+    };
+    // The tools are slow to answer: asked once their tab is shown
+    const std::function<void(void)> ask_tools = [&context, &app, &lock, &fetched, &busy, &worker](void) {
+        if (!app.wantsMisc() || busy.exchange(true)) return;
+        app.setMiscLoading();
+        worker = std::jthread([&context, &lock, &fetched](void) {
+            Fetched result = fetch_tools(context);
             const std::lock_guard<std::mutex> guard(lock);
             fetched = std::move(result);
         });
     };
 
     if (context.hub().stale()) fetch();
-    loop.every(TICK, [&app, &lock, &fetched, &busy](void) {
-        const std::lock_guard<std::mutex> guard(lock);
-        if (!fetched) return;
-        // A failed fetch keeps what is shown
-        if (!fetched->views.empty())
-            app.update(std::move(fetched->views), std::move(fetched->problems), std::move(fetched->runtimes),
-                std::move(fetched->policies));
-        app.setRefreshing(false);
-        fetched.reset();
-        busy = false;
+    loop.every(TICK, [&app, &lock, &fetched, &busy, &ask_tools](void) {
+        take(app, lock, fetched, busy);
+        ask_tools();
     });
     Pending pending;
     const x::term::Loop::Handle handle = [&context, &app, &loop, &fetch, &busy, &pending](const x::term::Event& event) {
@@ -294,7 +359,7 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
         else if (action != xsuite::tty::Action::None) {
             pending = {};
             change(context, app, action, pending);
-            if (!pending.command.empty()) loop.quit();
+            if (pending.command) loop.quit();
         }
     };
 
@@ -302,14 +367,15 @@ int xsuite::tty::run_session(xsuite::ui::Context& context)
     while (true) {
         loop.run(handle, [&app](x::term::Grid& grid) {return app.draw(grid);});
         // Quit, or the input closed
-        if (!pending.accepted && pending.command.empty()) break;
+        if (!pending.accepted && !pending.command) break;
         run_pending(context, app.texts(), pending);
+        if (pending.misc) app.staleMisc();
         pending = {};
         show(context, app, problems_of(context, {}));
     }
 
     if (worker.joinable()) {
-        if (busy) std::cerr << "xsuite: waiting for the end of the catalog fetch..." << std::endl;
+        if (busy) std::cerr << "xsuite: waiting for the end of the catalog fetch or of the tools..." << std::endl;
         worker.join();
     }
     if (app.themeChanged()) save_theme(context, app.light());

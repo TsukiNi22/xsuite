@@ -26,6 +26,7 @@ File Description:
     #define _Attribute
     #include <utils/utils.hpp>                    // _cold, _nodiscard
     #include "../../core/install/InstallType.hpp" // xsuite::install::Plan
+    #include "../../core/misc/MiscType.hpp"       // xsuite::misc::Change, Request
     #include "PanelType.hpp"                      // xsuite::panel::State, Proposal, Request
     #include "IBackend.hpp"                       // xsuite::panel::IBackend
     #include <x/design/Texts.hpp>                 // x::design::Texts, Language
@@ -59,6 +60,7 @@ class Panel {
         std::vector<xsuite::install::Plan> _plans; // of the proposal
         std::uint64_t _proposal = 0; // to accept, 0: none
         std::optional<std::pair<std::string, std::string>> _policy; // of the proposal: application, policy
+        std::optional<xsuite::misc::Change> _change; // of the proposal: in the Miscellaneous section
         std::uint64_t _next = 1;
         std::atomic<std::uint64_t> _version = 1; // changes with the state
         std::jthread _worker; // last: ends before what it uses
@@ -68,6 +70,8 @@ class Panel {
         _nodiscard std::optional<xsuite::status::AppView> find_(const std::string_view name) const;
         void reload_(std::vector<std::string> problems); // the applications as the computer has them
         void run_(const std::vector<xsuite::install::Plan>& plans);
+        void runMisc_(const xsuite::misc::Change& change);
+        void reloadMisc_(void);
         void line_(std::string line);
         void fail_(const std::string& reason);
 
@@ -79,6 +83,8 @@ class Panel {
         bool refresh(void); // false: busy
         _nodiscard xsuite::panel::Proposal propose(const xsuite::panel::Request request, const std::string& name = "");
         _nodiscard xsuite::panel::Proposal proposePolicy(const std::string& name, const std::string& policy);
+        bool loadMisc(void); // the Miscellaneous section, on its own like a refresh. false: busy
+        _nodiscard xsuite::panel::Proposal proposeMisc(const xsuite::misc::Request& request);
         _nodiscard bool accept(const std::uint64_t id); // false: not the last proposal, or busy
         void discard(void);
         _nodiscard std::string follow(const std::string& name, const xsuite::catalog::Channel channel); // why not, empty: done

@@ -29,6 +29,7 @@ File Description:
     #include "../core/install/Installer.hpp"         // xsuite::install::Installer, Records
     #include "../core/install/Planner.hpp"           // xsuite::install::Planner
     #include "../platform/platform.hpp"              // xsuite::platform::PackageManager, system_probes
+    #include "../core/misc/Misc.hpp"                 // xsuite::misc::Misc
     #include "../core/Hub.hpp"                       // xsuite::Hub
     #include <x/app/log/AuditLog.hpp>                // x::app::AuditLog
     #include <x/app/paths/Paths.hpp>                 // x::app::Paths
@@ -56,6 +57,7 @@ class Context {
         std::vector<std::string> _problems; // found while starting
         std::unique_ptr<xsuite::Hub> _hub;
         std::filesystem::path _bundle; // folder of the offline bundle in use, empty: none
+        std::unique_ptr<xsuite::misc::Misc> _misc; // made once the settings are read
 
     public:
         // ------------ Function ---------- //
@@ -72,6 +74,7 @@ class Context {
         _nodiscard inline const xsuite::install::Planner& planner(void) const          {return this->_planner;};
         _nodiscard inline xsuite::install::Installer& installer(void)                  {return this->_installer;};
         _nodiscard inline const std::filesystem::path& bundle(void) const              {return this->_bundle;};
+        _nodiscard inline xsuite::misc::Misc& misc(void)                               {return *this->_misc;};
 
         // ---------- Constructor --------- //
         _cold Context();

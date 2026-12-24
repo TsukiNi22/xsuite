@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 set(TARGET xsuite)
 set(CMAKE_CXX_COMPILER clang++)
-project(${TARGET} VERSION 1.2.0 LANGUAGES CXX)
+project(${TARGET} VERSION 1.3.0 LANGUAGES CXX)
 
 # =========================
 # Options
@@ -85,6 +85,16 @@ set(SRC_SHARED
     src/xsuite/core/install/Installer.cpp
     src/xsuite/core/install/launch.cpp
 
+    ## Core (sub-part: misc)
+    src/xsuite/core/misc/Places.cpp
+    src/xsuite/core/misc/secrets.cpp
+    src/xsuite/core/misc/read.cpp
+    src/xsuite/core/misc/AiUtils.cpp
+    src/xsuite/core/misc/CodeMode.cpp
+    src/xsuite/core/misc/Libraries.cpp
+    src/xsuite/core/misc/History.cpp
+    src/xsuite/core/misc/Misc.cpp
+
     ## Core (sub-part: source)
     src/xsuite/core/source/names.cpp
     src/xsuite/core/source/build.cpp
@@ -106,6 +116,7 @@ set(SRC_SHARED
     src/xsuite/ui/present.cpp
     src/xsuite/ui/runtime_text.cpp
     src/xsuite/ui/plan_text.cpp
+    src/xsuite/ui/misc_text.cpp
     src/xsuite/ui/changes.cpp
     src/xsuite/ui/agent.cpp
 
@@ -126,6 +137,7 @@ set(SRC_SHARED
     src/xsuite/ui/cli/bundle_commands.cpp
     src/xsuite/ui/cli/policy_commands.cpp
     src/xsuite/ui/cli/root_commands.cpp
+    src/xsuite/ui/cli/misc_commands.cpp
     src/xsuite/ui/cli/arguments.cpp
     src/xsuite/ui/cli/Cli.cpp
 
@@ -160,6 +172,7 @@ if(XSUITE_GUI)
         src/xsuite/ui/gui/session.cpp
         src/xsuite/ui/gui/Window.cpp
         src/xsuite/ui/gui/card.cpp
+        src/xsuite/ui/gui/misc_card.cpp
     )
 endif()
 

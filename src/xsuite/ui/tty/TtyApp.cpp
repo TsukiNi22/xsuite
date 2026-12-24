@@ -23,6 +23,7 @@ File Description:
 #include "xsuite/core/catalog/CatalogType.hpp"
 #include "xsuite/ui/runtime_text.hpp"
 #include "xsuite/ui/tty/TtyApp.hpp"
+#include "xsuite/ui/misc_text.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/present.hpp"
 #include <algorithm>
@@ -31,6 +32,13 @@ File Description:
 #include <vector>
 #include <array>
 #include <map>
+
+// The keys of the lines of the tools
+static constexpr std::array<std::pair<const char*, xsuite::misc::Operation>, 6> MISC_KEYS = {{
+    {"i", xsuite::misc::Operation::Install}, {"u", xsuite::misc::Operation::Update},
+    {"d", xsuite::misc::Operation::Remove}, {"h", xsuite::misc::Operation::Hide},
+    {"s", xsuite::misc::Operation::Show}, {"z", xsuite::misc::Operation::Undo},
+}};
 
 static x::term::Theme make_theme(const bool light, const x::term::Capabilities& capabilities)
 {
@@ -42,8 +50,8 @@ _cold static void add_tty_texts(x::design::Texts& texts)
     xsuite::ui::add_texts(texts);
     xsuite::ui::add_runtime_texts(texts);
     xsuite::ui::add_plan_texts(texts);
+    xsuite::ui::add_misc_texts(texts);
     texts.add("tab.apps", "Applications", "Applications");
-    texts.add("tab.libraries", "Libraries", "Bibliothèques");
     texts.add("list.empty", "Nothing to show: press r to fetch the catalog.", "Rien à afficher : r pour récupérer le catalogue.");
     texts.add("message.refreshing", "Fetching the catalog...", "Récupération du catalogue...");
     texts.add("message.outdated", "{n} update(s) available", "{n} mise(s) à jour disponible(s)");
@@ -54,6 +62,8 @@ _cold static void add_tty_texts(x::design::Texts& texts)
     texts.add("hint.update", "update", "mettre à jour");
     texts.add("hint.remove", "remove", "supprimer");
     texts.add("hint.launch", "launch", "lancer");
+    texts.add("hint.hide", "hide / show a server", "masquer / montrer un serveur");
+    texts.add("hint.undo", "undo", "annuler");
     texts.add("hint.refresh", "refresh", "actualiser");
     texts.add("hint.theme", "theme", "thème");
     texts.add("hint.help", "help", "aide");
@@ -70,6 +80,8 @@ _cold static void add_tty_texts(x::design::Texts& texts)
     texts.add("policy.ask", "{name}: manual, notify, scheduled HH:MM, triggered, automatic",
         "{name} : manual, notify, scheduled HH:MM, triggered, automatic");
     texts.add("help.launch", "l: launch the selected one", "l : lancer la sélection");
+    texts.add("help.misc", "h: hide an MCP server behind code mode, s: show it again, z: undo a change",
+        "h : masquer un serveur MCP derrière code mode, s : le remontrer, z : annuler une modification");
     texts.add("help.refresh", "r, F5: fetch the catalog", "r, F5 : récupérer le catalogue");
     texts.add("help.theme", "t: dark or light theme", "t : thème sombre ou clair");
     texts.add("help.quit", "q, escape: quit", "q, échap : quitter");
@@ -100,8 +112,36 @@ void xsuite::tty::TtyApp::update(std::vector<xsuite::status::AppView> views, std
 
 const xsuite::status::AppView* xsuite::tty::TtyApp::selected(void) const
 {
-    if (this->_shown.empty()) return nullptr;
-    return &this->_views[this->_shown[std::min(this->_lists[this->_tab].selected(), this->_shown.size() - 1)]];
+    const std::size_t index = this->_lists[this->_tab].selected();
+
+    if (index >= this->_shown.size()) return nullptr;
+    return &this->_views[this->_shown[index]];
+}
+
+const xsuite::misc::Row* xsuite::tty::TtyApp::selectedRow(void) const
+{
+    const std::size_t index = this->_lists[this->_tab].selected();
+
+    if (this->_tab != 1 || !this->_misc || index < this->_shown.size() || index >= this->count_()) return nullptr;
+    return &this->_misc->rows[index - this->_shown.size()];
+}
+
+void xsuite::tty::TtyApp::updateMisc(xsuite::misc::Overview overview)
+{
+    const xsuite::misc::Row* row = this->selectedRow();
+    const std::optional<xsuite::misc::Row> kept = row == nullptr ? std::nullopt : std::optional<xsuite::misc::Row>(*row);
+
+    this->_misc = std::move(overview);
+    this->_miscStale = false;
+    this->_miscLoading = false;
+    this->selectTab_(this->_tab);
+    if (!kept) return;
+    for (std::size_t i = 0; i < this->_misc->rows.size(); ++i) {
+        const xsuite::misc::Row& other = this->_misc->rows[i];
+
+        if (other.tool == kept->tool && other.group == kept->group && other.name == kept->name)
+            this->_lists[this->_tab].select(this->_shown.size() + i);
+    }
 }
 
 void xsuite::tty::TtyApp::selectTab_(const std::size_t tab)
@@ -113,7 +153,7 @@ void xsuite::tty::TtyApp::selectTab_(const std::size_t tab)
     for (std::size_t i = 0; i < this->_views.size(); ++i) {
         if (this->_views[i].entry.kind == kind) this->_shown.push_back(i);
     }
-    this->_lists[tab].resize(this->_shown.size());
+    this->_lists[tab].resize(this->count_());
 }
 
 static xsuite::tty::Action change_of(const x::term::Event& event)
@@ -129,6 +169,20 @@ static xsuite::tty::Action change_of(const x::term::Event& event)
         if (x::term::is_key(event, key)) return action;
     }
     return xsuite::tty::Action::None;
+}
+
+bool xsuite::tty::TtyApp::askMisc_(const x::term::Event& event)
+{
+    const xsuite::misc::Row* row = this->selectedRow();
+
+    if (row == nullptr) return false;
+    for (const auto &[key, operation]: MISC_KEYS) {
+        if (!x::term::is_key(event, key) || std::ranges::find(row->operations, operation) == row->operations.end()) continue;
+        this->_request = {row->tool, operation, {}};
+        if (!row->name.empty()) this->_request.names = {row->name};
+        return true;
+    }
+    return false;
 }
 
 void xsuite::tty::TtyApp::ask(std::string title, std::vector<std::string> lines)
@@ -171,7 +225,7 @@ _cold void xsuite::tty::TtyApp::openHelp_(void)
     std::vector<std::string> lines;
 
     for (const char* key: {"help.move", "help.tabs", "help.changelog", "help.install", "help.update", "help.remove",
-            "help.channel", "help.policy", "help.launch", "help.refresh", "help.theme", "help.quit"})
+            "help.channel", "help.policy", "help.launch", "help.misc", "help.refresh", "help.theme", "help.quit"})
         lines.push_back(this->_texts.get(key));
     this->_dialog = x::term::Dialog::text(this->_texts.get("help.title"), std::move(lines));
 }
@@ -203,7 +257,11 @@ xsuite::tty::Action xsuite::tty::TtyApp::handle(const x::term::Event& event)
     }
     if (this->_hits.handle(event)) return xsuite::tty::Action::None;
     if (x::term::is_key(event, "q") || x::term::is_key(event, "escape")) return xsuite::tty::Action::Quit;
-    if (x::term::is_key(event, "r") || x::term::is_key(event, "f5")) return xsuite::tty::Action::Refresh;
+    if (x::term::is_key(event, "r") || x::term::is_key(event, "f5")) {
+        if (this->_tab == 1) this->staleMisc();
+        return xsuite::tty::Action::Refresh;
+    }
+    if (this->askMisc_(event)) return xsuite::tty::Action::Misc;
     if (const xsuite::tty::Action action = change_of(event); action != xsuite::tty::Action::None) return action;
 
     if (x::term::is_key(event, "tab") || x::term::is_key(event, "shift+tab") || x::term::is_key(event, "left")

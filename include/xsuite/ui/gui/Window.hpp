@@ -64,7 +64,9 @@ class Window: public QWidget {
 
         // ---------- Pre-Function -------- //
         void build_(void); // everything from the state of the panel
-        void fillApps_(const xsuite::panel::State& state);
+        void fillApps_(const xsuite::panel::State& state); // the applications, then the Miscellaneous section
+        void fillCard_(const xsuite::status::AppView& view, const xsuite::panel::State& state);
+        void fillMisc_(const xsuite::panel::State& state);
         void fillNotices_(const xsuite::panel::State& state);
         void tell_(const std::string& reason); // why a request did nothing, empty: it did
 
@@ -75,6 +77,7 @@ class Window: public QWidget {
         void reload(void); // nothing when the panel did not change
         /* requests */
         void change(const xsuite::panel::Request request, const std::string& name = ""); // asked before it runs
+        void changeMisc(const xsuite::misc::Request& request); // asked before it runs
         void launch(const std::string& name);
         void choosePolicy(const std::string& name, const std::string& policy); // asked before it is kept
 

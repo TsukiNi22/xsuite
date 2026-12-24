@@ -27,6 +27,7 @@ File Description:
     #include <utils/utils.hpp>                    // _nodiscard
     #include "../../core/install/InstallType.hpp" // xsuite::install::Plan, Outcome, Operation
     #include "../../core/status/StatusType.hpp"   // xsuite::status::AppView, Runtime
+    #include "../../core/misc/MiscType.hpp"       // xsuite::misc::Change, Overview, Request
     #include <x/app/privilege/Privilege.hpp>      // x::app::Elevation, OutputLine
     #include <x/design/Texts.hpp>                 // x::design::Texts
     #include <optional>                           // std::optional
@@ -66,6 +67,11 @@ class IBackend {
         _nodiscard virtual std::vector<std::string> previewPolicy(const std::string& name, const std::string& policy,
             const x::design::Texts& texts) const = 0;
         virtual void setPolicy(const std::string& name, const std::string& policy) = 0;
+        /* miscellaneous */
+        _nodiscard virtual xsuite::misc::Overview misc(void) const = 0; // slow: the tools are asked
+        // The preview of a request. Throws InvalidArgument with the reason when it can't be done
+        _nodiscard virtual xsuite::misc::Change miscChange(const xsuite::misc::Request& request) const = 0;
+        _nodiscard virtual xsuite::install::Outcome miscApply(const xsuite::misc::Change& change, const x::app::OutputLine& line) = 0;
 
         // ----------- Destructor --------- //
         virtual ~IBackend() = default;

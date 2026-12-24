@@ -22,6 +22,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/core/install/executor.hpp"
+#include "xsuite/ui/misc_text.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/changes.hpp"
 #include <algorithm>
@@ -71,6 +72,20 @@ bool xsuite::ui::apply_plans(xsuite::ui::Context& context, const std::vector<xsu
         ok = ok && outcome.ok;
     }
     return ok;
+}
+
+bool xsuite::ui::apply_misc(xsuite::ui::Context& context, const xsuite::misc::Change& change,
+    const std::optional<x::app::Elevation> elevation, const x::design::Texts& texts, std::ostream& out, std::ostream& err)
+{
+    const x::app::OutputLine line = [&out](const std::string_view text) {out << "  | " << text << std::endl;};
+
+    out << xsuite::ui::change_title(change, texts) << std::endl;
+
+    const xsuite::install::Outcome outcome =
+        context.misc().apply(change, context.installer(), xsuite::install::system_executor(elevation), line);
+
+    if (!outcome.message.empty()) err << "xsuite: " << outcome.message << std::endl;
+    return outcome.ok;
 }
 
 _cold void xsuite::ui::follow_channel(xsuite::ui::Context& context, const xsuite::status::AppView& view,

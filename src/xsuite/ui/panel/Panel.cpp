@@ -24,6 +24,7 @@ File Description:
 #include "xsuite/ui/panel/panel_text.hpp"
 #include "xsuite/ui/runtime_text.hpp"
 #include "xsuite/ui/panel/Panel.hpp"
+#include "xsuite/ui/misc_text.hpp"
 #include "xsuite/ui/plan_text.hpp"
 #include "xsuite/ui/present.hpp"
 #include <algorithm>
@@ -40,6 +41,7 @@ _cold xsuite::panel::Panel::Panel(xsuite::panel::IBackend& backend, const x::des
     xsuite::ui::add_texts(this->_texts);
     xsuite::ui::add_runtime_texts(this->_texts);
     xsuite::ui::add_plan_texts(this->_texts);
+    xsuite::ui::add_misc_texts(this->_texts);
     xsuite::panel::add_panel_texts(this->_texts);
     this->reload_({});
 }
@@ -195,12 +197,50 @@ xsuite::panel::Proposal xsuite::panel::Panel::proposePolicy(const std::string& n
     return {this->_proposal, this->_texts.get("change.title"), lines};
 }
 
+bool xsuite::panel::Panel::loadMisc(void)
+{
+    return this->start_("misc", [this](void) {this->reloadMisc_();});
+}
+
+void xsuite::panel::Panel::reloadMisc_(void)
+{
+    xsuite::misc::Overview overview = this->_backend.misc();
+    const std::lock_guard<std::mutex> guard(this->_lock);
+
+    this->_state.misc = std::move(overview);
+    ++this->_version;
+}
+
+xsuite::panel::Proposal xsuite::panel::Panel::proposeMisc(const xsuite::misc::Request& request)
+{
+    this->discard();
+    if (!this->state().task.empty()) return {0, this->_texts.get("change.impossible"), {this->_texts.get("change.busy")}};
+
+    xsuite::misc::Change change;
+
+    try {
+        change = this->_backend.miscChange(request);
+    } catch (const utils::exception::IException& e) {
+        return {0, this->_texts.get("change.impossible"), {e.info()}};
+    }
+
+    const std::optional<x::app::Elevation> elevation = this->_backend.elevation();
+    const std::vector<std::string> lines = xsuite::ui::change_lines(change, elevation, this->_texts);
+    const std::string title = xsuite::ui::change_title(change, this->_texts);
+
+    if (xsuite::ui::needs_root(change) && !elevation) return {0, this->_texts.get("change.impossible"), lines};
+    this->_change = std::move(change);
+    this->_proposal = this->_next++;
+    return {this->_proposal, title, lines};
+}
+
 bool xsuite::panel::Panel::accept(const std::uint64_t id)
 {
     if (id == 0 || id != this->_proposal || !this->state().task.empty()) return false;
 
     const std::vector<xsuite::install::Plan> plans = std::move(this->_plans);
     const std::optional<std::pair<std::string, std::string>> policy = std::move(this->_policy);
+    const std::optional<xsuite::misc::Change> change = std::move(this->_change);
 
     this->discard();
     {
@@ -208,6 +248,7 @@ bool xsuite::panel::Panel::accept(const std::uint64_t id)
         this->_state.log.clear();
         this->_state.succeeded.reset();
     }
+    if (change) return this->start_("apply", [this, change](void) {this->runMisc_(*change);});
     if (!policy) return this->start_("apply", [this, plans](void) {this->run_(plans);});
     return this->start_("apply", [this, policy](void) {
         this->_backend.setPolicy(policy->first, policy->second);
@@ -222,6 +263,7 @@ void xsuite::panel::Panel::discard(void)
 {
     this->_plans.clear();
     this->_policy.reset();
+    this->_change.reset();
     this->_proposal = 0;
 }
 
@@ -249,6 +291,23 @@ void xsuite::panel::Panel::run_(const std::vector<xsuite::install::Plan>& plans)
     const std::lock_guard<std::mutex> guard(this->_lock);
 
     this->_state.succeeded = done.size() == plans.size();
+}
+
+void xsuite::panel::Panel::runMisc_(const xsuite::misc::Change& change)
+{
+    this->line_(xsuite::ui::change_title(change, this->_texts));
+
+    const xsuite::install::Outcome outcome = this->_backend.miscApply(change,
+        [this](const std::string_view text) {this->line_("  | " + std::string(text));});
+
+    if (!outcome.message.empty()) this->line_(outcome.message);
+    {
+        const std::lock_guard<std::mutex> guard(this->_lock);
+        this->_state.succeeded = outcome.ok;
+    }
+    // A package of the section may be one of the applications too
+    this->reload_({});
+    this->reloadMisc_();
 }
 
 std::string xsuite::panel::Panel::follow(const std::string& name, const xsuite::catalog::Channel channel)

@@ -23,6 +23,7 @@ File Description:
 #include <utils/utils.hpp>
 #include "xsuite/ui/panel/panel_text.hpp"
 #include "xsuite/ui/runtime_text.hpp"
+#include "xsuite/ui/misc_text.hpp"
 #include "xsuite/ui/present.hpp"
 #include "xsuite/ui/web/Api.hpp"
 #include <x/web/assets/serve.hpp>
@@ -74,6 +75,32 @@ _cold xsuite::web::Api::Api(xsuite::panel::Panel& panel, x::net::Access& access,
     /* Nothing */
 }
 
+static x::app::Value proposal_json(const xsuite::panel::Proposal& proposal)
+{
+    return {{"id", proposal.id}, {"title", proposal.title}, {"lines", proposal.lines}};
+}
+
+// The rows of the Miscellaneous section, already translated
+static x::app::Value misc_json(const xsuite::misc::Overview& overview, const x::design::Texts& texts)
+{
+    x::app::Value rows = x::app::Value::array();
+
+    for (const xsuite::misc::Row& row: overview.rows) {
+        x::app::Value operations = x::app::Value::array();
+
+        for (const xsuite::misc::Operation operation: row.operations) {
+            const std::string key = xsuite::ui::operation_key(operation);
+
+            operations.push_back({{"op", key}, {"label", texts.get("misc.op." + key)}});
+        }
+        rows.push_back({{"tool", xsuite::ui::tool_name(row.tool)}, {"group", row.group},
+            {"groupTitle", xsuite::ui::group_title(row.group, texts)}, {"name", row.name},
+            {"label", xsuite::ui::row_label(row)}, {"stateText", xsuite::ui::state_text(row.state, texts)},
+            {"tone", tone_word(xsuite::ui::state_tone(row.state))}, {"detail", row.detail}, {"operations", std::move(operations)}});
+    }
+    return {{"notes", xsuite::ui::note_lines(overview.notes, texts)}, {"rows", std::move(rows)}};
+}
+
 x::app::Value xsuite::web::Api::apps_(const xsuite::panel::State& state) const
 {
     const x::design::Texts& texts = this->_panel.texts();
@@ -120,7 +147,13 @@ x::app::Value xsuite::web::Api::stateJson(const std::string& since) const
 
     for (const std::string& key: xsuite::panel::panel_text_keys())
         labels[key.substr(key.find('.') + 1)] = this->_panel.texts().get(key);
+    for (const char* key: {"misc.title", "misc.load", "misc.reload", "misc.loading"}) {
+        const std::string name = key;
+
+        labels[name == "misc.title" ? "misc" : name.substr(0, 4) + "-" + name.substr(5)] = this->_panel.texts().get(name);
+    }
     value["labels"] = std::move(labels);
+    if (state.misc) value["misc"] = misc_json(*state.misc, this->_panel.texts());
     if (state.succeeded) value["succeeded"] = *state.succeeded;
     return value;
 }
@@ -147,14 +180,22 @@ x::net::Response xsuite::web::Api::change_(const x::net::Request& request)
 
         if (!asked) return x::net::Response::error(400);
 
-        const xsuite::panel::Proposal proposal = this->_panel.propose(*asked, app);
-
-        return x::net::Response::json({{"id", proposal.id}, {"title", proposal.title}, {"lines", proposal.lines}});
+        return x::net::Response::json(proposal_json(this->_panel.propose(*asked, app)));
     }
-    if (request.path == "/api/policy") {
-        const xsuite::panel::Proposal proposal = this->_panel.proposePolicy(app, request.parameter("policy").value_or(""));
+    if (request.path == "/api/policy")
+        return x::net::Response::json(proposal_json(this->_panel.proposePolicy(app, request.parameter("policy").value_or(""))));
+    if (request.path == "/api/misc/load") return x::net::Response::json({{"ok", this->_panel.loadMisc()}});
+    if (request.path == "/api/misc/propose") {
+        const std::optional<xsuite::misc::Tool> tool = xsuite::ui::tool_of(request.parameter("tool").value_or(""));
+        const std::optional<xsuite::misc::Operation> operation = xsuite::ui::operation_of(request.parameter("op").value_or(""));
+        const std::string name = request.parameter("name").value_or("");
 
-        return x::net::Response::json({{"id", proposal.id}, {"title", proposal.title}, {"lines", proposal.lines}});
+        if (!tool || !operation) return x::net::Response::error(400);
+
+        xsuite::misc::Request asked = {*tool, *operation, {}};
+
+        if (!name.empty()) asked.names = {name};
+        return x::net::Response::json(proposal_json(this->_panel.proposeMisc(asked)));
     }
     if (request.path == "/api/accept")
         return x::net::Response::json({{"ok", this->_panel.accept(number_of(request.parameter("id").value_or("")))}});

@@ -43,6 +43,10 @@ _nodiscard bool accepted(const xsuite::cli::Arguments& arguments, const xsuite::
 void prepare(xsuite::ui::Context& context, const xsuite::cli::Streams& streams);
 // The application of the first target. Throws InvalidArgument when it isn't listed
 _nodiscard xsuite::status::AppView require_view(xsuite::ui::Context& context, const xsuite::cli::Arguments& arguments);
+// "xnote,xdesk" given as one argument, the empty parts dropped
+_nodiscard std::vector<std::string> split_names(const std::string& names);
+// Columns as wide as their widest cell, the last one as it is
+void print_table(const std::vector<std::vector<std::string>>& rows, std::ostream& out);
 
 } // namespace end
 

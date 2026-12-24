@@ -20,7 +20,10 @@ File Description:
 
 #define _Attribute
 #include <utils/utils.hpp>
+#include "xsuite/core/catalog/catalog.hpp"
+#include "xsuite/ui/gui/misc_card.hpp"
 #include "xsuite/ui/gui/Window.hpp"
+#include "xsuite/ui/misc_text.hpp"
 #include "xsuite/ui/gui/card.hpp"
 #include <x/ui/widgets/controls.hpp>
 #include <x/ui/widgets/keyboard.hpp>
@@ -30,6 +33,8 @@ File Description:
 #include <utility>
 #include <QTimer>
 #include <string>
+#include <vector>
+#include <map>
 
 // The widgets leave at once, they are deleted once their signals are over
 static void clear(QLayout* layout)
@@ -143,37 +148,99 @@ void xsuite::gui::Window::fillNotices_(const xsuite::panel::State& state)
     }
 }
 
+// The words typed in the filter are in the text
+static bool is_wanted(const QLineEdit* filter, const std::string& text)
+{
+    return QString::fromStdString(text).contains(filter->text().trimmed(), Qt::CaseInsensitive);
+}
+
+void xsuite::gui::Window::fillCard_(const xsuite::status::AppView& view, const xsuite::panel::State& state)
+{
+    const std::string name = view.entry.manifest.name;
+    const xsuite::gui::CardActions actions = {
+        [this, name](const xsuite::panel::Request request) {this->change(request, name);},
+        [this, name](const xsuite::catalog::Channel channel) {this->follow(name, channel);},
+        [this, name](void) {this->launch(name);},
+        [this, name](const bool shown) {
+            if (shown) this->_detailed.insert(name);
+            else this->_detailed.erase(name);
+        },
+        [this, name](const std::string& policy) {this->choosePolicy(name, policy);},
+    };
+
+    this->_apps->addWidget(xsuite::gui::make_app_card(view, state, this->_panel.texts(), this->_detailed.contains(name), actions));
+}
+
+// The libraries are not mixed with the applications: they belong to the Miscellaneous section
 void xsuite::gui::Window::fillApps_(const xsuite::panel::State& state)
 {
-    const QString wanted = this->_filter->text().trimmed();
+    std::vector<const xsuite::status::AppView*> libraries;
 
     clear(this->_apps);
     for (const xsuite::status::AppView& view: state.views) {
-        const std::string name = view.entry.manifest.name;
-        const QString words = QString::fromStdString(name + " " + view.entry.manifest.summary);
-
-        if (!words.contains(wanted, Qt::CaseInsensitive)) continue;
-
-        const xsuite::gui::CardActions actions = {
-            [this, name](const xsuite::panel::Request request) {this->change(request, name);},
-            [this, name](const xsuite::catalog::Channel channel) {this->follow(name, channel);},
-            [this, name](void) {this->launch(name);},
-            [this, name](const bool shown) {
-                if (shown) this->_detailed.insert(name);
-                else this->_detailed.erase(name);
-            },
-            [this, name](const std::string& policy) {this->choosePolicy(name, policy);},
-        };
-        this->_apps->addWidget(xsuite::gui::make_app_card(view, state, this->_panel.texts(), this->_detailed.contains(name), actions));
+        if (!is_wanted(this->_filter, view.entry.manifest.name + " " + view.entry.manifest.summary)) continue;
+        if (view.entry.kind == xsuite::catalog::Kind::Library) libraries.push_back(&view);
+        else this->fillCard_(view, state);
     }
     if (this->_apps->count() == 0)
         this->_apps->addWidget(x::ui::make_label(x::ui::translate(this->_panel.texts(), "panel.empty"), x::ui::Role::Muted));
+    this->_apps->addWidget(x::ui::make_label(x::ui::translate(this->_panel.texts(), "misc.title")));
+    for (const xsuite::status::AppView* view: libraries)
+        this->fillCard_(*view, state);
+    this->fillMisc_(state);
+}
+
+void xsuite::gui::Window::fillMisc_(const xsuite::panel::State& state)
+{
+    const x::design::Texts& texts = this->_panel.texts();
+    const bool busy = !state.task.empty();
+    QPushButton* load = x::ui::make_button(x::ui::translate(texts, state.misc ? "misc.reload" : "misc.load"));
+
+    load->setObjectName("misc-load");
+    load->setEnabled(!busy);
+    (void)QObject::connect(load, &QPushButton::clicked, this, [this](void) {
+        QTimer::singleShot(0, this, [this](void) {
+            (void)this->_panel.loadMisc();
+            this->reload();
+        });
+    });
+    this->_apps->addWidget(load);
+    if (state.task == "misc") this->_apps->addWidget(x::ui::make_label(x::ui::translate(texts, "misc.loading"), x::ui::Role::Muted));
+    if (!state.misc) return;
+    for (const std::string& note: xsuite::ui::note_lines(state.misc->notes, texts)) {
+        QLabel* notice = x::ui::make_label(QString::fromStdString(note));
+
+        notice->setWordWrap(true);
+        x::ui::set_tone(notice, x::design::Tone::Warn);
+        this->_apps->addWidget(notice);
+    }
+
+    std::map<xsuite::misc::Tool, std::vector<xsuite::misc::Row>> tools;
+
+    for (const xsuite::misc::Row& row: state.misc->rows) {
+        if (is_wanted(this->_filter, xsuite::ui::tool_name(row.tool) + " " + row.name + " " + row.detail))
+            tools[row.tool].push_back(row);
+    }
+    for (const auto& [tool, rows]: tools) {
+        this->_apps->addWidget(xsuite::gui::make_misc_card(tool, rows, texts, busy,
+            [this](const xsuite::misc::Request& request) {this->changeMisc(request);}));
+    }
 }
 
 void xsuite::gui::Window::change(const xsuite::panel::Request request, const std::string& name)
 {
     const bool danger = request == xsuite::panel::Request::Remove;
     const xsuite::panel::Proposal proposal = this->_panel.propose(request, name);
+
+    if (this->_ask(proposal, danger)) (void)this->_panel.accept(proposal.id);
+    else this->_panel.discard();
+    this->reload();
+}
+
+void xsuite::gui::Window::changeMisc(const xsuite::misc::Request& request)
+{
+    const bool danger = request.operation == xsuite::misc::Operation::Remove;
+    const xsuite::panel::Proposal proposal = this->_panel.proposeMisc(request);
 
     if (this->_ask(proposal, danger)) (void)this->_panel.accept(proposal.id);
     else this->_panel.discard();
