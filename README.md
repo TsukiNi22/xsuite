@@ -65,6 +65,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | --------- | ------- |
 | `xsuite` | program, desktop entry, completions |
 | `mingw64-xsuite` | program in the MinGW sysroot |
+| `xsuite-windows-x64-setup.exe` | Windows setup |
 | `xsuite-windows-x64.zip` | Windows program and `install.ps1` |
 | `xsuite.apk` | Android application |
 
@@ -112,20 +113,27 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/xsuite/main/setup.sh | bas
 Files of the [latest release](https://github.com/TsukiNi22/xsuite/releases/latest):
 
 - **Android:** install `xsuite.apk`.
-- **Windows:** check `xsuite-windows-x64.zip` against `SHA256SUMS` (`Get-FileHash`), unzip it, then run in its folder:
+- **Windows, setup:** run `xsuite-windows-x64-setup.exe`: Program Files and Start menu, removed from *Add or remove programs*. It needs a folder of its own; only its files are removed.
+- **Windows, zip:** check `xsuite-windows-x64.zip` against `SHA256SUMS` (`Get-FileHash`), unzip it, then run in its folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File install.ps1 -Name xsuite -Shortcuts "xsuite=--gui"
 ```
 
 > [!NOTE]
-> The Windows program is not signed: SmartScreen warns on the first start (*More info*, then *Run anyway*). Nothing is installed with administrator rights: each application is unpacked in the folder of its user, and the agent is a scheduled task.
+> The setup and the program are not signed: SmartScreen warns on the first start (*More info*, then *Run anyway*).
 
-**Cross build from Linux:** MinGW-w64 toolchain, `mingw64-libx*` and the `mingw64-` packages of the [dependencies](#dependencies).
+- The hub installs applications for their user only, without administrator rights; its agent is a scheduled task.
+- An application installed by its setup is listed and started; update it with its new setup.
+- Linux only: services (state, errors) and the install with root rights from a bundle (`xsuite root`, which says so).
+- The Miscellaneous section needs `bash`, `git` and `python3` on the `PATH`; a missing one is named.
+
+**Cross build from Linux** (Fedora, `mingw64-libx` from the repository of the packages):
 
 ```bash
-cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
-cmake --build build-win --parallel 4
+sudo dnf install mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3 zip mingw32-nsis
+git clone --depth 1 --branch v0.7.0 https://github.com/TsukiNi22/libx.git .libx   # install.ps1 of the zip
+scripts/bundle_windows.sh --installer                                             # dist/: zip and setup
 ```
 
 ## Usage
@@ -167,7 +175,7 @@ Checks made by hand: [MANUAL-TESTS](docs/dev/MANUAL-TESTS.md).
 
 ## Workflows/Release
 ### Workflows
-- `ci.yml`: lint, tests, packages, Windows zip, APK, release, docs.
+- `ci.yml`: lint, tests, packages, Windows setup and zip (run on Windows), APK, release, docs.
 - `catalog.yml`: builds `catalog/snapshot.json` without network, signs and publishes it.
 - `catalog-refresh.yml`: run by hand, reads the repositories into the snapshot.
 

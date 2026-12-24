@@ -158,6 +158,7 @@ if(WIN32)
         src/xsuite/platform/windows/Scheduler.cpp
         src/xsuite/platform/windows/runtime.cpp
         src/xsuite/platform/windows/root.cpp
+        src/xsuite/platform/windows/setup.cpp
     )
 else()
     list(APPEND SRC_SHARED

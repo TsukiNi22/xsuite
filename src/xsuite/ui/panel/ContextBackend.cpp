@@ -56,7 +56,7 @@ std::optional<x::app::Elevation> xsuite::panel::ContextBackend::elevation(void) 
 
 void xsuite::panel::ContextBackend::launch(const xsuite::status::AppView& view)
 {
-    const xsuite::install::LaunchCommand command = xsuite::install::launch_command(view, this->_context.paths().data());
+    const xsuite::install::LaunchCommand command = this->_context.launchCommand(view, true);
 
     (void)x::app::start_detached(command.program, command.arguments);
 }

@@ -18,6 +18,10 @@ File Description:
 ##  for me, life is all about functions...
 \**************************************************************/
 
+#ifdef _WIN32
+    #define WIN32_LEAN_AND_MEAN
+    #include <windows.h> // before libutils: both use the name _unused
+#endif
 #define _Exception
 #define _Attribute
 #include <utils/utils.hpp>
@@ -30,6 +34,9 @@ _cold int main(int argc, char* argv[])
     // Init core class ...
     xsuite::cli::Cli core;
 
+    #ifdef _WIN32
+        (void)::SetConsoleOutputCP(CP_UTF8); // the texts written are UTF-8
+    #endif
     try {
         // Call to the main endpoint
         core.init(argc, argv);

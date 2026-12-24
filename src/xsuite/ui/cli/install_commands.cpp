@@ -122,8 +122,7 @@ int xsuite::cli::run_launch(xsuite::ui::Context& context, const xsuite::cli::Arg
 {
     xsuite::cli::prepare(context, streams);
 
-    const xsuite::install::LaunchCommand command =
-        xsuite::install::launch_command(xsuite::cli::require_view(context, arguments), context.paths().data());
+    const xsuite::install::LaunchCommand command = context.launchCommand(xsuite::cli::require_view(context, arguments));
 
     if (!arguments.flags.contains("detach")) return x::app::run_attached(command.program, command.arguments);
     (void)x::app::start_detached(command.program, command.arguments);

@@ -12,14 +12,16 @@ xsuite/
 │   │   ├── status/           installed version, process, service, size
 │   │   ├── policy/           manual, notify, scheduled, triggered, automatic
 │   │   └── misc/             ai-utils and code mode (their JSON answers), libraries, history of the changes
-│   ├── platform/             linux/, windows/: package manager, scheduler
+│   ├── platform/             linux/, windows/: package manager, scheduler, runtime, root; setups of Windows
 │   └── ui/
 │       ├── tty/
 │       └── gui/              Qt window
 ├── web/                      local page
 ├── android/                  catalog and APK installs
 ├── catalog/                  signed catalog and its build script
-└── cmake/                    toolchain/ (MinGW), linux/ (desktop entry, icon), windows/ (manifest), scripts/
+├── cmake/                    toolchain/ (MinGW), linux/ (desktop entry, icon), windows/ (manifest), scripts/
+├── packaging/windows/        NSIS setup
+└── scripts/                  Windows bundle and its smoke test
 ```
 
 | Replaced by libx | In xsuite |

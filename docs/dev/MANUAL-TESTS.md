@@ -38,6 +38,9 @@ Run them on a test computer or a virtual machine.
 | 19 | `xsuite install <app>` then `launch`, `update`, `rollback`, `remove` as a standard user | no UAC, files only in the data folder |
 | 20 | `policy <app> automatic`, then Task Scheduler | one task of xsuite; gone when every policy is manual |
 | 21 | Application and user names with spaces and accents | install and launch work |
+| 56 | Run `xsuite-windows-x64-setup.exe` by hand | SmartScreen warns, rights asked, Start menu entry opens the window; a folder holding a file is refused, its default comes back on an update |
+| 57 | With an application installed by its setup: `list`, then open it from the window and with `launch` | version of "Add or remove programs", its window, then its program in the terminal |
+| 58 | `list` and `show xsuite` in the Windows terminal with a language using accents | texts readable |
 
 ## Android
 | # | Do | Expected |

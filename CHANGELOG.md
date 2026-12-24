@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.0] - 2026-12-24
 
 ### Added
+- Windows setup (`xsuite-windows-x64-setup.exe`): Program Files, Start menu, removed from Windows; a folder that
+  holds something else is refused and the uninstaller deletes only the files of the setup; the CI installs, runs
+  and uninstalls it on Windows before a release
+- Windows: an application installed by its setup is listed with its version, and started from its folder or its
+  Start menu entry
 - Miscellaneous section, apart from the applications: ai-utils (skills, context, system prompts, Claude Code
   plugins), the libutils and libx packages, code mode (registration, MCP servers hidden behind it, tokens saved)
 - In the terminal (second tab), the window, the web page and `xsuite misc`
@@ -26,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files; an older clone, or an unknown version, is told "update ai-utils first" and only offers its update
 
 ### Changed
+- Windows zip: every DLL, the Qt plugins and the licences; its build fails on a missing DLL
+- Windows: console in UTF-8, manifest without administrator rights and with long paths
 - The libraries moved from the applications to the Miscellaneous section
 
 ### Fixed

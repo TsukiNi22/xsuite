@@ -63,6 +63,6 @@ xsuite::status::Probes xsuite::platform::system_probes(const xsuite::source::IPa
     probes.size = [&packages, data = std::move(data)](const xsuite::status::AppView& view) {
         return xsuite::status::installed_size(view, packages, data);
     };
-    probes.version = xsuite::status::program_version();
+    probes.version = xsuite::platform::program_version();
     return probes;
 }

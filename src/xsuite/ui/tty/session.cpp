@@ -277,7 +277,7 @@ static void change(xsuite::ui::Context& context, xsuite::tty::TtyApp& app, const
         else if (action == xsuite::tty::Action::Policy) propose_policy(context, app, pending);
         else if (action == xsuite::tty::Action::Misc) propose_misc(context, app, pending);
         else if (action == xsuite::tty::Action::Launch) {
-            if (app.selected() != nullptr) pending.command = xsuite::install::launch_command(*app.selected(), context.paths().data());
+            if (app.selected() != nullptr) pending.command = context.launchCommand(*app.selected());
         } else propose(context, app, action, pending);
     } catch (const utils::exception::IException& e) {
         app.notice(texts.get("change.impossible"), {e.info()});

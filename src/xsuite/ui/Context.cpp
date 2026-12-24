@@ -80,7 +80,7 @@ _cold xsuite::ui::Context::Context()
     this->_hub = std::make_unique<xsuite::Hub>(this->_settings,
         xsuite::catalog::CatalogStore(this->_paths.cache() / "catalog", std::move(sources), x::suite::curl_fetch(),
             xsuite::catalog::system_clock(), this->_bundle),
-        this->_packages, xsuite::status::program_version(), xsuite::catalog::system_clock(),
+        this->_packages, xsuite::platform::program_version(), xsuite::catalog::system_clock(),
         built_versions(this->_records, this->_planner), std::move(bundle));
     this->_misc = std::make_unique<xsuite::misc::Misc>(
         xsuite::misc::read_places(x::app::process_environment(), x::app::home_folder(), this->_paths.data(),

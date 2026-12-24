@@ -28,6 +28,7 @@ File Description:
     #include "../core/settings/Settings.hpp"         // xsuite::settings::Settings
     #include "../core/install/Installer.hpp"         // xsuite::install::Installer, Records
     #include "../core/install/Planner.hpp"           // xsuite::install::Planner
+    #include "../core/install/launch.hpp"            // xsuite::install::LaunchCommand, launch_command
     #include "../platform/platform.hpp"              // xsuite::platform::PackageManager, system_probes
     #include "../core/misc/Misc.hpp"                 // xsuite::misc::Misc
     #include "../core/Hub.hpp"                       // xsuite::Hub
@@ -65,6 +66,10 @@ class Context {
         // What runs of an installed application, asked each time
         _nodiscard inline xsuite::status::Runtime runtime(const xsuite::status::AppView& view) const
             {return xsuite::status::read_runtime(view, this->_probes);};
+        /* launch */
+        // The command which opens an installed application, from a window or from a terminal
+        _nodiscard inline xsuite::install::LaunchCommand launchCommand(const xsuite::status::AppView& view, const bool from_window = false) const
+            {return xsuite::platform::installed_command(view, xsuite::install::launch_command(view, this->_paths.data()), from_window);};
         /* getter */
         _nodiscard inline xsuite::Hub& hub(void)                                       {return *this->_hub;};
         _nodiscard inline const x::app::Paths& paths(void) const                       {return this->_paths;};

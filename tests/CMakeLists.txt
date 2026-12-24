@@ -92,6 +92,11 @@ if(NOT WIN32)
         platform/linux/runtime.cpp
         platform/linux/root.cpp
     )
+else()
+    list(APPEND SRC
+        # Platform (sub-part: windows)
+        platform/windows/setup.cpp
+    )
 endif()
 
 if(XSUITE_GUI)
