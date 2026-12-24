@@ -55,7 +55,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | OpenSSL | 3 | `openssl-devel` | `libssl-dev` |
 | Qt (window) | 6 | `qt6-qtbase-devel` | `qt6-base-dev` |
 
-`curl` is also needed to run `xsuite`. Miscellaneous also uses `git`, `bash`, `python3` and `claude` when there. libutils and libx: [my-universe](https://tsukini22.github.io/my-universe/) packages.
+`curl` is also needed to run `xsuite`. Miscellaneous also uses `git`, `bash`, `python3` and `claude` when there, and needs an up to date ai-utils. libutils and libx: [my-universe](https://tsukini22.github.io/my-universe/) packages.
 
 ## Packages
 > [!NOTE]

@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In the terminal (second tab), the window, the web page and `xsuite misc`
 - Each change is shown first then accepted, the files of the user are saved, `xsuite misc undo <entry>` reverses it
 - Values of the MCP configurations are never shown nor logged
+- Needs a recent ai-utils: the JSON answers of its scripts and of code mode are read, the preview lists the exact
+  files; an older clone, or an unknown version, is told "update ai-utils first" and only offers its update
 
 ### Changed
 - The libraries moved from the applications to the Miscellaneous section

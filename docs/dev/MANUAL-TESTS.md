@@ -97,3 +97,5 @@ Use a test account: these change the configuration of Claude Code.
 | 51 | `misc hide` with Claude Code open | said or done, no configuration lost |
 | 52 | `misc install libx libx-dev` on Fedora, Debian, Arch, Windows | installed, or "No package" said |
 | 53 | `misc gain` after using code mode | tokens saved per server |
+| 54 | `xsuite misc` with an ai-utils clone older than its JSON answers, then update it | "update ai-utils first", only the update; everything back after |
+| 55 | Preview of installing then removing a skill and the context | files listed match what changes, saved then put back by `misc undo` |

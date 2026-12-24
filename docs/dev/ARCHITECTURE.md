@@ -11,7 +11,7 @@ xsuite/
 │   │   ├── install/          plan, apply, rollback
 │   │   ├── status/           installed version, process, service, size
 │   │   ├── policy/           manual, notify, scheduled, triggered, automatic
-│   │   └── misc/             ai-utils, libraries, code mode, history of the changes
+│   │   └── misc/             ai-utils and code mode (their JSON answers), libraries, history of the changes
 │   ├── platform/             linux/, windows/: package manager, scheduler
 │   └── ui/
 │       ├── tty/
