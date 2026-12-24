@@ -118,6 +118,16 @@ Files of the [latest release](https://github.com/TsukiNi22/xsuite/releases/lates
 powershell -ExecutionPolicy Bypass -File install.ps1 -Name xsuite -Shortcuts "xsuite=--gui"
 ```
 
+> [!NOTE]
+> The Windows program is not signed: SmartScreen warns on the first start (*More info*, then *Run anyway*). Nothing is installed with administrator rights: each application is unpacked in the folder of its user, and the agent is a scheduled task.
+
+**Cross build from Linux:** MinGW-w64 toolchain, `mingw64-libx*` and the `mingw64-` packages of the [dependencies](#dependencies).
+
+```bash
+cmake -S . -B build-win -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
+cmake --build build-win --parallel 4
+```
+
 ## Usage
 ```bash
 xsuite                        # terminal interface
