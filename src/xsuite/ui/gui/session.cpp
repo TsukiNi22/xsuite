@@ -49,11 +49,13 @@ static bool ask(QWidget* window, const x::design::Texts& texts, const xsuite::pa
 
 int xsuite::gui::run_session(xsuite::ui::Context& context)
 {
-    // Qt aborts without a display
-    if (!std::getenv("DISPLAY") && !std::getenv("WAYLAND_DISPLAY") && !std::getenv("QT_QPA_PLATFORM")) {
-        std::cerr << "xsuite: no display for the window; use 'xsuite --web' or the terminal" << std::endl;
-        return KO;
-    }
+    #ifndef _WIN32
+        // Qt aborts without a display; Windows has one without any variable saying so
+        if (!std::getenv("DISPLAY") && !std::getenv("WAYLAND_DISPLAY") && !std::getenv("QT_QPA_PLATFORM")) {
+            std::cerr << "xsuite: no display for the window; use 'xsuite --web' or the terminal" << std::endl;
+            return KO;
+        }
+    #endif
 
     int argc = 1;
     std::array<char, 7> name = {'x', 's', 'u', 'i', 't', 'e', '\0'};
