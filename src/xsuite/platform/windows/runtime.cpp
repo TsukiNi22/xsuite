@@ -21,8 +21,8 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/platform/windows/runtime.hpp"
-#include "xsuite/platform/windows/setup.hpp"
 #include <x/suite/status/Status.hpp>
+#include <x/suite/installed.hpp>
 #include <system_error>
 #include <filesystem>
 #include <optional>
@@ -50,8 +50,9 @@ xsuite::status::Probes xsuite::platform::system_probes(const xsuite::source::IPa
 xsuite::status::ProgramVersion xsuite::platform::program_version(void)
 {
     return [asked = xsuite::status::program_version()](const x::suite::Manifest& manifest) -> std::optional<std::string> {
-        if (const std::optional<xsuite::platform::SetupEntry> entry = xsuite::platform::setup_entry(manifest.name))
-            return entry->version;
+        const std::optional<x::suite::InstalledApp> app = x::suite::installed_app(manifest.name);
+
+        if (app && !app->version.empty()) return app->version;
         return asked(manifest);
     };
 }
@@ -62,16 +63,18 @@ xsuite::install::LaunchCommand xsuite::platform::installed_command(const xsuite:
     if (!view.installed || view.installed->origin != xsuite::status::Origin::Program) return command;
 
     const std::string& name = view.entry.manifest.name;
-    if (from_window) {
-        if (const std::optional<std::filesystem::path> shortcut = xsuite::platform::menu_entry(name))
-            return xsuite::install::LaunchCommand{"explorer.exe", {shortcut->string()}};
+    const std::optional<x::suite::InstalledApp> app = x::suite::installed_app(name);
+    if (!app) return command;
+
+    std::error_code error;
+    if (from_window && !app->menu.empty()) {
+        const std::filesystem::path shortcut = app->menu / (name + ".lnk"); // its window
+
+        if (std::filesystem::is_regular_file(shortcut, error))
+            return xsuite::install::LaunchCommand{"explorer.exe", {shortcut.string()}};
     }
 
-    const std::optional<xsuite::platform::SetupEntry> entry = xsuite::platform::setup_entry(name);
-    if (!entry || entry->folder.empty()) return command;
-
-    const std::filesystem::path program = entry->folder / (command.program + ".exe");
-    std::error_code error;
+    const std::filesystem::path program = app->folder / (command.program + ".exe");
 
     if (std::filesystem::is_regular_file(program, error)) command.program = program.string();
     return command;

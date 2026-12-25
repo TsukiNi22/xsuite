@@ -28,6 +28,7 @@ File Description:
 #include "xsuite/ui/cli/arguments.hpp"
 #include "xsuite/ui/cli/common.hpp"
 #include <x/suite/update/update.hpp>
+#include <x/app/text.hpp>
 #include <filesystem>
 #include <charconv>
 #include <optional>
@@ -62,15 +63,6 @@ static std::uint64_t limit_of(const xsuite::cli::Arguments& arguments, const std
     return megabytes * MIB;
 }
 
-static std::string join(const std::vector<std::string>& names)
-{
-    std::string text;
-
-    for (const std::string& name: names)
-        text += (text.empty() ? "" : ", ") + name;
-    return text.empty() ? "none" : text;
-}
-
 static int show_status(xsuite::ui::Context& context, const xsuite::cli::Streams& streams)
 {
     std::vector<std::string> held;
@@ -85,7 +77,7 @@ static int show_status(xsuite::ui::Context& context, const xsuite::cli::Streams&
     }
     streams.out << "Offline bundle: " << context.bundle().string() << std::endl;
     streams.out << "Catalog in use: " << (context.hub().catalog().bundled ? "the one of the bundle" : "the fetched one") << std::endl;
-    streams.out << "Installable without network: " << join(held) << std::endl;
+    streams.out << "Installable without network: " << (held.empty() ? std::string("none") : x::app::join(held, ", ")) << std::endl;
     return OK;
 }
 

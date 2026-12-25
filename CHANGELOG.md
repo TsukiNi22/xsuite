@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.3.0] - 2026-12-24
+## [1.3.0] - 2026-12-25
 
 ### Added
 - Windows setup (`xsuite-windows-x64-setup.exe`): Program Files, Start menu, removed from Windows; a folder that
@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files; an older clone, or an unknown version, is told "update ai-utils first" and only offers its update
 
 ### Changed
+- Built on libx 0.8.0: its Windows setup, zip and checks replace the ones of the repository
 - Windows zip: every DLL, the Qt plugins and the licences; its build fails on a missing DLL
 - Windows: console in UTF-8, manifest without administrator rights and with long paths
 - The libraries moved from the applications to the Miscellaneous section

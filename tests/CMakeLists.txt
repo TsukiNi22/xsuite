@@ -95,7 +95,7 @@ if(NOT WIN32)
 else()
     list(APPEND SRC
         # Platform (sub-part: windows)
-        platform/windows/setup.cpp
+        platform/windows/runtime.cpp
     )
 endif()
 

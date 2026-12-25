@@ -25,6 +25,7 @@ File Description:
 #include "xsuite/core/misc/secrets.hpp"
 #include "xsuite/core/misc/read.hpp"
 #include <x/app/paths/files.hpp>
+#include <x/app/text.hpp>
 #include <system_error>
 #include <filesystem>
 #include <algorithm>
@@ -45,15 +46,6 @@ static constexpr std::size_t SERVERS_SHOWN = 5; // of the gain
 static bool usable(const std::string& name)
 {
     return !name.empty() && name.front() != '-' && name.find(',') == std::string::npos;
-}
-
-static std::string joined(const std::vector<std::string>& names)
-{
-    std::string text;
-
-    for (const std::string& name: names)
-        text += (text.empty() ? "" : ",") + name;
-    return text;
 }
 
 // One server as "status" tells it
@@ -194,8 +186,8 @@ xsuite::source::Action xsuite::misc::CodeMode::hide_(const std::vector<std::stri
         const auto it = clients.find(name);
         (it != clients.end() && it->second == DESKTOP ? desktop : code).push_back(name);
     }
-    if (!code.empty()) arguments.insert(arguments.end(), {"--move", joined(code)});
-    if (!desktop.empty()) arguments.insert(arguments.end(), {"--desktop", "--desktop-move", joined(desktop)});
+    if (!code.empty()) arguments.insert(arguments.end(), {"--move", x::app::join(code, ",")});
+    if (!desktop.empty()) arguments.insert(arguments.end(), {"--desktop", "--desktop-move", x::app::join(desktop, ",")});
     return this->command_(arguments);
 }
 
@@ -322,5 +314,5 @@ std::string xsuite::misc::CodeMode::left(const xsuite::misc::Request& request) c
             [&name](const Server& server) {return server.name == name && server.hidden;});
         if (hidden != hide) wrong.push_back(name);
     }
-    return joined(wrong);
+    return x::app::join(wrong, ",");
 }

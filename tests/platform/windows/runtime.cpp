@@ -8,21 +8,20 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 24/12/2026 by @author TsukiNi
+##  @date 25/12/2026 by @author TsukiNi
 
 File Name:
-##  @file setup.cpp
+##  @file runtime.cpp
 
 File Description:
 ##  Unit tests of the applications installed by their Windows setup
 \**************************************************************/
 
-#define WIN32_LEAN_AND_MEAN // xstyle: ignore CPP-INCLUDE-ORDER (Windows headers before libutils: _unused clash)
+#define WIN32_LEAN_AND_MEAN // Windows headers before libutils: both use the name _unused
 #include <windows.h>
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/platform/windows/runtime.hpp"
-#include "xsuite/platform/windows/setup.hpp"
 #include <x/testkit/Sandbox.hpp>
 #include <x/app/paths/files.hpp>
 #include <gtest/gtest.h>
@@ -37,7 +36,7 @@ static void write_value(const HKEY key, const wchar_t* name, const std::wstring&
 }
 
 // An application of this run only: its key of the user is removed after the test, its menu is in the sandbox
-class SetupTest: public ::testing::Test {
+class RuntimeTest: public ::testing::Test {
     protected:
         x::testkit::Sandbox _sandbox;
         const std::string _name = "xsuite-test-" + std::to_string(::GetCurrentProcessId());
@@ -67,40 +66,41 @@ class SetupTest: public ::testing::Test {
         }
 };
 
-/* ------------------------------- Setup ------------------------------- */
+/* ------------------------------- Runtime ------------------------------- */
 
-TEST_F(SetupTest, FindsNothingWithoutASetup)
+// An installed program, as the hub sees it
+static xsuite::status::AppView view_of(const std::string& name)
 {
-    EXPECT_FALSE(xsuite::platform::setup_entry(this->_name).has_value());
-    EXPECT_FALSE(xsuite::platform::menu_entry(this->_name).has_value());
-    EXPECT_FALSE(xsuite::platform::setup_entry("..\\Run").has_value());
-    EXPECT_FALSE(xsuite::platform::menu_entry("a/b").has_value());
+    xsuite::status::AppView view;
+
+    view.entry.manifest.name = name;
+    view.installed = xsuite::status::Installed{"1.2.3", "", xsuite::catalog::Channel::Stable, xsuite::status::Origin::Program};
+    return view;
 }
 
-TEST_F(SetupTest, GivesTheVersionAndTheFolderOfTheSetup)
+TEST_F(RuntimeTest, LeavesTheCommandWithoutASetup)
+{
+    EXPECT_EQ(xsuite::platform::installed_command(view_of(this->_name), {"tool", {}}, true).program, "tool");
+    EXPECT_EQ(xsuite::platform::installed_command(view_of("..\\Run"), {"tool", {}}, false).program, "tool");
+}
+
+TEST_F(RuntimeTest, GivesTheVersionWrittenByTheSetup)
 {
     x::suite::Manifest manifest;
 
     this->install();
     manifest.name = this->_name;
 
-    const std::optional<xsuite::platform::SetupEntry> entry = xsuite::platform::setup_entry(this->_name);
-
-    ASSERT_TRUE(entry.has_value());
-    EXPECT_EQ(entry->version, "1.2.3");
-    EXPECT_EQ(entry->folder, this->_folder);
     EXPECT_EQ(xsuite::platform::program_version()(manifest), "1.2.3");
 }
 
-TEST_F(SetupTest, StartsTheProgramOfItsFolderOrItsMenuEntry)
+TEST_F(RuntimeTest, StartsTheProgramOfItsFolderOrItsMenuEntry)
 {
     const std::filesystem::path program = this->_folder / "tool.exe";
     const std::filesystem::path shortcut = this->_sandbox.path("roaming") / "Microsoft" / "Windows" / "Start Menu" / "Programs"
         / this->_name / (this->_name + ".lnk");
-    xsuite::status::AppView view;
+    const xsuite::status::AppView view = view_of(this->_name);
 
-    view.entry.manifest.name = this->_name;
-    view.installed = xsuite::status::Installed{"1.2.3", "", xsuite::catalog::Channel::Stable, xsuite::status::Origin::Program};
     this->install();
     x::app::write_file(program, "");
 

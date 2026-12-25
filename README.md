@@ -125,6 +125,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Name xsuite -Shortcuts "xs
 
 - The hub installs applications for their user only, without administrator rights; its agent is a scheduled task.
 - An application installed by its setup is listed and started; update it with its new setup.
+- Uninstalling keeps the agent task: remove it first with `schtasks /Delete /F /TN xsuite-agent`.
 - Linux only: services (state, errors) and the install with root rights from a bundle (`xsuite root`, which says so).
 - The Miscellaneous section needs `bash`, `git` and `python3` on the `PATH`; a missing one is named.
 
@@ -132,8 +133,11 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Name xsuite -Shortcuts "xs
 
 ```bash
 sudo dnf install mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3 zip mingw32-nsis
-git clone --depth 1 --branch v0.7.0 https://github.com/TsukiNi22/libx.git .libx   # install.ps1 of the zip
-scripts/bundle_windows.sh --installer                                             # dist/: zip and setup
+git clone --depth 1 --branch v0.8.0 https://github.com/TsukiNi22/libx.git .libx   # install.ps1, bundle, setup
+cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain/mingw-w64.cmake -DCMAKE_BUILD_TYPE=Optimized
+cmake --build build --parallel 2
+.libx/ci/scripts/bundle-windows.sh xsuite.exe build/xsuite-windows-x64.zip LICENSE THIRD_PARTY_NOTICES.md .libx/ci/scripts/install.ps1
+.libx/ci/scripts/make-setup.sh --name xsuite --icon cmake/windows/xsuite.ico --license LICENSE --shortcut 'xsuite|--gui' --path build/xsuite-windows-x64.zip
 ```
 
 ## Usage

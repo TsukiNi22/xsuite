@@ -26,8 +26,7 @@ File Description:
 #define _Attribute
 #include <utils/utils.hpp>
 #include "xsuite/ui/cli/Cli.hpp"
-#include <exception>
-#include <iostream>
+#include <x/app/run.hpp>
 
 _cold int main(int argc, char* argv[])
 {
@@ -37,17 +36,10 @@ _cold int main(int argc, char* argv[])
     #ifdef _WIN32
         (void)::SetConsoleOutputCP(CP_UTF8); // the texts written are UTF-8
     #endif
-    try {
+    return x::app::run_main("xsuite", [&](void) {
         // Call to the main endpoint
         core.init(argc, argv);
         core.run();
-    } catch (const utils::exception::IException& e) { // Custom error
-        if (e.isNone() && e.getCode() == utils::exception::InternalCode::Exit) return OK; // Exit - no error
-        std::cerr << e.formated() << std::endl;
-        return KO;
-    } catch (const std::exception& e) { // Standard error
-        std::cerr << e.what() << std::endl;
-        return KO;
-    }
-    return core.exit();
+        return core.exit();
+    });
 }

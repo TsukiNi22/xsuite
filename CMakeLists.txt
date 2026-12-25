@@ -33,7 +33,7 @@ endif()
 if(BUILD_TESTS)
     list(APPEND X_COMPONENTS testkit testkit_suite) # fakes of the tests
 endif()
-find_package(libx 0.7 CONFIG REQUIRED COMPONENTS ${X_COMPONENTS}) # Shared parts of the x applications
+find_package(libx 0.8 CONFIG REQUIRED COMPONENTS ${X_COMPONENTS}) # Shared parts of the x applications
 
 # Ccache
 find_program(CCACHE_PROGRAM ccache)
@@ -158,7 +158,6 @@ if(WIN32)
         src/xsuite/platform/windows/Scheduler.cpp
         src/xsuite/platform/windows/runtime.cpp
         src/xsuite/platform/windows/root.cpp
-        src/xsuite/platform/windows/setup.cpp
     )
 else()
     list(APPEND SRC_SHARED
@@ -201,6 +200,11 @@ add_custom_target(release
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target ${TARGET}
     VERBATIM
 )
+add_custom_target(package_release # the target of the CI (x-packages of libx)
+    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target package
+    VERBATIM
+)
 
 # =========================
 # Dependencies
@@ -222,11 +226,12 @@ if(XSUITE_GUI)
     target_link_libraries(${TARGET}_front PUBLIC x::ui)
 endif()
 if(WIN32)
-    enable_language(RC)
     target_link_options(${TARGET} PRIVATE -static-libgcc -static-libstdc++)
-    configure_file(cmake/windows/xsuite.rc.in xsuite.rc @ONLY) # icon, manifest (UTF-8), version
-    target_sources(${TARGET} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/xsuite.rc)
 endif()
+include(${libx_CMAKE_DIR}/XWindows.cmake) # icon, manifest (UTF-8) and version of the .exe, nothing on Linux
+x_windows_resources(${TARGET} ICON cmake/windows/xsuite.ico
+    DESCRIPTION "Install, update and launch the xsuite applications"
+)
 target_link_libraries(${TARGET} PRIVATE ${TARGET}_front)
 
 # =========================
