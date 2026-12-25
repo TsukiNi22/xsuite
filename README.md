@@ -55,7 +55,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | OpenSSL | 3 | `openssl-devel` | `libssl-dev` |
 | Qt (window) | 6 | `qt6-qtbase-devel` | `qt6-base-dev` |
 
-`curl` is also needed to run `xsuite`. Miscellaneous also uses `git`, `bash`, `python3` and `claude` when there, and needs an up to date ai-utils. libutils and libx: [my-universe](https://tsukini22.github.io/my-universe/) packages.
+`curl` is also needed to run `xsuite`. Miscellaneous uses `git`, `bash`, `python3`, a current ai-utils and, if present, `claude`. libutils and libx: [my-universe](https://tsukini22.github.io/my-universe/) packages.
 
 ## Packages
 > [!NOTE]
@@ -113,7 +113,8 @@ wget -qO- https://raw.githubusercontent.com/TsukiNi22/xsuite/main/setup.sh | bas
 Files of the [latest release](https://github.com/TsukiNi22/xsuite/releases/latest):
 
 - **Android:** install `xsuite.apk`.
-- **Windows, setup:** run `xsuite-windows-x64-setup.exe`: Program Files and Start menu, removed from *Add or remove programs*. It needs a folder of its own; only its files are removed.
+- **Windows, setup:** `xsuite-windows-x64-setup.exe` (Program Files, Start menu).
+  Give it its own folder; uninstall removes only its files.
 - **Windows, zip:** check `xsuite-windows-x64.zip` against `SHA256SUMS` (`Get-FileHash`), unzip it, then run in its folder:
 
 ```powershell
@@ -123,11 +124,12 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Name xsuite -Shortcuts "xs
 > [!NOTE]
 > The setup and the program are not signed: SmartScreen warns on the first start (*More info*, then *Run anyway*).
 
-- The hub installs applications for their user only, without administrator rights; its agent is a scheduled task.
-- An application installed by its setup is listed and started; update it with its new setup.
+- The hub installs per user, without administrator; its agent is a scheduled task.
+- Applications installed by their setup are listed and started.
+  Update them with a new setup.
 - Uninstalling keeps the agent task: remove it first with `schtasks /Delete /F /TN xsuite-agent`.
-- Linux only: services (state, errors) and the install with root rights from a bundle (`xsuite root`, which says so).
-- The Miscellaneous section needs `bash`, `git` and `python3` on the `PATH`; a missing one is named.
+- Linux only: services, and root installs from a bundle (`xsuite root`).
+- Miscellaneous needs `bash`, `git` and `python3` on the `PATH`.
 
 **Cross build from Linux** (Fedora, `mingw64-libx` from the repository of the packages):
 
