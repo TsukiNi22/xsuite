@@ -39,6 +39,14 @@ jobs:
       stable-option: XSUITE_STABLE_RELEASE
       dependencies: libx libx-ui-dev json-devel tomlplusplus-devel openssl-devel qt6-qtbase-devel
       packages: xsuite
+      # In the clean container: no ai-utils, python3 nor claude, the Miscellaneous page only says what is missing
+      install-check: |
+        xsuite --version
+        xsuite list
+        xsuite misc
+        bash -n /usr/share/bash-completion/completions/xsuite
+        test -f /usr/share/zsh/site-functions/_xsuite
+        test -f /usr/share/fish/vendor_completions.d/xsuite.fish
       mingw-packages: mingw64-xsuite
       mingw-dependencies: >-
         mingw64-libx json-devel tomlplusplus-devel mingw64-openssl mingw64-qt6-qtbase python3

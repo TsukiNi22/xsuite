@@ -8,8 +8,8 @@ File Name:
 File Description:
 ##  What the hub itself does on a real Windows (CI), run by the windows-smoke step of x-packages on the installed
 ##  program (SMOKE_EXE): Start menu entry, settings in a folder with a space and an accent, its own version read
-##  from "Apps and features", the web page. The install, the update, the window and the uninstall are checked by
-##  the setup smoke of libx
+##  from "Apps and features", the Miscellaneous page without its tools, the web page. The install, the update, the
+##  window and the uninstall are checked by the setup smoke of libx
 #>
 $ErrorActionPreference = "Stop"
 
@@ -33,6 +33,7 @@ $web = $null
 try {
     Run "channel", "xsuite", "pre" # writes settings.toml
     Run "list" # reads it, with the catalog of the program
+    Run "misc" # without ai-utils nor claude: what is missing is said, the program goes on
     if (-not (Test-Path (Join-Path $work "xsuite\settings.toml"))) { throw "no settings written in: $work" }
 
     # The hub finds the applications installed by their setup in the registry, outside the PATH: itself here
