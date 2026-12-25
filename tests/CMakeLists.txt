@@ -103,6 +103,7 @@ if(XSUITE_GUI)
     list(APPEND SRC
         # Ui (sub-part: gui)
         ui/gui/Window.cpp
+        ui/gui/lsan.cpp
     )
 endif()
 
