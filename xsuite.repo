@@ -1,0 +1,6 @@
+[xsuite]
+name=xsuite repository
+baseurl=https://tsukini22.github.io/xsuite/fedora/$releasever/$basearch
+enabled=1
+gpgcheck=1
+gpgkey=https://tsukini22.github.io/xsuite/RPM-GPG-KEY-tsukini
