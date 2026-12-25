@@ -32,9 +32,11 @@ File Description:
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <set>
 
 static constexpr const char* HUB = "xsuite";
 static constexpr const char* NOTICE = "README.txt";
+static constexpr std::size_t DIGEST_LENGTH = 64; // sha256 in hexadecimal
 
 // What an application puts in the bundle
 struct Choice {
@@ -54,6 +56,30 @@ static void check_folder(const std::filesystem::path& folder)
             throw utils::exception::ErrorException(utils::exception::InternalCode::InvalidArgument,
                 "not an empty folder nor a bundle: " + folder.string());
     }
+}
+
+static bool is_digest(const std::string& name)
+{
+    return name.size() == DIGEST_LENGTH && name.find_first_not_of("0123456789abcdef") == std::string::npos;
+}
+
+// The files of an older run: only the folders named by a digest, as create makes them
+static std::size_t drop_former(const std::filesystem::path& folder, const std::set<std::string>& kept)
+{
+    std::vector<std::filesystem::path> former;
+    std::size_t removed = 0;
+    std::error_code error;
+
+    for (std::filesystem::directory_iterator it(folder / "files", error); !error && it != std::filesystem::directory_iterator(); it.increment(error)) {
+        const std::string name = it->path().filename().string();
+
+        if (is_digest(name) && !kept.contains(name)) former.push_back(it->path());
+    }
+    for (const std::filesystem::path& path: former) {
+        (void)std::filesystem::remove_all(path, error);
+        if (!error) ++removed;
+    }
+    return removed;
 }
 
 static std::uint64_t total_size(const std::vector<x::suite::Asset>& files)
@@ -133,6 +159,7 @@ xsuite::bundle::Report xsuite::bundle::create(const std::filesystem::path& folde
     const std::vector<Choice> list = choices(catalog, request);
     const xsuite::bundle::Bundle bundle(folder);
     xsuite::bundle::Report report;
+    std::set<std::string> kept;
 
     check_folder(folder);
     check_named(list, request);
@@ -143,6 +170,7 @@ xsuite::bundle::Report xsuite::bundle::create(const std::filesystem::path& folde
         }
         for (const x::suite::Asset& file: choice.files) {
             if (!bundle.holds(file)) x::suite::download_asset(file, folder / xsuite::bundle::file_in_bundle(file), download);
+            kept.insert(file.sha256);
         }
         report.apps.push_back(choice.name);
         report.bytes += total_size(choice.files);
@@ -151,5 +179,6 @@ xsuite::bundle::Report xsuite::bundle::create(const std::filesystem::path& folde
     x::app::write_file(folder / NOTICE, notice(list, request.target), x::app::Access::Shared);
     x::app::write_file(folder / xsuite::catalog::SIGNATURE_FILE, document.signature, x::app::Access::Shared);
     x::app::write_file(folder / xsuite::catalog::DOCUMENT_FILE, document.content, x::app::Access::Shared);
+    report.removed = drop_former(folder, kept);
     return report;
 }

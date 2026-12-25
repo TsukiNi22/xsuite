@@ -36,7 +36,8 @@ namespace xsuite::bundle { // namespace start
 
 /*
  * The latest stable files of the applications, each checked against the catalog, then the catalog itself.
- * The libraries and xsuite are always put in. Files already there are kept, nothing is removed.
+ * The libraries and xsuite are always put in. Files already there are kept, the ones this bundle does not
+ * hold anymore are removed once it is written.
  * Throws InvalidArgument (folder holding something else, application without file for this target),
  * Read, Encryption and Write as x::suite::download_asset
 */

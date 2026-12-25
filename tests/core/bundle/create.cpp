@@ -106,6 +106,19 @@ TEST_F(CreateTest, KeepsTheFilesAlreadyThere)
     EXPECT_EQ(this->_server.requests().size(), requests);
 }
 
+TEST_F(CreateTest, RemovesTheFilesOfAFormerBundle)
+{
+    EXPECT_EQ(this->make({}).removed, 0u);
+    x::app::write_file(this->_sandbox.path("bundle/files/mine.txt"), "kept");
+
+    const xsuite::bundle::Report report = this->make({xsuite::bundle::Target::Dnf, {}, 10});
+
+    EXPECT_EQ(report.removed, 1u);
+    EXPECT_FALSE(this->holds("xdesk"));
+    EXPECT_TRUE(this->holds("xnote"));
+    EXPECT_TRUE(std::filesystem::exists(this->_sandbox.path("bundle/files/mine.txt")));
+}
+
 TEST_F(CreateTest, RefusesAnApplicationWithoutAFile)
 {
     EXPECT_THROW((void)this->make({xsuite::bundle::Target::Dnf, {"unknown"}}), utils::exception::ErrorException);

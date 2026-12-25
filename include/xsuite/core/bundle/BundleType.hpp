@@ -53,6 +53,7 @@ struct Report {
     std::vector<std::string> apps; // inside, libraries included
     std::vector<std::string> skipped; // left to be installed with the network
     std::uint64_t bytes = 0; // of the files inside
+    std::size_t removed = 0; // files of the former bundle, not held anymore
 };
 
 } // namespace end

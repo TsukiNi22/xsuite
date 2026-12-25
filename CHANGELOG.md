@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Built on libx 0.8.0: its Windows setup, zip and checks replace the ones of the repository
+- A bundle made again in its folder removes the release files it does not hold anymore
+- Catalogue: xsynapse added; Windows archives of xdesk, xnote and xstyle declared
 - Windows zip: every DLL, the Qt plugins and the licences; its build fails on a missing DLL
 - Windows: console in UTF-8, manifest without administrator rights and with long paths
 - The libraries moved from the applications to the Miscellaneous section

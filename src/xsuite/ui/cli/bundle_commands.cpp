@@ -63,6 +63,11 @@ static std::uint64_t limit_of(const xsuite::cli::Arguments& arguments, const std
     return megabytes * MIB;
 }
 
+static std::string names_text(const std::vector<std::string>& names)
+{
+    return names.empty() ? "none" : x::app::join(names, ", ");
+}
+
 static int show_status(xsuite::ui::Context& context, const xsuite::cli::Streams& streams)
 {
     std::vector<std::string> held;
@@ -77,7 +82,7 @@ static int show_status(xsuite::ui::Context& context, const xsuite::cli::Streams&
     }
     streams.out << "Offline bundle: " << context.bundle().string() << std::endl;
     streams.out << "Catalog in use: " << (context.hub().catalog().bundled ? "the one of the bundle" : "the fetched one") << std::endl;
-    streams.out << "Installable without network: " << (held.empty() ? std::string("none") : x::app::join(held, ", ")) << std::endl;
+    streams.out << "Installable without network: " << names_text(held) << std::endl;
     return OK;
 }
 
@@ -102,8 +107,9 @@ static int create_bundle(xsuite::ui::Context& context, const xsuite::cli::Argume
 
     streams.out << "Bundle for " << xsuite::bundle::target_name(request.target) << " in " << folder.string() << ", "
         << (report.bytes + MIB - 1) / MIB << " MiB." << std::endl;
-    streams.out << "Inside: " << join(report.apps) << std::endl;
-    streams.out << "Left to the network: " << join(report.skipped) << std::endl;
+    streams.out << "Inside: " << names_text(report.apps) << std::endl;
+    streams.out << "Left to the network: " << names_text(report.skipped) << std::endl;
+    if (report.removed > 0) streams.out << "Removed from the former bundle: " << report.removed << " files." << std::endl;
     return OK;
 }
 
