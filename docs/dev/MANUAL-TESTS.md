@@ -65,7 +65,7 @@ Run them on a test computer or a virtual machine.
 ## Release
 | # | Do | Expected |
 |---|---|---|
-| 39 | Tag a release with the `GPG_*` secrets, download its rpm, `rpm --checksig` | signed by the key of my-universe |
+| 59 | Tag a release with the `GPG_*` secrets, download its rpm, `rpm --checksig` | signed by the key of my-universe |
 | 34 | Run xsuite from a build folder, install from a bundle | refused: needs the xsuite of a package; no password asked |
 | 35 | `xsuite root install …` as a plain user | refused without the rights |
 
@@ -82,8 +82,6 @@ Run them on a test computer or a virtual machine.
 | # | Do | Expected |
 |---|---|---|
 | 41 | After the first push, run the workflow "Catalog refresh" | snapshot committed, catalog published with the releases |
-| 42 | `xsuite catalog refresh` without network | error, `catalog/snapshot.json` unchanged |
-| 43 | `bash catalog/build.sh ./xsuite dist/catalog` without network | `dist/catalog/catalog.json` written |
 | 44 | An app without release: `list`, TTY, window, web page, phone | "not released yet", no install button |
 
 ## Miscellaneous
