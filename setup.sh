@@ -117,11 +117,11 @@ add_arch_repo() {
 # =========================
 if is_rpm_based; then
     add_rpm_repo
-    command=($SUDO dnf install -y "$PACKAGE")
+    command=(${SUDO:+"$SUDO"} dnf install -y "$PACKAGE")
 elif is_deb_based; then
     add_deb_repo
     $SUDO apt-get update
-    command=($SUDO apt-get install -y "$PACKAGE")
+    command=(${SUDO:+"$SUDO"} apt-get install -y "$PACKAGE")
 elif is_arch_based; then
     if [[ -n "$PREFIX" ]]; then
         echo "Error: no Windows (mingw64-) packages for Arch based distributions." >&2
@@ -129,7 +129,7 @@ elif is_arch_based; then
     fi
     add_arch_repo
     $SUDO pacman -Sy
-    command=($SUDO pacman -S --noconfirm "$PACKAGE")
+    command=(${SUDO:+"$SUDO"} pacman -S --noconfirm "$PACKAGE")
 else
     echo "Error: unsupported distribution (ID=$OS_ID, ID_LIKE=$OS_ID_LIKE)." >&2
     echo "Supported: Fedora/RHEL-based (rpm), Debian/Ubuntu-based (deb) and Arch-based (pacman)." >&2
