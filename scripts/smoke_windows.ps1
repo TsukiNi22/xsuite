@@ -7,9 +7,9 @@ File Name:
 
 File Description:
 ##  What the hub itself does on a real Windows (CI), run by the windows-smoke step of x-packages on the installed
-##  program (SMOKE_EXE): Start menu entry, settings in a folder with a space and an accent, its own version read
-##  from "Apps and features", the Miscellaneous page without its tools, the web page. The install, the update, the
-##  window and the uninstall are checked by the setup smoke of libx
+##  program (SMOKE_EXE): Start menu entry, the Miscellaneous page without its tools, the web page and, once a
+##  catalog is published, settings in a folder with a space and an accent and its own version read from "Apps and
+##  features". The install, the update, the window and the uninstall are checked by the setup smoke of libx
 #>
 $ErrorActionPreference = "Stop"
 
@@ -31,17 +31,27 @@ $env:LOCALAPPDATA = $work
 $web = $null
 
 try {
-    Run "channel", "xsuite", "pre" # writes settings.toml
-    Run "list" # reads it, with the catalog of the program
+    New-Item -ItemType Directory -Force $work | Out-Null
     Run "misc" # without ai-utils nor claude: what is missing is said, the program goes on
-    if (-not (Test-Path (Join-Path $work "xsuite\settings.toml"))) { throw "no settings written in: $work" }
 
-    # The hub finds the applications installed by their setup in the registry, outside the PATH: itself here
-    $itself = & $exe info xsuite --json | ConvertFrom-Json
-    if ($LASTEXITCODE -ne 0) { throw "xsuite info failed ($LASTEXITCODE)" }
-    $key = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\xsuite"
-    $written = (Get-ItemProperty $key).DisplayVersion
-    if ($itself.installed.version -ne $written) { throw "not seen as installed $written ($($itself.installed.version))" }
+    # The program holds no catalog: before its first publication, "list" can only say so
+    $listed = & $exe list 2>&1 | Out-String
+    $published = $LASTEXITCODE -eq 0
+    if (-not $published -and $listed -notmatch "no catalog to show") { throw "xsuite list failed: $listed" }
+
+    if ($published) {
+        Run "channel", "xsuite", "pre" # writes settings.toml
+        if (-not (Test-Path (Join-Path $work "xsuite\settings.toml"))) { throw "no settings written in: $work" }
+
+        # The hub finds the applications installed by their setup in the registry, outside the PATH: itself here
+        $itself = & $exe info xsuite --json | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0) { throw "xsuite info failed ($LASTEXITCODE)" }
+        $key = "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\xsuite"
+        $written = (Get-ItemProperty $key).DisplayVersion
+        if ($itself.installed.version -ne $written) { throw "not seen as installed $written ($($itself.installed.version))" }
+    } else {
+        Write-Host "::warning title=Smoke::no published catalog: settings and installed version not checked"
+    }
 
     # The web page answers on the loopback address
     $output = Join-Path $work "web.log"
@@ -63,5 +73,5 @@ try {
 }
 
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $work
-Write-Host "smoke ok: Start menu, settings, installed version, web page"
+Write-Host "smoke ok: Start menu, Miscellaneous page, web page$(if ($published) { ', settings, installed version' })"
 exit 0 # else the step takes the code of the last program run
