@@ -36,9 +36,14 @@ static std::string header_of(const x::net::Response& response, const std::string
     return "";
 }
 
+// The panel reads the applications when it is made: the backend knows the installed one before it
+struct XnoteInstalled: tests::tools::MockBackend {
+    XnoteInstalled() {this->installed = {"xnote"};};
+};
+
 class ApiTest: public ::testing::Test {
     protected:
-        tests::tools::MockBackend _backend;
+        XnoteInstalled _backend;
         xsuite::panel::Panel _panel{_backend, x::design::Language::En};
         x::net::Access _access{"xsuite-session"};
         x::web::Assets _assets;
@@ -47,7 +52,6 @@ class ApiTest: public ::testing::Test {
 
         void SetUp(void) override
         {
-            this->_backend.installed = {"xnote"};
             this->_access.bind(8080);
         }
 

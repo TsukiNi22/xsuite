@@ -23,6 +23,7 @@ File Description:
 #include "tools/MockPrograms.hpp"
 #include <x/testkit/Sandbox.hpp>
 #include <gtest/gtest.h>
+#include <system_error>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -87,6 +88,11 @@ TEST_F(PlacesTest, FindsTheCloneTheSkillsLinkTo)
 
     EXPECT_FALSE(xsuite::misc::ai_utils_folder(this->places()).has_value());
     (void)std::filesystem::create_directories(this->_home / ".claude" / "skills");
-    std::filesystem::create_directory_symlink(clone / "skills" / "cpp" / "cpp-style", this->_home / ".claude" / "skills" / "cpp-style");
+    std::error_code error;
+    std::filesystem::create_directory_symlink(clone / "skills" / "cpp" / "cpp-style", this->_home / ".claude" / "skills" / "cpp-style", error);
+    #ifdef _WIN32
+        if (error) GTEST_SKIP() << "no symbolic link can be made here: " << error.message();
+    #endif
+    ASSERT_FALSE(error) << error.message();
     EXPECT_EQ(xsuite::misc::ai_utils_folder(this->places()), std::optional(clone));
 }

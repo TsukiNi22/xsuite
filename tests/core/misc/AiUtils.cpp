@@ -72,7 +72,7 @@ class AiUtilsTest: public ::testing::Test {
                         : R"([{"name": "tsukini-skills"}])"};
                 if (std::find(arguments.begin(), arguments.end(), "--dry-run") != arguments.end())
                     return x::app::CommandResult{this->_code, this->_plan};
-                if (arguments.front().ends_with("context/setup.sh")) return x::app::CommandResult{0, CONTEXT};
+                if (std::filesystem::path(arguments.front()).generic_string().ends_with("context/setup.sh")) return x::app::CommandResult{0, CONTEXT};
                 return x::app::CommandResult{0, arguments.at(1) == "status" ? this->_status : LIST};
             };
             const xsuite::misc::Finder has = [this](const std::string& program) {return std::find(this->_missing.begin(), this->_missing.end(), program) == this->_missing.end();};

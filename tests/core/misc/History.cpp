@@ -105,6 +105,9 @@ TEST_F(HistoryTest, OnlyKnowsItsOwnEntries)
 
 TEST_F(HistoryTest, ItsFoldersArePrivate)
 {
+    #ifdef _WIN32
+        GTEST_SKIP() << "no POSIX permissions on Windows: the folders inherit those of the user's data";
+    #endif
     const std::string id = this->run("after");
     const std::filesystem::perms others = std::filesystem::perms::group_all | std::filesystem::perms::others_all;
 

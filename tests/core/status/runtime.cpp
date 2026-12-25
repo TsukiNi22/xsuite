@@ -24,6 +24,7 @@ File Description:
 #include "tools/samples.hpp"
 #include <x/testkit/Sandbox.hpp>
 #include <gtest/gtest.h>
+#include <system_error>
 #include <filesystem>
 #include <optional>
 #include <fstream>
@@ -153,7 +154,11 @@ TEST(Size, AddsTheFilesOfAFolderWithoutItsLinks)
 
     write_file(sandbox.path("build/a"), "1234");
     write_file(sandbox.path("build/sub/b"), "12");
-    std::filesystem::create_symlink(sandbox.path("build/a"), sandbox.path("build/link"));
+    std::error_code error;
+    std::filesystem::create_symlink(sandbox.path("build/a"), sandbox.path("build/link"), error);
+    #ifndef _WIN32 // where no link can be made, the sizes are still checked
+        ASSERT_FALSE(error) << error.message();
+    #endif
 
     EXPECT_EQ(xsuite::status::folder_size(sandbox.path("build")), 6u);
     EXPECT_FALSE(xsuite::status::folder_size(sandbox.path("absent")).has_value());
