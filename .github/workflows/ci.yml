@@ -56,7 +56,7 @@ jobs:
     secrets: inherit
 
   android:
-    needs: [decide, packages]
+    needs: decide
     if: needs.decide.outputs.build == 'true'
     runs-on: ubuntu-latest
     env:
