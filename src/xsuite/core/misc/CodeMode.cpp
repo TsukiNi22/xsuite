@@ -163,7 +163,7 @@ std::optional<x::app::Value> xsuite::misc::CodeMode::status_(std::vector<xsuite:
         notes.push_back({"misc.note.outdated", script->string()});
         return std::nullopt;
     }
-    return answer;
+    return std::make_optional(answer); // a JSON value converts itself too: "return answer" is ambiguous for GCC 16
 }
 
 xsuite::source::Action xsuite::misc::CodeMode::command_(const std::vector<std::string>& arguments) const
