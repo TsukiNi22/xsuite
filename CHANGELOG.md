@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [1.3.0] - 2026-12-25
+## [v1.3.0] - 2026-12-25
 
 ### Added
 - Windows setup (`xsuite-windows-x64-setup.exe`): Program Files, Start menu, removed from Windows; a folder that
@@ -40,8 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The terminal interface did not compile: `empty()` on an optional command
+- Windows: the window opens; `--gui` looked for a Linux display and quit
+- Build with GCC 16
 
-## [1.2.0] - 2026-12-23
+## [v1.2.0] - 2026-12-23
 
 ### Added
 - Offline bundle: the signed catalog and the files of the small applications in one folder
@@ -69,7 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release rpm files are signed when the CI has the `GPG_*` secrets
 - `install.ps1` checks a downloaded zip: `-Sha256`, else the release `SHA256SUMS`
 
-## [1.1.0] - 2026-12-23
+## [v1.1.0] - 2026-12-23
 
 ### Added
 - Update policy by application: manual (default), notify, scheduled at a time, at startup or on close,
@@ -79,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Windows: per user installation of the `.zip` of a release, launch, status
 - Android application (`android/`): signed catalog, install and update of the APKs, open, remove
 
-## [1.0.0] - 2026-12-23
+## [v1.0.0] - 2026-12-23
 
 ### Added
 - Qt window (`xsuite --gui`): cards of the applications, filter, channel, details and changelog, log of the changes
@@ -87,7 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Status of the installed applications: running, service state, errors of the day, size on disk (`xsuite status`)
 - CMake option `XSUITE_GUI` to build without Qt
 
-## [0.2.0] - 2026-12-23
+## [v0.2.0] - 2026-12-23
 
 ### Added
 - Commands: `install` (package, or `--source` to build the tag), `update` (`--all`), `remove`, `rollback`, `channel`, `launch` (`--detach`)
@@ -97,7 +99,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One installation at a time, written in the audit log
 - Versions built from the sources are kept side by side in the data folder
 
-## [0.1.0] - 2026-12-23
+## [v0.1.0] - 2026-12-23
 
 ### Added
 - Terminal interface (`xsuite`): applications and libraries, installed and latest versions, details, links, changelog
@@ -107,7 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings file: channel by application, added sources, refresh delay, language, theme
 - `xsuite --doctor`
 
-## [0.0.0] - 2026-12-23
+## [v0.0.0] - 2026-12-23
 
 ### Added
 - Idea document, architecture and roadmap (`docs/dev/`)
