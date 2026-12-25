@@ -1,0 +1,25 @@
+Origin: TsukiNi22
+Label: xsuite
+Suite: stable
+Codename: stable
+Architectures: amd64
+Components: main
+Description: xsuite APT repository
+Date: Fri, 25 Dec 2026 20:09:21 +0000
+Date: Fri, 25 Dec 2026 20:09:21 +0000
+MD5Sum:
+ 658997bc82277a2981cb09d2e26598bf             1323 main/binary-amd64/Packages
+ a6891866cf111eb97820c5e0718ef52a              645 main/binary-amd64/Packages.gz
+ ed89480b6b5f40a8d8fbf021b78084ee              712 main/binary-amd64/Packages.xz
+SHA1:
+ 1bc2cba5cc0bfed978b2a18003176f205430b9a1             1323 main/binary-amd64/Packages
+ f59d67a118dc9856e40d3f75bf094148e7263b98              645 main/binary-amd64/Packages.gz
+ 42566d60acf2fd9f87b2b0a4acb9672de5ab3f38              712 main/binary-amd64/Packages.xz
+SHA256:
+ 287d9bdb3fa8afd0a42fd3ce24034ebf0781fe9a8728eda775f9ff8faebffffc             1323 main/binary-amd64/Packages
+ da5900c352c1ec42099c018708e2fad4204dc033ed01486b7e9c7cae6ea187a0              645 main/binary-amd64/Packages.gz
+ 248d8b725346eab18768c36874de7ef309a8e794b9f95cfb3962074b3da75d70              712 main/binary-amd64/Packages.xz
+SHA512:
+ 27fd8c6036d40d1edcee2bba3860ac28a76a70336dcdc17b2ac6cf33c7eb2c79c343a00b74fc84c504ac933ad9fa9b7a867edb333ce0199b7f4032e12ae2dfef             1323 main/binary-amd64/Packages
+ 38acb2626bfff0f0f261e269878bd5b108bbb66bd4c7292ad758a6fe49d9f9910e35733b0b7674110900bb6444d08208621c3755944c86603f42f076f3e3f71a              645 main/binary-amd64/Packages.gz
+ 55d85d0b045f36b63f5d7e1158995f7436d115a8e3d8c498090cd81a9158aaf70568992337259841d2037ffcb9a1d374a48391f0a7641126310d694d571c450e              712 main/binary-amd64/Packages.xz
