@@ -7,6 +7,7 @@ changelog = "CHANGELOG.md"
 
 [packages]
 linux = { universe = "xnote" }
+windows = { asset = "xnote-windows-x64.zip" }
 
 [status]
 version = "xnote --version"

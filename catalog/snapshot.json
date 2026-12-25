@@ -59,6 +59,9 @@
     "packages": {
      "linux": {
       "universe": "xdesk"
+     },
+     "windows": {
+      "asset": "xdesk-windows-x64.zip"
      }
     },
     "repo": "https://github.com/TsukiNi22/xdesk",
@@ -184,6 +187,9 @@
     "packages": {
      "linux": {
       "universe": "xnote"
+     },
+     "windows": {
+      "asset": "xnote-windows-x64.zip"
      }
     },
     "repo": "https://github.com/TsukiNi22/xnote",
@@ -230,6 +236,9 @@
     "packages": {
      "linux": {
       "universe": "xstyle"
+     },
+     "windows": {
+      "asset": "xstyle-windows-x64.zip"
      }
     },
     "repo": "https://github.com/TsukiNi22/xstyle",
@@ -244,6 +253,32 @@
     "pre": "1.2.0-3",
     "stable": "1.7.1-1"
    }
+  },
+  {
+   "kind": "app",
+   "manifest": {
+    "changelog": "CHANGELOG.md",
+    "docs": "https://tsukini22.github.io/xsynapse/docs/",
+    "name": "xsynapse",
+    "packages": {
+     "android": {
+      "asset": "xsynapse.apk"
+     },
+     "linux": {
+      "universe": "xsynapse"
+     },
+     "windows": {
+      "asset": "xsynapse-windows-x64.zip"
+     }
+    },
+    "repo": "https://github.com/TsukiNi22/xsynapse",
+    "status": {
+     "process": "xsynapse",
+     "version": "xsynapse --version"
+    },
+    "summary": "Knowledge vault for people and AI agents: notes, links, search and graph"
+   },
+   "releases": []
   },
   {
    "kind": "app",

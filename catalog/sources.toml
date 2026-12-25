@@ -44,6 +44,10 @@ repo = "https://github.com/TsukiNi22/xstyle"
 kind = "app"
 
 [[source]]
+repo = "https://github.com/TsukiNi22/xsynapse"
+kind = "app"
+
+[[source]]
 repo = "https://github.com/TsukiNi22/xtty"
 kind = "app"
 

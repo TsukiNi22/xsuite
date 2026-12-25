@@ -7,6 +7,7 @@ changelog = "CHANGELOG.md"
 
 [packages]
 linux = { universe = "xdesk" }
+windows = { asset = "xdesk-windows-x64.zip" }
 
 [status]
 version = "xdesk --version"

@@ -7,6 +7,7 @@ changelog = "CHANGELOG.md"
 
 [packages]
 linux = { universe = "xstyle" }
+windows = { asset = "xstyle-windows-x64.zip" }
 
 [status]
 version = "xstyle --version"
